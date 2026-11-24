@@ -85,6 +85,12 @@
                 <select class="modelSelect"></select>
             </div>
             <div class="f wide">
+                <label class="checkRow" title="Ollama only. Thinking models (gemma4, qwen3, deepseek-r1) reason before they answer when this is on - often 10-40 s longer per reply, and rarely better for short answers. Off answers straight away."><input type="checkbox" rv-checked="widget:think" /> think before answering (slower)</label>
+            </div>
+            <div class="f wide">
+                <label class="checkRow" title="Adds the model and how long the reply took after the reply, e.g. '— gemma4:12b, 0.8s'. It's part of the outlet's text, so untick it when another widget compares the reply to a word."><input type="checkbox" rv-checked="widget:tagReply" /> add model and time to the reply</label>
+            </div>
+            <div class="f wide">
                 <div class="tempNote" rv-show="widget:tempNote" rv-text="widget:tempNote"></div>
             </div>
             <div class="f wide">

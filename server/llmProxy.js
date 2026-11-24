@@ -42,6 +42,9 @@ const GREENPT_KEYS_TEMPLATE = [
 // both the warm-up (ollamaWarm) and every completion, since each request
 // resets the timer to whatever that request asked for.
 const OLLAMA_KEEP_ALIVE = '30m';
+// Extra tokens a thinking model may spend thinking, on top of the reply's
+// max tokens, when the LLM widget's think box is ticked (see ollamaComplete).
+const OLLAMA_THINK_BUDGET = 4096;
 
 // ---- tiny flat TOML reader (sections + key = "value", # comments) ----
 function readToml(filePath) {
@@ -225,6 +228,17 @@ async function greenptComplete(opts) {
 	}
 }
 
+// deepseek-r1 ignores think: false and writes its reasoning into the
+// answer itself, as <think>...</think> before the reply - which would
+// otherwise come out of the LLM widget's outlet. Drop it, including an
+// unclosed one cut off by max tokens.
+function stripThinking(text) {
+	return String(text)
+		.replace(/<think>[\s\S]*?<\/think>/g, '')
+		.replace(/<think>[\s\S]*$/, '')
+		.trim();
+}
+
 async function ollamaComplete(opts) {
 	const base = trimSlash(opts.baseURL || DEFAULT_OLLAMA_BASE);
 	const messages = [];
@@ -235,14 +249,22 @@ async function ollamaComplete(opts) {
 	if (typeof opts.temperature === 'number' && !isNaN(opts.temperature)) options.temperature = opts.temperature;
 	const nPredict = parseInt(opts.maxTokens, 10);
 	if (nPredict) options.num_predict = nPredict;
+	// Ollama counts thinking against num_predict, so a thinking model
+	// given the reply's max tokens could think until it ran out and
+	// answer nothing: gemma4 used all 1024 deliberating over the LLM
+	// widget's "about 100 words" against a one-word prompt (2026-11-24).
+	// Thinking gets its own budget on top, so max tokens still caps the
+	// reply.
+	if (nPredict && opts.think === true) options.num_predict = nPredict + OLLAMA_THINK_BUDGET;
 
 	const body = { model: opts.model, messages: messages, stream: false, keep_alive: OLLAMA_KEEP_ALIVE };
 	if (Object.keys(options).length) body.options = options;
 	// opts.think === false: answer without a thinking phase. Decide's
 	// question writer needs this - a thinking model (gemma4, qwen3.6,
 	// deepseek-r1) otherwise spent its whole token budget thinking and
-	// sent back an empty answer after 45 s.
-	if (opts.think === false) body.think = false;
+	// sent back an empty answer after 45 s. The LLM widget sends true or
+	// false from its "think before answering" box.
+	if (opts.think === false || opts.think === true) body.think = opts.think;
 
 	try {
 		let res = await fetch(base + '/api/chat', {
@@ -251,12 +273,14 @@ async function ollamaComplete(opts) {
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify(body),
 		});
-		// An Ollama or model that doesn't take the think setting: ask
-		// again without it.
-		if (!res.ok && body.think === false && res.status === 400) {
+		// An Ollama or model that doesn't take the think setting (a
+		// model that can't think refuses think: true): ask again without
+		// it, and without the thinking budget.
+		if (!res.ok && body.think !== undefined && res.status === 400) {
 			const t = await res.text();
 			if (/think/i.test(t)) {
 				delete body.think;
+				if (nPredict) options.num_predict = nPredict;
 				res = await fetch(base + '/api/chat', {
 					method: 'POST',
 					signal: opts.signal,
@@ -273,7 +297,13 @@ async function ollamaComplete(opts) {
 			return { error: 'Ollama error ' + res.status + (t ? ': ' + t.slice(0, 200) : ''), code: String(res.status) };
 		}
 		const data = await res.json();
-		return { text: (data.message && data.message.content) || '' };
+		const text = stripThinking((data.message && data.message.content) || '');
+		// Ran out of tokens before answering - say so, rather than send
+		// an empty reply that looks like nothing happened.
+		if (!text && data.done_reason === 'length') {
+			return { error: 'the model used all its tokens ' + (data.message && data.message.thinking ? 'thinking' : 'before answering') + ' - raise max tokens' + (body.think ? ', or untick think' : ''), code: 'length' };
+		}
+		return { text: text };
 	} catch (e) {
 		if (/ECONNREFUSED|fetch failed|ENOTFOUND/i.test(e.message)) {
 			return { error: 'Ollama not reachable at ' + base + ' — is it running?', code: 'no-ollama' };

@@ -236,6 +236,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				markdown: true,    // ask for the response formatted as Markdown
 				systemAppend: '',
 				maxTokens: 1024,
+				// Let a thinking model (gemma4, qwen3, deepseek-r1) reason
+				// before it answers. Off: in tests it added 6-47 s per reply
+				// without better short answers (2026-11-24). Ollama only.
+				think: false,
+				// Add "— model, time" after each reply, on the outlet too.
+				tagReply: true,
 
 				assembledSystem: '',
 				// On by default so a wired source (e.g. SpeechIn) sends as
@@ -923,6 +929,10 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				user: user,
 				temperature: this.parsedTemp(),
 				maxTokens: parseInt(this.model.get('maxTokens'), 10) || 1024,
+				// Ollama's think setting. llmProxy drops it for a model
+				// that can't think, and gives thinking its own token
+				// budget on top of max tokens.
+				think: this.model.get('think') === true,
 			}).then(function(res) {
 				// Stopped (see stop) - this call no longer owns the widget,
 				// and a later send may already be running.
@@ -933,6 +943,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 					self.setStatus('error', (res && res.error) || 'failed');
 				} else {
 					var text = res.text || '';
+					// The model and how long it took, after the reply. Part
+					// of the outlet's text, so it's a setting: a patch that
+					// compares the reply to a word needs it off.
+					if(self.model.get('tagReply') !== false && text) {
+						text += '\n\n— ' + model + ', ' + self.formatElapsed(performance.now() - self._elapsedStart);
+					}
 					self.model.set({
 						output: text,
 						preview: text.length > 140 ? text.slice(0, 140) + '…' : text,
