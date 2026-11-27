@@ -226,9 +226,11 @@
   set up, so first-run SmartScreen prompt). `@electron/packager` v20 uses
   pure-JS `resedit` for the `.exe` icon/metadata, so no wine needed; it
   does require `win32metadata.CompanyName` in the packager opts since
-  `server/package.json` has no `author`. **Not yet smoke-tested on real
-  Windows** - the cross-build produces a well-formed bundle but nobody
-  has run `NTK.exe` yet.
+  `server/package.json` has no `author`. **Tested only in VMs**: Windows
+  10 on VMware Fusion and Windows 11 on Parallels (Phil, 2026-11-24)
+  both ran it fine, not yet a physical PC. `NTK.exe` doesn't run from a
+  network drive (which includes a Parallels shared Mac folder): unzip it
+  to a local folder on the Windows side.
 - **`@electron/osx-sign`'s top-level `osxSign.entitlements` and
   `osxSign.hardenedRuntime` options are silently ignored** - its per-file
   codesign pass (`sign.js`) only reads whatever `osxSign.optionsForFile()`

@@ -40,7 +40,7 @@ Make WiFi setup as easy as USB:
 Very little for Windows users: today's Windows zip is already serial-free, WiFi only. What changes is on the build side:
 
 - **Same code on every platform.** The Mac and Windows builds stop differing, so what's tested on the Mac is what Windows runs. The `--no-serial` stub, the `buildConfig.js` rewrite and the "built on a Mac, without serial support" note in every release disappear.
-- **No new Windows capability.** Still unsigned (SmartScreen's "Run anyway" on first launch, until there's an Authenticode certificate), and still not run on real Windows by anyone.
+- **No new Windows capability.** Still unsigned (SmartScreen's "Run anyway" on first launch, until there's an Authenticode certificate), and so far run only in Windows VMs (Windows 10 on VMware Fusion, Windows 11 on Parallels), not on a physical PC.
 - **Could build in CI.** With no native modules, GitHub Actions could build Windows (and Linux) on each release instead of the Mac cross-build, a smaller convenience.
 
 ## Work involved

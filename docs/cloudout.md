@@ -44,7 +44,7 @@ CloudIn and CloudOut widgets pointed at the same **host**/**port** share one und
 
 The first widget to actually connect sets the username/password/TLS for that shared connection - if you point two widgets at the same broker with different credentials, whichever connects first wins for the rest of that session. Remove and re-add a widget to force a fresh connection attempt with corrected credentials.
 
-**Don't point CloudOut and CloudIn at the same topic on the same broker in one patch.** MQTT has no way to tell a client "don't deliver my own published messages back to me," so a connection that both publishes and subscribes to one topic sees its own messages as if they'd arrived from somewhere else. NTK detects and suppresses this to avoid a feedback loop, which as a side effect means a CloudIn on the same topic will never receive anything. Use two different topics (or two feeds, if you're using Adafruit IO) for two-way testing.
+**CloudOut and CloudIn can use the same topic in one patch.** CloudIn then receives everything CloudOut publishes, after its trip through the broker - a handy way to check the whole round trip, or to send a sensor reading from one board to a display on another. If you wire CloudIn's output back into CloudOut's input on that same topic, NTK stops the loop that would make: CloudOut doesn't republish a value it has only just received on its own topic.
 
 ## Getting your Adafruit IO account details
 
