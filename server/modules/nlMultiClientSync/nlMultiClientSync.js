@@ -8,6 +8,7 @@ module.exports = function(options) {
 		StandaloneMonitor = require('../nlHardware/StandaloneMonitor'),
 		checkDeviceStatus = require('../nlHardware/DeviceStatusCheck'),
 		pingHost = require('../nlHardware/HostPing'),
+		SameDevice = require('../nlHardware/SameDevice'),
 		utils = require('../../utils')(),
 		self;
 
@@ -942,21 +943,37 @@ module.exports = function(options) {
 			socket.on('client:checkDeviceStatus', function(data) {
 				var options = JSON.parse(data);
 				var host = options.host, port = options.port;
-				var suffix = ':' + host + ':' + port;
+
+				// A widget's connection counts when it's to the same
+				// board under another address - the toolbar set to
+				// ntk-c6.local, the widget to its IP. Comparing the text
+				// alone missed it, and the probe then competed with the
+				// widget for the board (see SameDevice.js).
+				var networkKeys = _.filter(_.keys(self.hardwareModels), function(key) {
+					return key.indexOf('network:') === 0;
+				});
+				var keyHost = function(key) { return key.split(':')[1]; };
+				var keyPort = function(key) { return key.split(':')[2]; };
+				var hosts = [host].concat(_.map(networkKeys, keyHost), _.map(_.values(activeMonitors), function(m) { return m.host; }));
+
+				SameDevice.resolveAll(hosts, function(same) {
+				var isThisDevice = function(otherHost, otherPort) {
+					return String(otherPort) === String(port) && same(otherHost, host);
+				};
 
 				var monitored = _.some(_.values(activeMonitors), function(monitor) {
 					// .connected - a monitor that's between retries
 					// isn't watching anything right now.
-					return monitor.connected && monitor.host === host && String(monitor.port) === String(port);
+					return monitor.connected && isThisDevice(monitor.host, monitor.port);
 				});
 				if (monitored) {
 					socket.emit('server:deviceStatusResult', {host: host, port: port, status: 'monitored'});
 					return;
 				}
 
-				var controlled = _.some(_.pairs(self.hardwareModels), function(pair) {
-					var key = pair[0], model = pair[1];
-					return key.slice(-suffix.length) === suffix && model.connected;
+				var controlled = _.some(networkKeys, function(key) {
+					var model = self.hardwareModels[key];
+					return model && model.connected && isThisDevice(keyHost(key), keyPort(key));
 				});
 				if (controlled) {
 					socket.emit('server:deviceStatusResult', {host: host, port: port, status: 'controlled'});
@@ -969,8 +986,8 @@ module.exports = function(options) {
 				// as "in use by another user" - and it could take the
 				// board's attention away from ours. Board answering a
 				// ping means it's there and we're getting through.
-				var connecting = _.some(_.keys(self.hardwareModels), function(key) {
-					return key.indexOf('network:') === 0 && key.slice(-suffix.length) === suffix;
+				var connecting = _.some(networkKeys, function(key) {
+					return self.hardwareModels[key] !== undefined && isThisDevice(keyHost(key), keyPort(key));
 				});
 				if (connecting) {
 					pingHost(host, function(answered) {
@@ -994,6 +1011,7 @@ module.exports = function(options) {
 						return;
 					}
 					socket.emit('server:deviceStatusResult', {host: host, port: port, status: status, error: error});
+				});
 				});
 			});
 
