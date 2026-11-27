@@ -387,7 +387,13 @@ module.exports = function(attributes) {
 			// old check did - a narrower window means less risk of ever
 			// skipping a genuine, coincidentally-identical republish
 			// from unrelated logic.
-			if (String(this.lastReceivedValue[field]) === String(value) && (Date.now() - (this.lastReceivedAt[field] || 0)) < 2000) {
+			// A value this model published itself comes back from the
+			// broker too, so it's always "just received" - skipping it
+			// then dropped real readings whenever a sensor went back to
+			// its previous value within 2s (512 -> 513 -> 512 left 513
+			// published). A loop only repeats a value someone ELSE
+			// published, so this model's own last publish never counts.
+			if (String(this.lastReceivedValue[field]) === String(value) && String(value) !== this.lastPublishedValue[field] && (Date.now() - (this.lastReceivedAt[field] || 0)) < 2000) {
 				console.log('[CloudOut] skipping republish of', field, '=', value, '- just received on this same topic (feedback-loop guard)');
 				return this;
 			}

@@ -325,14 +325,23 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 				this.$('.widgetBottom .content').show();
 			}
 		},
+		// Removes only the broker mapping (destinationField is the
+		// topic), keeping cables into the 'in' inlet. This used to empty
+		// this.sources entirely, so switching CloudOut on cut the cable
+		// from e.g. AnalogIn: the cable still showed, but no values came
+		// through (found 2026-11-27). AnalogOut/DigitalOut/Servo had the
+		// same bug, fixed 2026-09-25 - see AnalogOut.js.
 		unMapHardwareInlet: function unMapHardwareInlet() {
-			this.sourceToRemove = this.sources[0];
-			this.sources.length = 0;
-			this.sources = [];
-
-			if(this.sourceToRemove) {
-				window.app.vent.trigger('Widget:removeMapping', this.sourceToRemove, this.model.get('wid') );
+			var kept = [];
+			for(var i=0; i<this.sources.length; i++) {
+				if(this.sources[i].map.destinationField === 'in') {
+					kept.push(this.sources[i]);
+				}
+				else {
+					window.app.vent.trigger('Widget:removeMapping', this.sources[i], this.model.get('wid'));
+				}
 			}
+			this.sources = kept;
 		},
 		enableDevice: function enableHardware() {
 			var modelType = this.getHardwareKey();
