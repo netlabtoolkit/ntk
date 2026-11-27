@@ -560,8 +560,8 @@ app.on('ready', function() {
 						  // omitted/falsy) - same as opening a file shouldn't
 						  // silently overwrite your last save.
 						  mainWindow.webContents.executeJavaScript(
-							  "window.app.vent.trigger('ToolBar:loadPatch', " + JSON.stringify(patchJSON) + ");"
-						  );
+							  "window.app.vent.trigger('ToolBar:loadPatch', " + JSON.stringify(patchJSON) + "); true;"
+						  ).catch(function() {});
 					  }
 				  }
 			  };
@@ -586,7 +586,11 @@ app.on('ready', function() {
 		  submenu: [
 			  { label: "Save", accelerator: "CmdOrCtrl+S", click: function() {
 				  if(mainWindow) {
-					  mainWindow.webContents.executeJavaScript("window.app.vent.trigger('ToolBar:savePatch');");
+					  // "true" at the end: executeJavaScript sends the last
+					  // value back to this process, and trigger() returns
+					  // the event bus, which can't be copied across - every
+					  // Cmd+S logged "An object could not be cloned".
+					  mainWindow.webContents.executeJavaScript("window.app.vent.trigger('ToolBar:savePatch'); true;").catch(function() {});
 				  }
 			  }},
 			  { type: "separator" },
