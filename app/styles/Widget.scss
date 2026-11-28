@@ -444,12 +444,16 @@ body.ntk-monitoring .monitorBlockOverlay {
         }
     }
 
+    // Wide enough for a three-character pin, e.g. D11 (the board LED) -
+    // 60% of the 25px column (15px) clipped "D10"/"D11".
     .widgetRight input[type=text] {
         font-family: Arial;
         font-size: 10px;
         margin-left: 1px;
         margin-right: 0px;
-        width: 60%;
+        padding: 0 1px;
+        box-sizing: border-box;
+        width: 22px;
     }
 
     .widgetBottom {

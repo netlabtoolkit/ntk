@@ -87,6 +87,10 @@ PIN_TABLE = [
     (board.D8, None, None),
     (board.D9, None, None),
     (board.D10, None, None),
+    # D11 - the board's own LED (also the status light; a widget gets it
+    # when it asks for the pin - see firmata_server.status_led_pin).
+    # Before the optional sensors below, so it's D11 whatever is attached.
+    (board.LED, None, None),
 ]
 
 # Optional: Grove - 3-Axis Digital Accelerometer (LIS3DHTR), I2C. Exposed
