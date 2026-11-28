@@ -1,4 +1,6 @@
 <div class="widgetAuthoring">
+    <div class="headerPorts headerStart"><div class="inlet headerPort" data-field="inStart" alt="trigger" title="trigger: send the text out when this rises past 512 - with this wired, the text goes out only then">&#9656;</div></div>
+    <div class="headerPorts headerDone"><div class="outlet headerPort" data-field="out2" alt="next" title="next: pulses just after a triggered send" rv-class-ctlflash="widget:done">&#9656;</div></div>
     <div class="widgetTop typeMedia">
         <div class="title dragHandle">
         {widget:title} <div class="remove">×</div>
@@ -7,7 +9,7 @@
 
     <div class="widgetLeft">
         <div class='inlets'>
-            <div rv-each-inlet="widget:ins" rv-title="inlet.title" rv-data-field="inlet.to" class='inlet'>&middot;</div>
+            <div rv-each-inlet="widget:bodyIns" rv-title="inlet.title" rv-data-field="inlet.to" class='inlet'>&middot;</div>
         </div>
     </div>
     <div class="widgetBody">
@@ -15,13 +17,13 @@
             <div class="inletValue"><span rv-text="widget:text"></span> Text</div>
             <div class="inletValue"><span rv-text="widget:left | rounded">100</span> X</div>
             <div class="inletValue"><span rv-text="widget:top | rounded">100</span> Y</div>
-            <div class="inletValue"><span rv-text="widget:opacity | rounded">100</span> Opacity</div>
+            <div class="inletValue textValue" title="replaces {value} in the text"><span rv-text="widget:value"></span> Value</div>
         </div>
     </div>
 
     <div class="widgetRight">
         <div class='outlets'>
-            <div class="outlet" rv-each-outlet="widget:outs" rv-title="outlet.title" rv-data-field="outlet.to">&middot;</div>
+            <div class="outlet" rv-each-outlet="widget:bodyOuts" rv-title="outlet.title" rv-data-field="outlet.to">&middot;</div>
         </div>
     </div>
 
@@ -31,9 +33,11 @@
             <strong>Text Box</strong><br>
             <button class="toggleDisplay" type="button">Hide text display</button><br>
             <div class="inletValue"><input class="appendText" type="checkbox" rv-checked="widget:appendText" /> Append new text</div>
+            <div class="inletValue" title="Send the text out only when the trigger port (top left) rises past 512. The box still shows changes as they happen."><input class="onlyOnTrigger" type="checkbox" rv-checked="widget:onlyOnTrigger" /> Only send on trigger</div>
             <label class="narrowLabel">width</label> <input class="displayWidth moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayWidth">
             <label class="narrowLabel">height</label> <input class="displayHeight moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayHeight"><br>
             <label class="narrowLabel">class</label> <input class="displayClass moreParam" type="text" rv-value="widget:displayClass"><br>
+            <label>opacity</label> <input class="displayOpacity moreParam" type="text" pattern="[0-9]*" rv-value="widget:opacity" title="0 (invisible) to 100"><br>
             <hr><strong>Font</strong><br>
             <label class="narrowLabel">size</label> <input class="displayFontSize" class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayFontSize"><br>
             <label class="narrowLabel">color</label> <input class="displayFontColor" class="moreParam" type="text" rv-value="widget:displayFontColor"><br>
@@ -50,6 +54,8 @@
             <strong>Displayed Text</strong><br>
             <div class="inletValue"><input class="renderMarkdown" type="checkbox" rv-checked="widget:renderMarkdown" /> Render Markdown</div>
             <textarea class="database" rv-value="widget:in" rows="4" cols="70"></textarea><br>
+            <!-- Each brace in its own span: rivets reads {...} inside one text node as a binding. -->
+            <span class="hint">Type <span>{</span>value<span>}</span> where the value inlet's latest value should go - e.g. "The room is <span>{</span>value<span>}</span> degrees. What should I wear?"</span><br>
             <button class="importText" type="button">import…</button>
             <button class="exportText" type="button">export…</button>
             <span class="fileStatus"></span>

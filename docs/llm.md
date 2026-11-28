@@ -130,5 +130,5 @@ A PDF that's scanned/image-only (no real text layer) shows "No extractable text 
 - **Attach a PDF, LLM (Summarize) → Text** — click send with nothing typed to get a summary of the whole document.
 - **SpeechIn → LLM → SpeechOut** — a spoken back-and-forth.
 - **A conversation loop** — SpeechIn's text → LLM prompt and SpeechIn's next → LLM trigger; LLM text → SpeechOut text and LLM next → SpeechOut trigger; SpeechOut next → SpeechIn trigger. Click SpeechIn's button once to begin, and it takes turns on its own.
-- **GroveIn → Text (building a sentence) → LLM → SpeechOut** — have the model narrate what a sensor is doing.
+- **GroveIn or AnalogIn → Text's value inlet → LLM → SpeechOut** — have the model talk about a sensor reading. Type the prompt in the Text widget with `{value}` where the reading goes, e.g. "The distance is {value} cm. Warn me if something is too close.", and use the Text widget's **trigger** with **Only send on trigger**, its **next** wired to the LLM's **trigger**, so it asks when you press a button rather than every time the reading settles (see the Text widget's "Trigger and next").
 - **LLM → CloudOut** — post a generated status message to a feed.

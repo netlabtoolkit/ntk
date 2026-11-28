@@ -1,105 +1,101 @@
 # Text
 
-The Text widget shows text on the canvas in a movable, resizable box —
-and passes that text straight through its outlet, so it can sit inline in
-a chain of text widgets instead of being a dead end.
+The Text widget shows text on the canvas in a movable, resizable box — and passes that text straight through its outlet, so it can sit inline in a chain of text widgets instead of being a dead end.
 
-Use it as a label, a live readout of an incoming string, a scratch area
-you type into, or a Markdown viewer for the output of an LLM or SpeechIn.
+Use it as a label, a live readout of an incoming string, a scratch area you type into, a Markdown viewer for the output of an LLM or SpeechIn, or to build a prompt around a sensor reading.
+
+## Contents
+
+- [The on-canvas text box](#The-on-canvas-text-box)
+- [How it works](#How-it-works)
+- [Inserting a value](#Inserting-a-value)
+- [Trigger and next](#Trigger-and-next)
+- [Import export](#Import-export)
+- [Settings in the more panel](#Settings-in-the-more-panel)
+- [Notes](#Notes)
+- [Example patches](#Example-patches)
 
 ## The on-canvas text box
 
-When you place a Text widget, a separate box appears on the canvas (not
-attached to the widget body). That box is what the audience sees.
+When you place a Text widget, a separate box appears on the canvas (not attached to the widget body). That box is what the audience sees.
 
-- **Drag** it anywhere on the canvas. It stays put when you save the
-  patch. If it ever ends up off-screen, it's clamped back to the edge so
-  you can always reach it.
-- **Resize** it from the bottom-right corner (or the bottom / right
-  edges). The size is remembered in the patch.
-- Text longer than the box **scrolls** inside it — the resize handle
-  stays pinned in the corner while the text scrolls.
-- With **Render Markdown** on (the default), the text is shown formatted
-  — headings, **bold**, *italic*, lists, links, `code`, blockquotes,
-  and rules. Any HTML in the text is shown as plain characters, never
-  rendered.
+- **Drag** it anywhere on the canvas. It stays put when you save the patch. If it ever ends up off-screen, it's clamped back to the edge so you can always reach it.
+- **Resize** it from the bottom-right corner (or the bottom / right edges). The size is remembered in the patch.
+- Text longer than the box **scrolls** inside it — the resize handle stays pinned in the corner while the text scrolls.
+- With **Render Markdown** on (the default), the text is shown formatted — headings, **bold**, *italic*, lists, links, `code`, blockquotes, and rules. Any HTML in the text is shown as plain characters, never rendered.
 
 ## How it works
 
-- Type into the **text** field in the "more" panel, or wire a string
-  into the **in** inlet (from SpeechIn, an LLM, a Keyboard, CloudIn…).
-- By default each new value **replaces** what's shown. Turn on **Append
-  new text** to keep a running log instead.
-- The **in** value is also sent straight out the **out** outlet
-  unchanged — so `SpeechIn → Text → SpeechOut` shows the text *and*
-  passes it along.
-- Typing settles for about 400ms after your last keystroke before the
-  outlet (and the on-canvas box) actually updates, so a fast typist
-  doesn't push a new value out the wire for every character.
-- Position and opacity can be driven live through the **X Position**,
-  **Y Position**, and **opacity** inlets.
+- Type into the **text** field in the "more" panel, or wire a string into the **in** inlet (from SpeechIn, an LLM, a Keyboard, CloudIn…).
+- By default each new value **replaces** what's shown. Turn on **Append new text** to keep a running log instead.
+- The **in** value is also sent straight out the **out** outlet unchanged — so `SpeechIn → Text → SpeechOut` shows the text *and* passes it along.
+- Typing settles for about 400ms after your last keystroke before the outlet (and the on-canvas box) actually updates, so a fast typist doesn't push a new value out the wire for every character.
+- Position can be driven live through the **X Position** and **Y Position** inlets. Opacity is set in the "more" panel.
+- The **value** inlet puts a number or word into the text - see below.
 
-## Import / export
+## Inserting a value
+
+Wire a sensor (or anything else) into the **value** inlet, and type `{value}` in the text where its latest value should go:
+
+`The room is {value} degrees. What should I wear?`
+
+With 21 arriving on **value**, the box shows - and the outlet sends - "The room is 21 degrees. What should I wear?". Each new value updates it straight away. That makes a Text widget the way to put a sensor reading into an LLM prompt: **AnalogIn → Text (value) → LLM (prompt)**.
+
+- A number is shown with at most two decimals (21.4567 becomes 21.46). Text passes through as it is.
+- `(value)` and `[value]` work too, in any case, so `(Value)` is fine.
+- `{value}` can appear more than once; every one is filled in.
+- With no `{value}` in the text, the value is added at the end, after a space.
+- Until a value arrives, `{value}` shows as typed.
+- In **Append new text** mode, a new value is used the next time text arrives, so a sensor doesn't add a line for every reading.
+- The widget body shows the latest value next to **Value**.
+
+**With an LLM, decide when it asks.** A sensor changes all the time, and the LLM's auto-send fires once a changing prompt has been still for its settle time - so it would ask again whenever the reading settles. To ask only when you want, use the Text widget's **trigger** (below).
+
+## Trigger and next
+
+The two small ▸ ports on the title bar control when the text goes out:
+
+- **trigger** (left) - sends the text out the outlet when its value rises past 512, e.g. from a button through DigitalIn, a Pulse, or SpeechIn's next.
+- **next** (right) - sends 1023 for a fifth of a second, then 0, just after a triggered send. It flashes amber as it does.
+- **Only send on trigger** (in the "more" panel, off by default) - the text goes out only when triggered. The on-canvas box still shows every change as it happens. Off, the text also goes out whenever it changes.
+
+To ask an LLM about a sensor when you press a button: sensor → Text's **value**, button → Text's **trigger**, tick **Only send on trigger**, then Text's outlet → the LLM's **prompt** and Text's **next** → the LLM's **trigger**. Each press sends the prompt with the current reading - even when the reading hasn't changed since last time, because next is what makes the LLM ask.
+
+## Import export
 
 In the "more" panel, under *Displayed Text*:
 
-- **import…** — open a `.txt` or `.md` file from disk; its contents load
-  into the widget (and flow out the outlet).
-- **export…** — save the current text to a file. The default name is
-  `text.md`.
+- **import…** — open a `.txt` or `.md` file from disk; its contents load into the widget (and flow out the outlet).
+- **export…** — save the current text to a file. The default name is `text.md`.
 
-Below the buttons a small readout analyses the text, updating live as
-it changes:
+Below the buttons a small readout analyses the text, updating live as it changes:
 
 - **word count**
-- **top words** — the 5 most frequent words, with how often each
-  appears (case-insensitive, punctuation stripped, common function words
-  and one/two-letter words skipped).
-- **keywords** — the 5 strongest key phrases of up to three words, e.g.
-  "rooftop solar panels" rather than just "solar". They are worked out
-  from the text itself, with no language model involved: a phrase ranks
-  higher the more often it appears and the more its words turn up inside
-  longer phrases. On a very short text this is little more than a list
-  of its phrases in order.
+- **top words** — the 5 most frequent words, with how often each appears (case-insensitive, punctuation stripped, common function words and one/two-letter words skipped).
+- **keywords** — the 5 strongest key phrases of up to three words, e.g. "rooftop solar panels" rather than just "solar". They are worked out from the text itself, with no language model involved: a phrase ranks higher the more often it appears and the more its words turn up inside longer phrases. On a very short text this is little more than a list of its phrases in order.
 
-## Settings ("more" panel)
+## Settings in the more panel
 
-- **Hide text display / Show text display** — toggle the on-canvas box.
-  Hide it when you're using the widget only as an inline pass-through or
-  a prompt source and don't want the box in the way. The state is saved
-  with the patch.
-- **Append new text** — add each incoming value to the end instead of
-  replacing.
-- **width** / **height** — box size in pixels. Also set by dragging the
-  resize handle.
-- **class** — a CSS class name put on the text element, for styling from
-  a custom stylesheet.
-- **Font** — size (e.g. `18px`), color (hex like `#000000`), **Italic**,
-  **Bold**, and a family dropdown (Arial, Tahoma, Georgia, Times,
-  Courier New). These apply to Markdown-rendered text too; headings keep
-  their relative size, bold/italic emphasis stays, and `code` stays
-  monospace.
-- **Render Markdown** — format the text as Markdown (on by default).
-  Turn it off to show the raw characters, e.g. to display Markdown
-  source.
-- **text** — the string to show. The **in** inlet writes here too.
+- **Hide text display / Show text display** — toggle the on-canvas box. Hide it when you're using the widget only as an inline pass-through or a prompt source and don't want the box in the way. The state is saved with the patch.
+- **Append new text** — add each incoming value to the end instead of replacing.
+- **width** / **height** — box size in pixels. Also set by dragging the resize handle.
+- **Only send on trigger** — send the text out only when the trigger port rises past 512 (see "Trigger and next").
+- **opacity** — how see-through the on-canvas box is, from 0 (invisible) to 100 (solid, the default).
+- **class** — a CSS class name put on the text element, for styling from a custom stylesheet.
+- **Font** — size (e.g. `18px`), color (hex like `#000000`), **Italic**, **Bold**, and a family dropdown (Arial, Tahoma, Georgia, Times, Courier New). These apply to Markdown-rendered text too; headings keep their relative size, bold/italic emphasis stays, and `code` stays monospace.
+- **Render Markdown** — format the text as Markdown (on by default). Turn it off to show the raw characters, e.g. to display Markdown source.
+- **text** — the string to show. The **in** inlet writes here too. Type `{value}` where the **value** inlet's latest value should go.
 
 ## Notes
 
-- The Markdown renderer is a lightweight built-in subset, not a full
-  Markdown engine — it covers the common cases (headings, emphasis,
-  lists, links, code spans and fences, blockquotes, horizontal rules)
-  and ignores the rest.
-- HTML and script in the incoming text are always escaped, so text from
-  an inlet, a file, or an LLM can't run code in the patch.
-- The pass-through outlet means a Text widget added mid-chain won't break
-  the signal — whatever arrives on **in** still reaches the next widget.
+- The Markdown renderer is a lightweight built-in subset, not a full Markdown engine — it covers the common cases (headings, emphasis, lists, links, code spans and fences, blockquotes, horizontal rules) and ignores the rest.
+- HTML and script in the incoming text are always escaped, so text from an inlet, a file, or an LLM can't run code in the patch.
+- The pass-through outlet means a Text widget added mid-chain won't break the signal — whatever arrives on **in** still reaches the next widget.
 
 ## Example patches
 
 - **SpeechIn → Text** — show what was just said, formatted.
-- **LLM → Text** (Render Markdown on) — display a generated answer with
-  headings and lists.
-- **CloudIn → Text → SpeechOut** — show an incoming feed value and read
-  it aloud.
-- **Text → LLM** — type a prompt in the box and send it to a model.
+- **LLM → Text** (Render Markdown on) — display a generated answer with headings and lists.
+- **CloudIn → Text → SpeechOut** — show an incoming feed value and read it aloud.
+- **AnalogIn → Text (value) → LLM → SpeechOut**, with a button on Text's trigger and Text's next on the LLM's trigger — ask about a sensor reading on demand, e.g. "The light level is {value} out of 1023. Describe the room's mood in one sentence."
+- **Text → LLM** — type a prompt in the box and send it to a model. 

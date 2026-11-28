@@ -13,6 +13,29 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
         categories: ['media'],
 		className: 'text',
 		template: _.template(Template),
+		// trigger / next are header ports (plans/control-flow.md): trigger
+		// rising past 512 sends the text and next pulses just after. With
+		// "only send on trigger" ticked (onlyOnTrigger), that's the only
+		// time it goes out - so a changing sensor in the value inlet
+		// doesn't send a new prompt for every reading. Otherwise every
+		// change goes straight out too.
+		// A widget with header ports always gets these lists, even from a
+		// patch saved before they changed (WidgetMulti's applyPortLayout).
+		ins: [
+			{title: 'trigger', to: 'inStart', header: true},
+			{title: 'in', to: 'in'},
+			{title: 'X Position', to: 'left'},
+			{title: 'Y Position', to: 'top'},
+			{title: 'value', to: 'value'},
+		],
+		// The text (typed, or from the 'in' inlet) with the 'value' inlet
+		// filled in (see fillValue) goes out the outlet, so a Text widget
+		// can sit inline in a chain of text widgets - e.g. building an LLM
+		// prompt around a sensor reading.
+		outs: [
+			{title: 'next', from: 'done', to: 'out2', header: true},
+			{title: 'out', from: 'sent', to: 'out1'},
+		],
 		sources: [],
         widgetEvents: {
             // .detachedEl is re-parented out of this.$el in onRender, so
@@ -36,6 +59,40 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
             'input .database': 'onTextInput',
 		},
 
+        // A saved trigger level above 512 mustn't count as a rise when
+        // the patch loads.
+        setFromModel: function(model) {
+            this._lastTrigger = parseFloat(model && model.inStart) || 0;
+            return WidgetView.prototype.setFromModel.call(this, model);
+        },
+
+        pulseNext: function() {
+            var self = this;
+            clearTimeout(this._nextTimer);
+            this.model.set('done', 1023);
+            this._nextTimer = setTimeout(function() { self.model.set('done', 0); }, 200);
+        },
+
+        // The text with every {value} replaced by the 'value' inlet's
+        // latest value, or - with no {value} in the text - the value added
+        // at the end. A number is shown with at most 2 decimals. Nothing
+        // is added until a value has arrived.
+        fillValue: function(text, value) {
+            text = String(text != null ? text : '');
+            if(value === undefined || value === null || value === '') { return text; }
+            var shown = value;
+            if(typeof value === 'number' || (typeof value === 'string' && value.trim() !== '' && !isNaN(Number(value)))) {
+                shown = String(Math.round(Number(value) * 100) / 100);
+            }
+            shown = String(shown);
+            // {value}, (value), [value] - any case, spaces inside allowed.
+            var placeholder = /\{\s*value\s*\}|\(\s*value\s*\)|\[\s*value\s*\]/gi;
+            if(placeholder.test(text)) {
+                return text.replace(placeholder, function() { return shown; });
+            }
+            return text ? text + ' ' + shown : shown;
+        },
+
         onTextInput: function(e) {
             this.commitTextInput(e.currentTarget.value);
         },
@@ -44,6 +101,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
 			WidgetView.prototype.initialize.call(this, options);
 
             var self = this;
+            this.lastFilled = undefined;
+            this._lastTrigger = 0;
             // Settles ~400ms after the last keystroke before actually
             // updating the model - keeps a fast typist from pushing a new
             // value out the outlet (and over the wire to whatever's
@@ -53,22 +112,11 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
             }, 400);
 
 			this.model.set({
-				ins: [
-					{title: 'in', to: 'in'},
-                    {title: 'X Position', to: 'left'},
-					{title: 'Y Position', to: 'top'},
-                    {title: 'opacity', to: 'opacity'},
-				],
-				// Pass-through: whatever arrives on the 'in' inlet (or is
-				// typed into the text box) is also emitted from the outlet,
-				// so a Text widget can sit inline in a chain of
-				// text-consuming widgets without being a dead end.
-				// WidgetMulti's processSignalChain (bound to model 'change')
-				// copies `from` -> `to` automatically.
-				outs: [
-					{title: 'out', from: 'in', to: 'out1'},
-				],
 				title: 'Text',
+				inStart: 0,
+				done: 0,
+				sent: '',
+				onlyOnTrigger: false,
 
                 activeControlParameter: 'left',
 				controlParameters: [
@@ -104,7 +152,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
                 displayClassLast: 'displaytext',
                 renderMarkdown: true,
                 displayVisible: true,
-                in: "Populus uxor antehabeo validus turpis dignissim verto si consequat quadrum.",
+                in: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.",
+                value: '',
 
 
 			});
@@ -217,14 +266,45 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
         },
 
         onModelChange: function(model) {
+            var changed = model.changedAttributes() || {};
+            // Runs on the server too - the outlet comes from 'filled'.
+            // Only when it actually differs: a set() here re-runs this
+            // handler with the same changedAttributes (see CLAUDE.md).
+            if (changed.in !== undefined || changed.value !== undefined) {
+                var filled = this.fillValue(this.model.get('in'), this.model.get('value'));
+                if (filled !== this.lastFilled) {
+                    this.lastFilled = filled;
+                    this.model.set('filled', filled);
+                }
+            }
+            // trigger rising past 512 sends the text and pulses next.
+            // Compared with the last value handled (see CLAUDE.md).
+            if (changed.inStart !== undefined) {
+                var level = parseFloat(this.model.get('inStart')) || 0;
+                var rose = this._lastTrigger < 512 && level >= 512;
+                this._lastTrigger = level;
+                if (rose) {
+                    this.model.set('sent', this.model.get('filled'));
+                    if (!app.server) { this.pulseNext(); }
+                }
+            }
+            // Unless "only send on trigger" is ticked, the outlet follows
+            // the text.
+            if (!this.model.get('onlyOnTrigger') && this.model.get('sent') !== this.model.get('filled')) {
+                this.model.set('sent', this.model.get('filled'));
+            }
             if(!app.server) {
-                var changed = model.changedAttributes() || {};
                 if (changed.in !== undefined && changed.in != this.lastIn) {
                     if (this.model.get('appendText')) {
-                        this.model.set('displayText',this.model.get('displayText') + " " + this.model.get('in'));
+                        this.model.set('displayText',this.model.get('displayText') + " " + this.model.get('filled'));
                     } else {
-                        this.model.set('displayText',this.model.get('in'));
+                        this.model.set('displayText',this.model.get('filled'));
                     }
+                } else if (changed.value !== undefined && !this.model.get('appendText')) {
+                    // A new value shows straight away; in Append mode it's
+                    // used the next time text arrives, so a sensor doesn't
+                    // add a line for every reading.
+                    this.model.set('displayText',this.model.get('filled'));
                 }
                 this.lastIn = changed.in;
                 if (changed.displayClass !== undefined && this.domReady) {
