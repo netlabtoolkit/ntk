@@ -32,7 +32,7 @@ Top to bottom:
 
 - **in** — its meaning depends on the mode. In **VU meter** mode it is the meter level: `0` lights nothing, `1023` lights the whole strip. In every other mode it sets **brightness**, with `0`-`1023` covering off to full.
 - **speed** — the pattern's speed, `0`-`100`. This is the same scale as the speed field, not NTK's usual 0-1023, so set the source widget's output range to `0`-`100`. Values above 100 are treated as 100.
-- **color** — the color as a position on the color wheel, `0`-`1023`: red at `0`, through green and blue, and back to red at the top.
+- **color** — the color as a position on the color wheel, `0`-`1023`: red at `0`, through green and blue, and back to red at the top. It also takes a color as text, e.g. from a Text or LLM widget: a hex color such as `#ff8000` or `#f80`, or one of these names: red, orange, yellow, lime, green, teal, cyan, sky, blue, purple, violet, magenta, pink, white, warm white, black, off. Case, spaces and punctuation don't matter, so an LLM's `Orange.` works. Text that isn't a color leaves the color as it was.
 
 A wired inlet takes over from the matching field in the "more" panel. The field and the color picker update to show what the wire is doing, so you can always see the value in use.
 
@@ -78,4 +78,5 @@ NeoPixel works in a patch pushed to the board. The board runs the pattern itself
 - **AnalogIn → NeoPixel (in), mode VU meter** — a sensor or sound level shown as a bar.
 - **AnalogIn (output range 0-100) → NeoPixel (speed), mode Chase** — a sensor that speeds the chase up and slows it down.
 - **Knob → NeoPixel (color), mode Full** — sweep the whole strip through the color wheel.
+- **Text → NeoPixel (color), mode Full** — type `orange` in the Text widget and the strip turns orange. Wire an LLM widget's reply in instead ("Reply with one color name for this mood") to let it pick the color.
 - **GroveIn (Distance) → NeoPixel (in), mode VU meter** — a proximity bar that fills as something approaches or retreats.
