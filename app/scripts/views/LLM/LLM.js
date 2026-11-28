@@ -241,7 +241,9 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				// without better short answers (2026-11-24). Ollama only.
 				think: false,
 				// Add "— model, time" after each reply, on the outlet too.
-				tagReply: true,
+				// Off: the tag reached Text/SpeechOut/IfThen wired to the
+				// outlet (Phil, 2026-11-28).
+				tagReply: false,
 
 				assembledSystem: '',
 				// On by default so a wired source (e.g. SpeechIn) sends as
