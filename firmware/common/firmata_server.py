@@ -118,12 +118,36 @@ grove_rescan = None
 # left to the status light until a widget actually asks for it (a pin
 # mode other than ANALOG/IGNORE); it goes back to the status light when
 # the widget's connection or standalone patch lets go of its pins. The
-# LED lights when its pin is LOW, so a widget's output is inverted -
-# on/1023 lights it, as on any other pin. All None on a board without
+# XIAO's LED lights when its pin is LOW, so a widget's output is
+# inverted - on/1023 lights it, as on any other pin; the Pico W's lights
+# when HIGH (status_led_active_low False). All None on a board without
 # a status LED in its pin table.
 status_led_pin = None
 status_led_release = None
 status_led_reclaim = None
+status_led_active_low = True
+
+
+class _OnOffPWM:
+    """PWMOut stand-in for a board LED that can't be dimmed - the Pico
+    W's is on the WiFi chip, which has no PWM. Half brightness and
+    above lights it; below, it's off."""
+
+    def __init__(self, io):
+        self._io = io
+        self._duty = 0
+
+    @property
+    def duty_cycle(self):
+        return self._duty
+
+    @duty_cycle.setter
+    def duty_cycle(self, duty):
+        self._duty = duty
+        self._io.value = duty >= 32768
+
+    def deinit(self):
+        self._io.deinit()
 
 
 class _ActiveLowOut:
@@ -911,6 +935,17 @@ class FirmataServer:
         for enc_num in list(self._encoders.keys()):
             self._detach_encoder(enc_num)
 
+    def _board_led_out(self):
+        """The board LED as a digital output, off, the right way round
+        (see status_led_active_low)."""
+        import digitalio
+        io = digitalio.DigitalInOut(status_led_pin)
+        if status_led_active_low:
+            io.switch_to_output(value=True)  # HIGH = LED off
+            return _ActiveLowOut(io)
+        io.switch_to_output(value=False)
+        return io
+
     def _return_status_led(self, pin):
         """Give the board LED back to the status light, if a widget had it."""
         if pin.status_led_held:
@@ -1029,17 +1064,20 @@ class FirmataServer:
                 io.switch_to_input(pull=digitalio.Pull.UP)
                 pin.io = io
             elif mode == OUTPUT:
-                io = digitalio.DigitalInOut(pin.board_pin)
-                if pin.status_led:
-                    io.switch_to_output(value=True)  # HIGH = LED off
-                    io = _ActiveLowOut(io)
-                else:
-                    io.switch_to_output(value=False)
-                pin.io = io
+                pin.io = self._board_led_out() if pin.status_led else digitalio.DigitalInOut(pin.board_pin)
+                if not pin.status_led:
+                    pin.io.switch_to_output(value=False)
             elif mode == PWM:
                 import pwmio
                 if pin.status_led:
-                    pin.io = _ActiveLowPWM(pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=65535))
+                    try:
+                        if status_led_active_low:
+                            pin.io = _ActiveLowPWM(pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=65535))
+                        else:
+                            pin.io = pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=0)
+                    except (ValueError, RuntimeError):
+                        pin.io = _OnOffPWM(self._board_led_out())
+                        print("Board LED can't be dimmed on this board - it lights at half and above")
                 else:
                     pin.io = pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=0)
             elif mode == SERVO:

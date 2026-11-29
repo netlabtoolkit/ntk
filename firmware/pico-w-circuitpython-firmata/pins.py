@@ -88,6 +88,10 @@ PIN_TABLE = [
     (board.GP26, 0, None),
     (board.GP27, 1, None),
     (board.GP28, 2, None),
+    # 24 - the board's own LED (also the status light; a widget gets it
+    # when it asks for the pin - see firmata_server.status_led_pin). On
+    # the WiFi chip, not a GPIO: on/off only, no dimming.
+    (board.LED, None, None),
 ]
 
 if _found_sensors:
