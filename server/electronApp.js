@@ -345,6 +345,17 @@ ipcMain.handle('llm-show-document-in-folder', function(event, opts) {
 });
 
 var mainWindow = null;
+// Help > Board Pinouts windows, by image path.
+var pinoutWindows = {};
+
+// Pinout windows float above NTK while you wire, but not over other
+// apps: on macOS they drop back to normal windows while NTK isn't the
+// active app.
+var setPinoutsOnTop = function(onTop) {
+	Object.keys(pinoutWindows).forEach(function(file) { pinoutWindows[file].setAlwaysOnTop(onTop); });
+};
+app.on('did-resign-active', function() { setPinoutsOnTop(false); });
+app.on('did-become-active', function() { setPinoutsOnTop(true); });
 
 // Quit when all windows are closed.
 app.on('window-all-closed', function() {
@@ -514,6 +525,8 @@ app.on('ready', function() {
   // Emitted when the window is closed.
   mainWindow.on('closed', function() {
     mainWindow = null;
+    // Pinout windows would otherwise keep the app open with no canvas.
+    Object.keys(pinoutWindows).forEach(function(file) { pinoutWindows[file].close(); });
   });
 
 
@@ -548,43 +561,83 @@ app.on('ready', function() {
   // them are skipped.
   var examplePatchesDir = path.join(__dirname, 'examplePatches');
   var byName = function(a, b) { return a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }); };
-  var buildExampleMenu = function(dir, depth) {
+  // A menu of the files in dir whose names match pattern (folders first,
+  // then files, A-Z); onClick gets the file's full path.
+  var buildFileMenu = function(dir, pattern, onClick, depth) {
 	  var entries = fs.readdirSync(dir, { withFileTypes: true })
 		  .filter(function(entry) { return entry.name.charAt(0) !== '.'; });
-	  var folders = [], patches = [];
+	  var folders = [], files = [];
 	  entries.forEach(function(entry) {
 		  var full = path.join(dir, entry.name);
 		  if(entry.isDirectory()) {
 			  if(depth >= 4) { return; }
-			  var submenu = buildExampleMenu(full, depth + 1);
+			  var submenu = buildFileMenu(full, pattern, onClick, depth + 1);
 			  if(submenu.length) { folders.push({ label: entry.name, submenu: submenu }); }
-		  } else if(entry.name.endsWith('.ntk')) {
-			  patches.push({
-				  label: entry.name.replace(/\.ntk$/, ''),
-				  click: function() {
-					  if(mainWindow) {
-						  var patchJSON = fs.readFileSync(full, 'utf8');
-						  // Loads into the UI without touching the user's saved
-						  // currentPatch.ntk (loadPatch's second "save" arg is
-						  // omitted/falsy) - same as opening a file shouldn't
-						  // silently overwrite your last save.
-						  mainWindow.webContents.executeJavaScript(
-							  "window.app.vent.trigger('ToolBar:loadPatch', " + JSON.stringify(patchJSON) + "); true;"
-						  ).catch(function() {});
-					  }
-				  }
+		  } else if(pattern.test(entry.name)) {
+			  files.push({
+				  label: entry.name.replace(pattern, ''),
+				  click: function() { onClick(full); }
 			  });
 		  }
 	  });
 	  folders.sort(function(a, b) { return byName(a.label, b.label); });
-	  patches.sort(function(a, b) { return byName(a.label, b.label); });
-	  return folders.concat(patches);
+	  files.sort(function(a, b) { return byName(a.label, b.label); });
+	  return folders.concat(files);
+  };
+  var openExample = function(file) {
+	  if(mainWindow) {
+		  var patchJSON = fs.readFileSync(file, 'utf8');
+		  // Loads into the UI without touching the user's saved
+		  // currentPatch.ntk (loadPatch's second "save" arg is
+		  // omitted/falsy) - same as opening a file shouldn't
+		  // silently overwrite your last save.
+		  mainWindow.webContents.executeJavaScript(
+			  "window.app.vent.trigger('ToolBar:loadPatch', " + JSON.stringify(patchJSON) + "); true;"
+		  ).catch(function() {});
+	  }
   };
   var exampleMenuItems = [];
   try {
-	  exampleMenuItems = buildExampleMenu(examplePatchesDir, 0);
+	  exampleMenuItems = buildFileMenu(examplePatchesDir, /\.ntk$/i, openExample, 0);
   } catch(e) {
 	  // examplePatches directory missing - fall through to the empty-list case below
+  }
+
+  // Help > Board Pinouts: the same, for the diagrams in assets/pinouts.
+  // Each opens in its own window, sized to the picture (at most 85% of
+  // the screen), that floats above NTK while you wire - but not over
+  // other apps (see did-resign-active, by pinoutWindows). Opening one open
+  // just brings it forward.
+  var pinoutsDir = path.join(__dirname, 'assets', 'pinouts');
+  var openPinout = function(file) {
+	  if(pinoutWindows[file]) { pinoutWindows[file].focus(); return; }
+	  var area = electron.screen.getPrimaryDisplay().workAreaSize;
+	  var size = electron.nativeImage.createFromPath(file).getSize();
+	  if(!size.width || !size.height) { size = { width: 700, height: 800 }; }  // svg, pdf
+	  var scale = Math.min(1, area.width * 0.85 / size.width, area.height * 0.85 / size.height);
+	  var win = new BrowserWindow({
+		  width: Math.round(size.width * scale),
+		  height: Math.round(size.height * scale),
+		  title: path.basename(file).replace(/\.[^.]+$/, ''),
+		  useContentSize: true,  // the picture, not the title bar, gets the size
+		  alwaysOnTop: true,
+		  backgroundColor: '#ffffff',
+		  webPreferences: { plugins: true },  // Chromium's PDF viewer
+	  });
+	  win.on('page-title-updated', function(e) { e.preventDefault(); });
+	  win.setMenuBarVisibility(false);
+	  win.loadURL(require('url').pathToFileURL(file).href);
+	  pinoutWindows[file] = win;
+	  win.on('closed', function() { delete pinoutWindows[file]; });
+  };
+  var pinoutMenuItems = [];
+  try {
+	  pinoutMenuItems = buildFileMenu(pinoutsDir, /\.(png|jpe?g|gif|svg|webp|pdf)$/i, openPinout, 0);
+  } catch(e) {
+	  // assets/pinouts missing - fall through to the empty-list case below
+  }
+  if(pinoutMenuItems.length === 0) {
+	  pinoutMenuItems = [{ label: "No pinouts found", enabled: false }];
   }
 
   if(exampleMenuItems.length === 0) {
@@ -647,6 +700,11 @@ app.on('ready', function() {
 				  }
 				  sendShowDCC();
 			  }}
+		  ]}, {
+		  label: "Help",
+		  role: "help",
+		  submenu: [
+			  { label: "Board Pinouts", submenu: pinoutMenuItems }
 		  ]}
   ];
 
