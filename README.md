@@ -99,4 +99,4 @@ Note: the packaged app bundles its own snapshot of the code (`app.asar`), separa
 
 Creating a New Widget
 ---------------------
-See this page for details: <http://www.netlabtoolkit.org/documentation/create-your-own-widget/>
+See [docs/create-a-widget.md](docs/create-a-widget.md) - with Claude Code, or by hand.

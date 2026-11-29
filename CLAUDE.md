@@ -20,6 +20,11 @@
   attached, SpeechOut's speak button. This lets someone build and verify
   a patch's logic entirely before any hardware is connected.
 
+- **Adding a widget:** follow `docs/create-a-widget.md` (WidgetMap's
+  three entries, category + matching header class, help link,
+  trigger/next ports for anything that takes time, a `docs/` page).
+  Start from the existing widget closest in shape, not only `Blank`.
+
 ## Build & run
 
 - `npm run build` compiles SCSS and bundles/checks JS. It's normal for this

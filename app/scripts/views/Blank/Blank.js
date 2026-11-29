@@ -1,6 +1,8 @@
 // Blank widget: copy this whole folder as a starting point for a new
 // widget (rename the folder/file/typeID/className to your own name, and
-// register the new path in views/WidgetMap.js so it can load).
+// register it in views/WidgetMap.js - three places, see
+// docs/create-a-widget.md, which has the full checklist: category and
+// header colour, help link, trigger/next ports, doc page).
 //
 // This file already has a small working example wired end to end: an
 // "in" inlet feeds the "limitRange" function below (registered as a
@@ -8,13 +10,9 @@
 // in -> function -> out shape as your template for your own logic;
 // nothing about it needs to change just to make a new widget.
 //
-// IMPORTANT: don't add a styles.scss file next to this one for your
-// widget's CSS - per-widget styles.scss files are never loaded by the
-// build (app/styles/main.scss only imports Widget.scss). Add your CSS
-// directly to app/styles/Widget.scss instead, under a
-// ".yourwidgetclassname { }" block (see CLAUDE.md's "Widget CSS layout"
-// section, and e.g. the existing ".gesture"/".poserecog" blocks there
-// for the pattern to follow).
+// CSS: either a styles.scss next to this file (buildSCSS.sh compiles
+// each one and appends it to main.css), or a ".yourwidgetclassname { }"
+// block in app/styles/Widget.scss - see CLAUDE.md's "Widget CSS layout".
 define([
 	'backbone',
     'rivets',
