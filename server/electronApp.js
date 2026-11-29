@@ -543,18 +543,27 @@ app.on('ready', function() {
 
   // Built dynamically from whatever .ntk files are in examplePatches -
   // adding a new example is just dropping a file in that folder, no menu
-  // code changes needed.
+  // code changes needed. Each subfolder becomes a submenu (folders first,
+  // then patches, both A-Z); hidden files and folders with no patches in
+  // them are skipped.
   var examplePatchesDir = path.join(__dirname, 'examplePatches');
-  var exampleMenuItems = [];
-  try {
-	  exampleMenuItems = fs.readdirSync(examplePatchesDir)
-		  .filter(function(file) { return file.endsWith('.ntk'); })
-		  .map(function(file) {
-			  return {
-				  label: file.replace(/\.ntk$/, ''),
+  var byName = function(a, b) { return a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }); };
+  var buildExampleMenu = function(dir, depth) {
+	  var entries = fs.readdirSync(dir, { withFileTypes: true })
+		  .filter(function(entry) { return entry.name.charAt(0) !== '.'; });
+	  var folders = [], patches = [];
+	  entries.forEach(function(entry) {
+		  var full = path.join(dir, entry.name);
+		  if(entry.isDirectory()) {
+			  if(depth >= 4) { return; }
+			  var submenu = buildExampleMenu(full, depth + 1);
+			  if(submenu.length) { folders.push({ label: entry.name, submenu: submenu }); }
+		  } else if(entry.name.endsWith('.ntk')) {
+			  patches.push({
+				  label: entry.name.replace(/\.ntk$/, ''),
 				  click: function() {
 					  if(mainWindow) {
-						  var patchJSON = fs.readFileSync(path.join(examplePatchesDir, file), 'utf8');
+						  var patchJSON = fs.readFileSync(full, 'utf8');
 						  // Loads into the UI without touching the user's saved
 						  // currentPatch.ntk (loadPatch's second "save" arg is
 						  // omitted/falsy) - same as opening a file shouldn't
@@ -564,8 +573,16 @@ app.on('ready', function() {
 						  ).catch(function() {});
 					  }
 				  }
-			  };
-		  });
+			  });
+		  }
+	  });
+	  folders.sort(function(a, b) { return byName(a.label, b.label); });
+	  patches.sort(function(a, b) { return byName(a.label, b.label); });
+	  return folders.concat(patches);
+  };
+  var exampleMenuItems = [];
+  try {
+	  exampleMenuItems = buildExampleMenu(examplePatchesDir, 0);
   } catch(e) {
 	  // examplePatches directory missing - fall through to the empty-list case below
   }
