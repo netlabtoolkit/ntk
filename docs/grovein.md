@@ -4,7 +4,7 @@ Read sensor value(s) from a Grove sensor connected to your device.
 
 The GroveIn widget reads a [Grove](https://wiki.seeedstudio.com/Grove_System/) sensor plugged into a WiFi-connected board, scales the reading(s), and sends them out its outlet(s). Use it for acceleration/tilt, distance, temperature & humidity, light, or the time of day, without writing any firmware yourself.
 
-GroveIn only works over **Network** (WiFi). It needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with its own setup README). It does not work over a Serial (USB) connection; the "more" panel shows "Doesn't support serial" if Serial is selected.
+GroveIn only works over **Network** (WiFi). It needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board). It does not work over a Serial (USB) connection; the "more" panel shows "Doesn't support serial" if Serial is selected.
 
 ## How it works
 

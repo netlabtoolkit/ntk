@@ -6,7 +6,7 @@ Count the clicks of a rotary encoder knob, up or down, from any starting value.
 
 A rotary encoder is a knob that turns forever in either direction and clicks as it turns. Unlike a potentiometer (read with AnalogIn), it has no ends and no fixed position: it only reports that it moved, and which way. The Encoder widget turns those clicks into a value that goes up when you turn one way and down when you turn the other, staying between a min and a max that you choose. Use it for menus, volume or brightness controls, scrolling through choices, or any setting you want to nudge by small steps.
 
-Encoder needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with its own setup README), connected over **Network** (WiFi). The board counts the clicks itself, so none are missed even when the knob is spun quickly. A board running standard Arduino Firmata does not understand the Encoder widget. The widget speaks ConfigurableFirmata's encoder protocol, so an Arduino running ConfigurableFirmata with encoder support should work too, but that hasn't been tested.
+Encoder needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board), connected over **Network** (WiFi). The board counts the clicks itself, so none are missed even when the knob is spun quickly. A board running standard Arduino Firmata does not understand the Encoder widget. The widget speaks ConfigurableFirmata's encoder protocol, so an Arduino running ConfigurableFirmata with encoder support should work too, but that hasn't been tested.
 
 ## Contents
 

@@ -8,7 +8,11 @@
 # with package.json) - never hand-edit this line to look like a
 # release version, that'll just be overwritten at package time anyway.
 """
-NTK Firmata bridge for the Raspberry Pi Pico W, running CircuitPython.
+NTK Firmata bridge for the Raspberry Pi Pico 2 W, running CircuitPython.
+
+Written and hardware-checked on the original Pico W (RP2040), now
+supported on the Pico 2 W (RP2350) only. Notes below marked "Pico W"
+or "RP2040" are from that board and not yet re-checked on the Pico 2 W.
 
 This file is deliberately tiny - see ntk_firmata_main.py for the real
 logic (status LED, watchdog, the Firmata server itself, GroveSensor/

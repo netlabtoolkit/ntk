@@ -1,5 +1,9 @@
 """
-NTK Firmata bridge for the Raspberry Pi Pico W, running CircuitPython.
+NTK Firmata bridge for the Raspberry Pi Pico 2 W, running CircuitPython.
+
+Written and hardware-checked on the original Pico W (RP2040), now
+supported on the Pico 2 W (RP2350) only. Notes below marked "Pico W"
+or "RP2040" are from that board and not yet re-checked on the Pico 2 W.
 
 Speaks the same byte-level Firmata protocol as Arduino's official
 "StandardFirmataWiFi" sketch, over a plain TCP socket on port 3030 - so
@@ -51,7 +55,7 @@ except ImportError:  # not every CircuitPython build ships it
 # ---------------------------------------------------------------------------
 # Status LED
 # ---------------------------------------------------------------------------
-# The Pico W's on-board user LED (board.LED) is driven as a coarse
+# The Pico 2 W's on-board user LED (board.LED) is driven as a coarse
 # "what is the firmware doing" indicator you can read across a room
 # with no serial console attached:
 #

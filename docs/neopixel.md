@@ -4,7 +4,7 @@ Drive a strip or ring of addressable RGB LEDs with a choice of patterns.
 
 The NeoPixel widget controls a NeoPixel (WS2812-type) LED strip or ring attached to a WiFi-connected board. Pick a pattern, a color, a speed and a brightness, and optionally wire other widgets in to change them live: a knob for brightness, a sensor for speed, a microphone level for a VU meter, or a color name from a Text or LLM widget. The widget body shows a simulated strip, so you can design the whole effect before any LEDs are connected.
 
-NeoPixel needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with its own setup README), connected over **Network** (WiFi). A board running standard Arduino Firmata does not understand the NeoPixel widget.
+NeoPixel needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board), connected over **Network** (WiFi). A board running standard Arduino Firmata does not understand the NeoPixel widget.
 
 ## Contents
 
