@@ -30,7 +30,6 @@
             <div class="outletValue"><span class="outletLabel">x</span><span rv-text="widget:x | rounded">0</span></div>
             <div class="outletValue"><span class="outletLabel">y</span><span rv-text="widget:y | rounded">0</span></div>
             <div class="outletValue"><span class="outletLabel">smile</span><span rv-text="widget:smile | rounded">0</span></div>
-            <div class="outletValue"><span class="outletLabel">face</span><span rv-text="widget:faceDetected | rounded">0</span></div>
             <div class="outletValue"><span class="outletLabel">faces</span><span rv-text="widget:faces">0</span></div>
         </div>
     </div>
