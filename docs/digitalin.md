@@ -37,4 +37,6 @@ The **pull-up** checkbox in the widget's more panel depends on how your sensor i
 
 **Reads backwards?** If the widget shows on while nothing is happening and off when the sensor is triggered, untick pull-up.
 
+**The button on the Seeed XIAO expansion board** (the one with the OLED) is on **D1** and is wired to 3.3V with its own pull-down resistor, so untick pull-up for it. Pressed then reads on.
+
 Patches saved before NTK 2026.12.0 also get pull-up turned on when they load, so a DigitalIn with a self-driving sensor or a button wired to 3.3V needs it unticked once.
