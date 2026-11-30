@@ -12,6 +12,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
 	// Base instruction per mode. The rest of the system prompt is built
 	// from the structured "personality" fields (see assembleSystem).
+	// How long after a patch loads an empty prompt from a cable is taken
+	// as the cable connecting rather than a real change (see
+	// setFromModel). Long enough for every cable to connect.
+	var RESTORE_GUARD_MS = 2000;
+
 	var MODE_PREAMBLE = {
 		answer: 'Answer the following prompt.',
 		rewrite: 'Rewrite the following text as a new version. Output only the rewritten text.',
@@ -412,6 +417,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			} finally {
 				this._restoring = false;
 			}
+			// The cables are connected after this, and each one sends its
+			// source's current value - an empty one from a SpeechIn that
+			// hasn't heard anything yet. That wiped the saved prompt while
+			// the saved reply stayed (Phil, 2026-11-30). Keep the restored
+			// prompt against an empty value arriving just after the load;
+			// see onModelChange.
+			this._restoredPrompt = String(this.model.get('in') || '');
+			this._restoredAt = Date.now();
 			// initialize()'s own defaults count as a prompt change too
 			// (unset -> ''), which leaves an auto-send timer running from
 			// the moment the widget is created. Harmless for a widget just
@@ -1099,6 +1112,26 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				var rose = this._lastStart < threshold && start >= threshold;
 				this._lastStart = start;
 				if(rose && !this._restoring) { this.send(); }
+			}
+
+			// An empty prompt arriving by cable just after a patch loaded is
+			// the cable connecting, not someone clearing the prompt: put
+			// the saved one back, and don't auto-send it (see
+			// setFromModel). Anything else that changes the prompt ends
+			// this.
+			// Also skipped: the saved prompt itself, which Backbone re-fires
+			// as changed after that nested set (CLAUDE.md).
+			if(changed.in !== undefined && this._restoredPrompt && !this._restoring) {
+				var restored = this._restoredPrompt,
+					prompt = String(this.model.get('in') || '');
+				if(Date.now() - this._restoredAt < RESTORE_GUARD_MS && (prompt === '' || prompt === restored)) {
+					if(prompt === '') {
+						this._restoring = true;
+						try { this.model.set('in', restored); } finally { this._restoring = false; }
+					}
+					return;
+				}
+				if(prompt !== restored) { this._restoredPrompt = ''; }
 			}
 
 			// Auto-send on a new prompt (debounced, on by default) - but
