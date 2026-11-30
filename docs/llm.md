@@ -2,7 +2,7 @@
 
 The LLM widget sends a prompt to a large language model and sends the model's reply out its outlet. Feed it a question or a block of text (typed into the widget, or wired into the **prompt** inlet), pick how it should respond, and the answer comes out the **text** outlet as a string — ready for a Text widget, SpeechOut, CloudOut, or anything else that takes text.
 
-<img src="images/llm-body.png" width="156" alt="The LLM widget: the trigger port on the left of the title bar and the next port on the right, the prompt inlet, the response task menu set to answer, the send button, the status idle and the text outlet">
+<img src="images/llm.png" width="640" alt="An LLM widget wired to a Text widget: the prompt why is the sky blue? sent to qwen2.5:7b on Ollama, the LLM more panel open below it, and the reply about Rayleigh scattering shown as Markdown in the Text display">
 
 It can use three providers:
 
@@ -24,6 +24,8 @@ All model calls go through NTK's background process, so your API key never touch
 - [Example patches](#Example-patches)
 
 ## How it works
+
+<img src="images/llm-body.png" width="156" alt="The LLM widget: the trigger port on the left of the title bar and the next port on the right, the prompt inlet, the response task menu set to answer, the send button, the status idle and the text outlet">
 
 - **Type a prompt** into the *prompt / text* box in the "more" panel, or wire a string into the **prompt** inlet (from a Text widget, SpeechIn, a Button, another LLM…).
 - Pick a **response task** from the dropdown in the widget body:
