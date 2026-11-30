@@ -18,6 +18,8 @@
 - **LLM** kept its last reply but lost its prompt when a patch was opened with a cable into the prompt
 - New widgets could be placed below the bottom of the window, out of reach, when a "more" panel was open. When the canvas is full, each new widget is now offset a little from the last instead of hidden under it
 - A pin field showing `IN` instead of the pin typed, with a cable wired in; pin fields are wider so `D11` fits
+- The first dial widget added in a session didn't follow its value: a **[Knob](https://www.netlabtoolkit.org/documentation/widgets/knob/)** in a new patch didn't move its big dial when its small one turned
+- Knob's big dial, and Button's button, covered their own widget when dragged over it. The widget now stays on top
 - Cmd+S and Open logged "An object could not be cloned"
 
 ## Notes
