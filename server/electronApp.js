@@ -554,7 +554,7 @@ app.on('ready', function() {
   };
   mainWindow.webContents.on('did-finish-load', sendShowDCC);
 
-  // Built dynamically from whatever .ntk files are in examplePatches -
+  // Built dynamically from whatever .ntk/.json files are in examplePatches -
   // adding a new example is just dropping a file in that folder, no menu
   // code changes needed. Each subfolder becomes a submenu (folders first,
   // then patches, both A-Z); hidden files and folders with no patches in
@@ -598,7 +598,9 @@ app.on('ready', function() {
   };
   var exampleMenuItems = [];
   try {
-	  exampleMenuItems = buildFileMenu(examplePatchesDir, /\.ntk$/i, openExample, 0);
+	  // .json too: Export saves a patch as .json, and an exported patch
+	  // dropped in here didn't show (2026-11-30).
+	  exampleMenuItems = buildFileMenu(examplePatchesDir, /\.(ntk|json)$/i, openExample, 0);
   } catch(e) {
 	  // examplePatches directory missing - fall through to the empty-list case below
   }
