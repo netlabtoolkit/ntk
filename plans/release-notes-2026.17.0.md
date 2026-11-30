@@ -5,7 +5,7 @@
 - **[NeoPixel](https://www.netlabtoolkit.org/documentation/widgets/neopixel/)**: the color inlet takes a color as text, a name such as `orange` or `warm white`, or a hex color such as `#ff8000`, so a Text widget or an LLM's reply can set the color. Works in standalone patches too
 - **[FaceTrack](https://www.netlabtoolkit.org/documentation/widgets/facetrack/)**: a **faces** outlet counts the faces in view, up to 5. The camera preview marks every face it finds, and simulate has a faces slider
 - **[LLM](https://www.netlabtoolkit.org/documentation/widgets/llm/)**: a **think before answering** option for thinking models in Ollama (off by default, as it's much slower), and an **add model and time to the reply** option (off by default)
-- **Dark mode**: NTK follows your computer's light or dark setting, or pick one in **View > Appearance** (Match System, Light, Dark). The knob dials stay light for now
+- **Dark mode**: NTK follows your computer's light or dark setting, or pick one in **View > Appearance** (Match System, Light, Dark). Dials fill with light as they turn up in dark mode
 - **Help > Board Pinouts**: wiring diagrams for the Grove expansion boards, each in a window that stays above NTK while you wire
 - **File > Open Example**: examples are grouped in folders, with a new AI example, **speech to LLM to speech**
 - **Create an NTK Widget**: a guide to making your own widget, with Claude Code or by hand ([on GitHub](https://github.com/netlabtoolkit/ntk/blob/master/docs/create-a-widget.md))
