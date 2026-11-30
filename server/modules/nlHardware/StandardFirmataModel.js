@@ -176,21 +176,10 @@ module.exports = function(five) {
 
 	var StandardFirmataModel = {
 		addDefaultPins: function addDefaultPins() {
-			self = this;
-			// This instance, captured in a real closure variable. The bare
-			// `self` above is a module-global that the NEXT NetworkModel's
-			// addDefaultPins() overwrites - so a callback that closed over
-			// `self` would, on a second connection, write this board's
-			// readings onto the other model. Use `boundModel` in the
-			// per-sensor callbacks instead - EXCEPT setIOMode()'s own digital-
-			// read listener (see its own comment), which still deliberately
-			// reads the bare global and has the exact same cross-device bug
-			// as the GROVE_SENSOR_REPLY handler used to (fixed 2026-10-02 to
-			// use boundModel instead) - not yet fixed itself, so `self =
-			// this` has to stay assigned here for now even though it's a
-			// known-live multi-device hazard. See the planned-work note on
-			// this for the real fix (give setIOMode's listener the same
-			// boundModel treatment, then this global assignment can go too).
+			// This instance, captured in a closure variable. Callbacks must
+			// use it rather than a shared/module-level variable: with two
+			// boards in one patch, a shared one points at whichever board
+			// connected last, and this board's readings land on the other.
 			var boundModel = this;
 			// Store all pin mode mappings (string -> integer)
 			this.PINMODES = this.board.io.MODES;
@@ -783,15 +772,6 @@ module.exports = function(five) {
 			// unlike set()'s equivalent guard below. Retry until connected
 			// instead of giving up.
 			if(!this.connected) {
-				// NOT "var self" - the rest of this function (and its
-				// nested callbacks, e.g. the digital-read listener below)
-				// already relies on the bare global `self` addDefaultPins()
-				// assigns (no "var" there either). Redeclaring it here
-				// would hoist a function-scoped `self` that only actually
-				// gets assigned on this branch, leaving it undefined on
-				// every call that skips this retry (i.e. the normal,
-				// already-connected path) - crashing anything below that
-				// reads `self`.
 				var retryModel = this;
 				// An instance that has been closed will never connect -
 				// stop here instead of retrying every 500ms for the life
@@ -955,10 +935,16 @@ module.exports = function(five) {
 						// reads low when pressed, so it's inverted here -
 						// pressed is high either way.
 						var pullup = !!(extraOptions && extraOptions.pullup);
+						// This board's own model, not the module-global
+						// `self` (which is whichever board ran
+						// addDefaultPins() last) - with two boards in one
+						// patch, `self` sent this board's button presses
+						// to the other board's widgets.
+						var pinModel = this;
 						boardIO.removeAllListeners(digitalReadEvent);
 						boardIO.on(digitalReadEvent, function(value) {
 							if(pullup) { value = !value; }
-							self.set(pin, value ? 1023 : 0);
+							pinModel.set(pin, value ? 1023 : 0);
 						});
 
 						boardIO.pinMode(hardwarePinNumber, pullup ? this.PINMODES.PULLUP : this.PINMODES.INPUT);

@@ -26,7 +26,7 @@ If you only want to run NTK, download the latest pre-built, signed and notarized
 
 <https://github.com/netlabtoolkit/ntk/releases/latest>
 
-Each release's `NTK-darwin-arm64.zip` contains `NTK.app` plus the `CircuitPython/` firmware folder for flashing a matching Seeed XIAO ESP32-C6 board.
+Each release's `NTK-darwin-arm64.zip` contains `NTK.app` plus a `CircuitPython/` folder with the firmware for each supported board - Seeed XIAO ESP32-C6 / ESP32-S3 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`) - each with its own setup readme.
 
 Older double-clickable app and command line versions, and the original installation procedure, are on the project website:
 
@@ -99,4 +99,4 @@ Note: the packaged app bundles its own snapshot of the code (`app.asar`), separa
 
 Creating a New Widget
 ---------------------
-See this page for details: <http://www.netlabtoolkit.org/documentation/create-your-own-widget/>
+See [docs/create-a-widget.md](docs/create-a-widget.md) - with Claude Code, or by hand.

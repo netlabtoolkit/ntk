@@ -77,6 +77,27 @@ function(Backbone, rivets, WidgetView, Template){
 		return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
 	}
 
+	// Color names the color inlet takes as text, besides a hex color
+	// ("#ff8000" or "#f80"). Kept short and the same as
+	// standalone_interpreter.py's COLOR_NAMES, so a patch shows the same
+	// color in NTK and running standalone on the board. Picked for how
+	// they look on an LED, not CSS's values (CSS "green" is dim, "orange"
+	// looks yellow on a strip) - Phil asked for text colors 2026-11-28.
+	var COLOR_NAMES = {'red': '#ff0000', 'orange': '#ff8000', 'yellow': '#ffff00', 'lime': '#80ff00', 'green': '#00ff00', 'teal': '#00ff80', 'cyan': '#00ffff', 'sky': '#0080ff', 'blue': '#0000ff', 'purple': '#8000ff', 'violet': '#c000ff', 'magenta': '#ff00ff', 'pink': '#ff0080', 'white': '#ffffff', 'warmwhite': '#ffb060', 'black': '#000000', 'off': '#000000'};
+
+	// Text from the color inlet -> "#rrggbb", or null if it's not a
+	// color name or hex color. Case, spaces and punctuation are ignored,
+	// so an LLM's "Orange." works.
+	function colorFromText(value) {
+		var text = String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9#]/g, '');
+		if(COLOR_NAMES[text]) { return COLOR_NAMES[text]; }
+		var m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/.exec(text);
+		if(!m) { return null; }
+		var h = m[1];
+		if(h.length === 3) { h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; }
+		return '#' + h;
+	}
+
 	function rgbToHex(rgb) {
 		function byteHex(v) { return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }
 		return '#' + byteHex(rgb[0]) + byteHex(rgb[1]) + byteHex(rgb[2]);
@@ -272,10 +293,14 @@ function(Backbone, rivets, WidgetView, Template){
 			// renderPreview use the wire value underneath. Found
 			// 2026-10-01: "the color picker does not change on input
 			// from the 3rd inlet."
+			// The wire can also bring a color as text - a name ("orange")
+			// or a hex color ("#ff8000") - e.g. from a Text or LLM widget.
+			// Text that's neither a number nor a color leaves the color
+			// as it was.
 			if(changed.colorHue !== undefined && this.isWired('colorHue')) {
-				var hue = (parseFloat(this.model.get('colorHue')) || 0) / 1023 * 255;
-				var hex = rgbToHex(colorwheel(hue));
-				if(this.model.get('color') !== hex) {
+				var raw = this.model.get('colorHue'),
+					hex = isNaN(parseFloat(raw)) || /[#a-z]/i.test(String(raw)) ? colorFromText(raw) : rgbToHex(colorwheel(parseFloat(raw) / 1023 * 255));
+				if(hex && this.model.get('color') !== hex) {
 					this.model.set('color', hex);
 				}
 			}

@@ -11,7 +11,9 @@
 	// height:auto alone doesn't account for floated children's height.
 	.widgetBody {
 		height: auto;
-		min-height: 110px;
+		// Five body outlets (x, y, smile, faceDetected, faces) at 26px each
+		// - 110px fit only four, and the fifth nub hung below the body.
+		min-height: 134px;
 		padding-bottom: 6px;
 
 		&:after {

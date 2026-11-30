@@ -12,6 +12,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
 	// Base instruction per mode. The rest of the system prompt is built
 	// from the structured "personality" fields (see assembleSystem).
+	// How long after a patch loads an empty prompt from a cable is taken
+	// as the cable connecting rather than a real change (see
+	// setFromModel). Long enough for every cable to connect.
+	var RESTORE_GUARD_MS = 2000;
+
 	var MODE_PREAMBLE = {
 		answer: 'Answer the following prompt.',
 		rewrite: 'Rewrite the following text as a new version. Output only the rewritten text.',
@@ -236,6 +241,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				markdown: true,    // ask for the response formatted as Markdown
 				systemAppend: '',
 				maxTokens: 1024,
+				// Let a thinking model (gemma4, qwen3, deepseek-r1) reason
+				// before it answers. Off: in tests it added 6-47 s per reply
+				// without better short answers (2026-11-24). Ollama only.
+				think: false,
+				// Add "— model, time" after each reply, on the outlet too.
+				// Off: the tag reached Text/SpeechOut/IfThen wired to the
+				// outlet (Phil, 2026-11-28).
+				tagReply: false,
 
 				assembledSystem: '',
 				// On by default so a wired source (e.g. SpeechIn) sends as
@@ -404,6 +417,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			} finally {
 				this._restoring = false;
 			}
+			// The cables are connected after this, and each one sends its
+			// source's current value - an empty one from a SpeechIn that
+			// hasn't heard anything yet. That wiped the saved prompt while
+			// the saved reply stayed (Phil, 2026-11-30). Keep the restored
+			// prompt against an empty value arriving just after the load;
+			// see onModelChange.
+			this._restoredPrompt = String(this.model.get('in') || '');
+			this._restoredAt = Date.now();
 			// initialize()'s own defaults count as a prompt change too
 			// (unset -> ''), which leaves an auto-send timer running from
 			// the moment the widget is created. Harmless for a widget just
@@ -923,6 +944,10 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				user: user,
 				temperature: this.parsedTemp(),
 				maxTokens: parseInt(this.model.get('maxTokens'), 10) || 1024,
+				// Ollama's think setting. llmProxy drops it for a model
+				// that can't think, and gives thinking its own token
+				// budget on top of max tokens.
+				think: this.model.get('think') === true,
 			}).then(function(res) {
 				// Stopped (see stop) - this call no longer owns the widget,
 				// and a later send may already be running.
@@ -933,6 +958,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 					self.setStatus('error', (res && res.error) || 'failed');
 				} else {
 					var text = res.text || '';
+					// The model and how long it took, after the reply. Part
+					// of the outlet's text, so it's a setting: a patch that
+					// compares the reply to a word needs it off.
+					if(self.model.get('tagReply') !== false && text) {
+						text += '\n\n— ' + model + ', ' + self.formatElapsed(performance.now() - self._elapsedStart);
+					}
 					self.model.set({
 						output: text,
 						preview: text.length > 140 ? text.slice(0, 140) + '…' : text,
@@ -1081,6 +1112,26 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				var rose = this._lastStart < threshold && start >= threshold;
 				this._lastStart = start;
 				if(rose && !this._restoring) { this.send(); }
+			}
+
+			// An empty prompt arriving by cable just after a patch loaded is
+			// the cable connecting, not someone clearing the prompt: put
+			// the saved one back, and don't auto-send it (see
+			// setFromModel). Anything else that changes the prompt ends
+			// this.
+			// Also skipped: the saved prompt itself, which Backbone re-fires
+			// as changed after that nested set (CLAUDE.md).
+			if(changed.in !== undefined && this._restoredPrompt && !this._restoring) {
+				var restored = this._restoredPrompt,
+					prompt = String(this.model.get('in') || '');
+				if(Date.now() - this._restoredAt < RESTORE_GUARD_MS && (prompt === '' || prompt === restored)) {
+					if(prompt === '') {
+						this._restoring = true;
+						try { this.model.set('in', restored); } finally { this._restoring = false; }
+					}
+					return;
+				}
+				if(prompt !== restored) { this._restoredPrompt = ''; }
 			}
 
 			// Auto-send on a new prompt (debounced, on by default) - but

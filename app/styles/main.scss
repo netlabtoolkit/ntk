@@ -27,3 +27,6 @@
 	transition: opacity .1s;
 	&.visible { opacity: 1; visibility: visible; }
 }
+
+// Dark mode overrides - last, so they win (see darkMode.scss).
+@import 'darkMode.scss';

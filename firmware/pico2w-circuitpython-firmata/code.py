@@ -1,4 +1,4 @@
-# Firmware build: 2026.16.1 (packaged 2026-11-19) - update this (and the matching
+# Firmware build: 2026.17.0 (packaged 2026-11-30) - update this (and the matching
 # print() further down) on every manual/dev deploy to CIRCUITPY, so
 # it's visible both in Thonny's editor view (before even running
 # anything - Thonny doesn't always reload a changed file automatically)
@@ -8,7 +8,11 @@
 # with package.json) - never hand-edit this line to look like a
 # release version, that'll just be overwritten at package time anyway.
 """
-NTK Firmata bridge for the Raspberry Pi Pico W, running CircuitPython.
+NTK Firmata bridge for the Raspberry Pi Pico 2 W, running CircuitPython.
+
+Written and hardware-checked on the original Pico W (RP2040), now
+supported on the Pico 2 W (RP2350) only. Notes below marked "Pico W"
+or "RP2040" are from that board and not yet re-checked on the Pico 2 W.
 
 This file is deliberately tiny - see ntk_firmata_main.py for the real
 logic (status LED, watchdog, the Firmata server itself, GroveSensor/
@@ -90,7 +94,7 @@ except ImportError:  # not every CircuitPython build ships it
 # re-reading every file's own content over serial. Previously paired
 # with a separate ntk_version.py (dropped 2026-10-02 as redundant once
 # this line started covering the packaged-release case too).
-print("Firmware build:", "2026.16.1 (packaged 2026-11-19)")
+print("Firmware build:", "2026.17.0 (packaged 2026-11-30)")
 
 # A byte on the serial console in the next few seconds drops straight
 # to the REPL, before anything below can hang or crash. Kept here,

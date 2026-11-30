@@ -32,10 +32,12 @@ const NOTARIZE_KEYCHAIN_PROFILE = 'NTK-notarize';
 const ENTITLEMENTS = path.join(__dirname, 'entitlements.mac.plist');
 
 // Bundled into every release zip alongside NTK.app, so someone who only
-// downloaded the app still has everything needed to flash a matching
-// XIAO ESP32-C6 board - see firmware/xiao-esp32-circuitpython-firmata/
-// README.md for the full dev-facing version this is adapted from.
+// downloaded the app still has everything needed to set up a board: the
+// zip's CircuitPython/ folder holds one subfolder per supported board
+// (BOARD_FIRMWARE below). See firmware/xiao-esp32-circuitpython-firmata/
+// README.md for the full dev-facing version of the XIAO readme.
 const FIRMWARE_SRC_DIR = path.join(__dirname, '..', 'firmware', 'xiao-esp32-circuitpython-firmata');
+const PICO2W_FIRMWARE_SRC_DIR = path.join(__dirname, '..', 'firmware', 'pico2w-circuitpython-firmata');
 // firmware/common/ holds everything verbatim-identical across every
 // firmware tree (confirmed via diff 2026-10-02, when it was split out of
 // what had been two hand-synced copies) - only the genuinely board-
@@ -54,7 +56,13 @@ const COMMON_FIRMWARE_SRC_DIR = path.join(__dirname, '..', 'firmware', 'common')
 // imports whichever of pins_s3.py/pins_c6.py matches (see pins.py's
 // own docstring) - all three are bundled unchanged; nothing here picks
 // one on the dev machine's behalf.
-const FIRMWARE_FILES = ['code.py', 'ntk_firmata_main.py', 'oled_display.py', 'pins.py', 'pins_s3.py', 'pins_c6.py', 'standalone_interpreter.mpy', 'withrottle.mpy', 'scene_script.mpy'];
+const FIRMWARE_FILES = ['code.py', 'ntk_firmata_main.py', 'oled_display.py', 'pins.py', 'pins_s3.py', 'pins_c6.py'];
+const PICO2W_FIRMWARE_FILES = ['code.py', 'ntk_firmata_main.py', 'oled_display.py', 'pins.py'];
+// Compiled from firmware/common/ and the same for every board, so every
+// board's bundle takes them from the XIAO folder - one source, so the
+// boards can't drift apart (the Pico's copy had fallen two changes
+// behind by 2026-11-29).
+const COMPILED_FIRMWARE_FILES = ['standalone_interpreter.mpy', 'withrottle.mpy', 'scene_script.mpy'];
 const COMMON_FIRMWARE_FILES = ['boot.py', 'firmata_server.py', 'neopixel_output.py', 'settings-example.toml'];
 // Run-once utility scripts from firmware/test that a user of the
 // download needs, not just a developer with the repo - copied in beside
@@ -269,6 +277,98 @@ support, and can be edited to match your hardware.
   wrong socket looks exactly like a wiring/pull-up problem.
 `;
 
+const PICO2W_README = `# CircuitPython firmware for the Raspberry Pi Pico 2 W
+
+Turns a Raspberry Pi Pico 2 W into an NTK "Network" device over WiFi -
+no Arduino IDE, no C++, just these files copied onto the board. Written
+for the Pico 2 W on a Seeed Grove Shield for Pi Pico, with an optional
+SSD1306 OLED on the shield's I2C socket. (The original Pico W is not
+supported.)
+
+## Install
+
+1. Install CircuitPython for the **Pico 2 W** (not the Pico W - see
+   https://circuitpython.org/board/raspberry_pi_pico2_w/): hold BOOTSEL
+   while plugging it in, then drag the \`.uf2\` file onto the
+   \`RP2350\` drive. The board restarts as a \`CIRCUITPY\` drive.
+2. Copy everything in this folder onto \`CIRCUITPY\`, including the
+   \`lib/\` folder, replacing any existing \`code.py\`.
+3. Rename \`settings-example.toml\` on the board to \`settings.toml\` and
+   fill in your WiFi network name and password.
+4. The board restarts and runs by itself. Watch its serial console (e.g.
+   \`screen /dev/tty.usbmodem* 115200\` on macOS, or Thonny) for the IP
+   address it was given, and port 3030. With an OLED attached, it's
+   shown there too.
+5. In NTK, open the **Add Widgets** panel and set **Device** at the top
+   to **Network**, with that IP address and port \`3030\`.
+
+## SoftAP mode (no router needed)
+
+Add \`NTK_WIFI_MODE = "ap"\` to \`settings.toml\` and the board runs its
+own WiFi network instead (\`NTK_AP_SSID\` / \`NTK_AP_PASSWORD\` set its
+name and password). It's then always at **\`192.168.4.1\`, port
+\`3030\`**. Join that network from your computer and point NTK at it.
+
+## Status LED
+
+The board's LED shows what the firmware is doing:
+
+- **one fast 4-blink burst** - just powered up
+- **slow steady blink** - bringing up WiFi
+- **quick double-pulse every ~2s** - listening, no client connected yet
+- **solid on** - NTK is connected
+
+The LED is also **pin 24**: a DigitalOut on 24 turns it on and off. It
+stays the status light until a widget uses it, and goes back to being
+the status light when NTK disconnects. It can't be dimmed (it's wired to
+the WiFi chip), so an AnalogOut lights it at half and above.
+
+## Pin mapping
+
+NTK's pin numbers are positions in this firmware's pin table, not GP
+numbers. GP8/GP9 are kept for the Grove shield's I2C socket.
+
+| NTK pin | Pico pin | Analog in |
+|---|---|---|
+| 0-7 | GP0-GP7 | no |
+| 8-20 | GP10-GP22 | no |
+| 21-23 | GP26-GP28 | yes (A0-A2) |
+| 24 | the board LED | no (on/off only) |
+
+\`pins.py\` holds the table, and can be edited to match your hardware.
+
+## Known issue: inputs that stick high
+
+Early RP2350 chips have a hardware fault (Raspberry Pi's erratum E9): an
+input using the chip's internal pull-down resistor can stay high after
+being driven high. NTK's DigitalIn uses the internal pull-down. If a
+DigitalIn stays at 1 after you let go of a button, add an external
+pull-down resistor (about 8.2k ohm or less) from the pin to GND.
+
+## Troubleshooting
+
+- **NTK never shows "connected"**: check the IP on the serial console is
+  still current, and that port 3030 isn't blocked between your computer
+  and the board.
+- **Board prints an error and stops**: open the serial console to see
+  the error - CircuitPython prints it there.
+- **Values look scaled wrong**: analog values are reported as 0-1023 and
+  PWM writes expected as 0-255, as on a classic Arduino.
+`;
+
+// One subfolder of the zip's CircuitPython/ folder per supported board.
+const BOARD_FIRMWARE = [
+	{ folder: 'XIAO', srcDir: FIRMWARE_SRC_DIR, files: FIRMWARE_FILES, utilities: FIRMWARE_UTILITY_FILES, readme: CIRCUITPYTHON_README },
+	{ folder: 'Pico 2 W', srcDir: PICO2W_FIRMWARE_SRC_DIR, files: PICO2W_FIRMWARE_FILES, utilities: [], readme: PICO2W_README },
+];
+const FIRMWARE_INDEX_README = `# NTK board firmware
+
+One folder per board - open the one for yours and follow its readme.md.
+
+- **XIAO** - Seeed XIAO ESP32-C6 and ESP32-S3
+- **Pico 2 W** - Raspberry Pi Pico 2 W
+`;
+
 // A version-named marker file (e.g. "NTK-2026.6.1"), not a file whose
 // CONTENTS say the version - so `ls` alone on a packaged folder or an
 // unzipped release shows which NTK build it is, no `cat`/unzipping
@@ -288,13 +388,24 @@ function writeVersionMarker(destDir) {
 
 function bundleCircuitPythonFirmware(destDir) {
 	fs.mkdirSync(destDir, { recursive: true });
+	for (const board of BOARD_FIRMWARE) {
+		bundleBoardFirmware(board, path.join(destDir, board.folder));
+	}
+	fs.writeFileSync(path.join(destDir, 'readme.md'), FIRMWARE_INDEX_README);
+}
+
+function bundleBoardFirmware(board, destDir) {
+	fs.mkdirSync(destDir, { recursive: true });
 	for (const file of COMMON_FIRMWARE_FILES) {
 		fs.copyFileSync(path.join(COMMON_FIRMWARE_SRC_DIR, file), path.join(destDir, file));
 	}
-	for (const file of FIRMWARE_FILES) {
+	for (const file of board.files) {
+		fs.copyFileSync(path.join(board.srcDir, file), path.join(destDir, file));
+	}
+	for (const file of COMPILED_FIRMWARE_FILES) {
 		fs.copyFileSync(path.join(FIRMWARE_SRC_DIR, file), path.join(destDir, file));
 	}
-	for (const file of FIRMWARE_UTILITY_FILES) {
+	for (const file of board.utilities) {
 		fs.copyFileSync(path.join(FIRMWARE_UTILITY_SRC_DIR, file), path.join(destDir, file));
 	}
 	// code.py's own "Firmware build" stamp (a comment at the top of the
@@ -317,17 +428,17 @@ function bundleCircuitPythonFirmware(destDir) {
 	// individually like FIRMWARE_FILES/COMMON_FIRMWARE_FILES above.
 	// firmware/common/lib holds everything shared across every firmware
 	// tree; a board can also have its own lib/ on top for a driver only
-	// it needs (e.g. Pico W's adafruit_httpserver) - copy common's first,
+	// it needs (e.g. the Pico's adafruit_httpserver) - copy common's first,
 	// then layer the board's own over it if one exists.
 	const commonLibDir = path.join(COMMON_FIRMWARE_SRC_DIR, 'lib');
 	if (fs.existsSync(commonLibDir)) {
 		fs.cpSync(commonLibDir, path.join(destDir, 'lib'), { recursive: true });
 	}
-	const boardLibDir = path.join(FIRMWARE_SRC_DIR, 'lib');
+	const boardLibDir = path.join(board.srcDir, 'lib');
 	if (fs.existsSync(boardLibDir)) {
 		fs.cpSync(boardLibDir, path.join(destDir, 'lib'), { recursive: true });
 	}
-	fs.writeFileSync(path.join(destDir, 'readme.md'), CIRCUITPYTHON_README);
+	fs.writeFileSync(path.join(destDir, 'readme.md'), board.readme);
 }
 
 function identityIsAvailable(identity) {

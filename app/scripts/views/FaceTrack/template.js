@@ -31,6 +31,7 @@
             <div class="outletValue"><span class="outletLabel">y</span><span rv-text="widget:y | rounded">0</span></div>
             <div class="outletValue"><span class="outletLabel">smile</span><span rv-text="widget:smile | rounded">0</span></div>
             <div class="outletValue"><span class="outletLabel">face</span><span rv-text="widget:faceDetected | rounded">0</span></div>
+            <div class="outletValue"><span class="outletLabel">faces</span><span rv-text="widget:faces">0</span></div>
         </div>
     </div>
 
@@ -53,6 +54,7 @@
                 <label class="wide-label">y</label> <input type="range" min="0" max="1023" rv-rangevalue="widget:simY"><br>
                 <label class="wide-label">smile</label> <input type="range" min="0" max="1023" rv-rangevalue="widget:simSmile"><br>
                 <label class="wide-label">face detected</label> <input type="checkbox" rv-checked="widget:simFaceDetected"><br>
+                <label class="wide-label" title="how many faces the faces outlet reports while face detected is ticked">faces <span rv-text="widget:simFaces">1</span></label> <input type="range" min="1" max="5" rv-rangevalue="widget:simFaces"><br>
             </div>
 
             <div class="cameraPreview" rv-show="widget:tracking">

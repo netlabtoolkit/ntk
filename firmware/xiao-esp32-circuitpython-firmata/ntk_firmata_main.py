@@ -95,6 +95,7 @@ _LED_MONITORING = ((True, 0.15), (False, 0.15), (True, 0.15), (False, 0.55))
 _led_pattern = None
 _led_step = 0
 _led_next_change = 0.0
+_led_solid = False  # led_solid_on() is in effect - see led_reclaim()
 
 
 def _led_init():
@@ -132,7 +133,8 @@ def led_wake_blink():
 def led_set_pattern(pattern):
     """Select the non-blocking background blink pattern (None leaves the
     LED as-is). Cheap to call every loop - only re-arms on a change."""
-    global _led_pattern, _led_step, _led_next_change
+    global _led_pattern, _led_step, _led_next_change, _led_solid
+    _led_solid = False
     if pattern is not _led_pattern:
         _led_pattern = pattern
         _led_step = 0
@@ -157,8 +159,35 @@ def led_tick():
 
 def led_solid_on():
     """Client connected - stop blinking and hold the LED on."""
+    global _led_solid
     led_set_pattern(None)
+    _led_solid = True
     _led_write(True)
+
+
+def led_release():
+    """A widget wants the board LED as a pin (D11 - see pins_c6.py /
+    pins_s3.py and firmata_server.status_led_pin): stop the status light
+    and free the pin. The patterns carry on being chosen while it's
+    released, but nothing is shown."""
+    global _led
+    if _led is not None:
+        try:
+            _led.deinit()
+        except Exception:
+            pass
+        _led = None
+
+
+def led_reclaim():
+    """The widget let go of the board LED: take it back for the status
+    light and show the current state straight away."""
+    global _led_next_change
+    if _led is None:
+        _led_init()
+        _led_next_change = 0.0
+        if _led_solid:
+            _led_write(True)
 
 
 # ---------------------------------------------------------------------------
@@ -345,6 +374,15 @@ import firmata_server
 # A Grove sensor plugged in after boot is found when something asks for
 # it - see firmata_server.grove_rescan.
 firmata_server.grove_rescan = scan_grove_sensors
+# The board LED doubles as pin D11 for widgets - see
+# firmata_server.status_led_pin.
+try:
+    import board as _board
+    firmata_server.status_led_pin = _board.LED
+    firmata_server.status_led_release = led_release
+    firmata_server.status_led_reclaim = led_reclaim
+except AttributeError:
+    pass
 
 # Boot-time default: every digital-capable pin driven LOW rather than
 # left floating, for the window before ANYTHING has claimed the board
@@ -369,7 +407,8 @@ def _claim_boot_default_pins():
     import board
     import digitalio
     for (board_pin, _analog_channel, _virtual_read) in PIN_TABLE:
-        if board_pin is None:
+        # The board LED is the status light until a widget asks for it.
+        if board_pin is None or board_pin is firmata_server.status_led_pin:
             continue
         try:
             io = digitalio.DigitalInOut(board_pin)

@@ -6,7 +6,7 @@ Count the clicks of a rotary encoder knob, up or down, from any starting value.
 
 A rotary encoder is a knob that turns forever in either direction and clicks as it turns. Unlike a potentiometer (read with AnalogIn), it has no ends and no fixed position: it only reports that it moved, and which way. The Encoder widget turns those clicks into a value that goes up when you turn one way and down when you turn the other, staying between a min and a max that you choose. Use it for menus, volume or brightness controls, scrolling through choices, or any setting you want to nudge by small steps.
 
-Encoder needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with its own setup README), connected over **Network** (WiFi). The board counts the clicks itself, so none are missed even when the knob is spun quickly. A board running standard Arduino Firmata does not understand the Encoder widget. The widget speaks ConfigurableFirmata's encoder protocol, so an Arduino running ConfigurableFirmata with encoder support should work too, but that hasn't been tested.
+Encoder needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board), connected over **Network** (WiFi). The board counts the clicks itself, so none are missed even when the knob is spun quickly. A board running standard Arduino Firmata does not understand the Encoder widget. The widget speaks ConfigurableFirmata's encoder protocol, so an Arduino running ConfigurableFirmata with encoder support should work too, but that hasn't been tested.
 
 ## Contents
 
@@ -29,7 +29,7 @@ An encoder has two signal pins, usually labelled **A** and **B** (or **CLK** and
 - Plug the encoder into the Grove port marked **UART**. It's the only Grove port on this board with two free signal pins: **A0-D0** has just one, and the two **IIC** ports are the I2C bus the screen and clock use.
 - Set the widget's pin fields to **D6** (top) and **D7** (bottom). Typing D6 in the top field fills in D7 below it.
 - Nothing else can use D6 or D7 at the same time, so move a servo or other output to another pin, such as **D0** on the A0-D0 port.
-- The Grove encoder's knob can be pressed, but the module doesn't connect the press to its Grove cable. Use the expansion board's own button instead: a **DigitalIn** on **D1** (the button marked "Button(D1)"). Or solder a wire from the encoder's switch to a free pin, as described below.
+- The Grove encoder's knob can be pressed, but the module doesn't connect the press to its Grove cable. Use the expansion board's own button instead: a **DigitalIn** on **D1** (the button marked "Button(D1)"), with **pull-up unticked** - this button is wired to 3.3V, so with pull-up on it reads backwards. Or solder a wire from the encoder's switch to a free pin, as described below.
 
 **Bare encoder** (three pins in a row, A–C–B, with the common pin in the middle):
 

@@ -345,6 +345,17 @@ ipcMain.handle('llm-show-document-in-folder', function(event, opts) {
 });
 
 var mainWindow = null;
+// Help > Board Pinouts windows, by image path.
+var pinoutWindows = {};
+
+// Pinout windows float above NTK while you wire, but not over other
+// apps: on macOS they drop back to normal windows while NTK isn't the
+// active app.
+var setPinoutsOnTop = function(onTop) {
+	Object.keys(pinoutWindows).forEach(function(file) { pinoutWindows[file].setAlwaysOnTop(onTop); });
+};
+app.on('did-resign-active', function() { setPinoutsOnTop(false); });
+app.on('did-become-active', function() { setPinoutsOnTop(true); });
 
 // Quit when all windows are closed.
 app.on('window-all-closed', function() {
@@ -514,6 +525,8 @@ app.on('ready', function() {
   // Emitted when the window is closed.
   mainWindow.on('closed', function() {
     mainWindow = null;
+    // Pinout windows would otherwise keep the app open with no canvas.
+    Object.keys(pinoutWindows).forEach(function(file) { pinoutWindows[file].close(); });
   });
 
 
@@ -531,6 +544,27 @@ app.on('ready', function() {
   } catch(e) {
 	  // no prefs saved yet
   }
+  // View > Appearance: 'system' (default - follows the Mac's or Windows'
+  // light/dark setting), 'light' or 'dark'. nativeTheme.themeSource
+  // drives prefers-color-scheme, which app/styles/darkMode.scss
+  // follows, so the page switches straight away. Saved in prefs.
+  // Asked for 2026-11-30, e.g. light on a projector from a dark laptop.
+  var APPEARANCES = ['system', 'light', 'dark'];
+  var savePrefs = function() {
+	  try {
+		  fs.writeFileSync(prefsPath, JSON.stringify(prefs, null, 2));
+	  } catch(e) {
+		  console.log('Could not save ' + prefsPath + ':', e.message);
+	  }
+  };
+  electron.nativeTheme.themeSource = APPEARANCES.indexOf(prefs.appearance) !== -1 ? prefs.appearance : 'system';
+  var appearanceItem = function(label, value) {
+	  return { label: label, type: "radio", checked: electron.nativeTheme.themeSource === value, click: function() {
+		  electron.nativeTheme.themeSource = value;
+		  prefs.appearance = value;
+		  savePrefs();
+	  }};
+  };
   var sendShowDCC = function() {
 	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
 	  var show = !!prefs.showDCC;
@@ -541,33 +575,92 @@ app.on('ready', function() {
   };
   mainWindow.webContents.on('did-finish-load', sendShowDCC);
 
-  // Built dynamically from whatever .ntk files are in examplePatches -
+  // Built dynamically from whatever .ntk/.json files are in examplePatches -
   // adding a new example is just dropping a file in that folder, no menu
-  // code changes needed.
+  // code changes needed. Each subfolder becomes a submenu (folders first,
+  // then patches, both A-Z); hidden files and folders with no patches in
+  // them are skipped.
   var examplePatchesDir = path.join(__dirname, 'examplePatches');
+  var byName = function(a, b) { return a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }); };
+  // A menu of the files in dir whose names match pattern (folders first,
+  // then files, A-Z); onClick gets the file's full path.
+  var buildFileMenu = function(dir, pattern, onClick, depth) {
+	  var entries = fs.readdirSync(dir, { withFileTypes: true })
+		  .filter(function(entry) { return entry.name.charAt(0) !== '.'; });
+	  var folders = [], files = [];
+	  entries.forEach(function(entry) {
+		  var full = path.join(dir, entry.name);
+		  if(entry.isDirectory()) {
+			  if(depth >= 4) { return; }
+			  var submenu = buildFileMenu(full, pattern, onClick, depth + 1);
+			  if(submenu.length) { folders.push({ label: entry.name, submenu: submenu }); }
+		  } else if(pattern.test(entry.name)) {
+			  files.push({
+				  label: entry.name.replace(pattern, ''),
+				  click: function() { onClick(full); }
+			  });
+		  }
+	  });
+	  folders.sort(function(a, b) { return byName(a.label, b.label); });
+	  files.sort(function(a, b) { return byName(a.label, b.label); });
+	  return folders.concat(files);
+  };
+  var openExample = function(file) {
+	  if(mainWindow) {
+		  var patchJSON = fs.readFileSync(file, 'utf8');
+		  // Loads into the UI without touching the user's saved
+		  // currentPatch.ntk (loadPatch's second "save" arg is
+		  // omitted/falsy) - same as opening a file shouldn't
+		  // silently overwrite your last save.
+		  mainWindow.webContents.executeJavaScript(
+			  "window.app.vent.trigger('ToolBar:loadPatch', " + JSON.stringify(patchJSON) + "); true;"
+		  ).catch(function() {});
+	  }
+  };
   var exampleMenuItems = [];
   try {
-	  exampleMenuItems = fs.readdirSync(examplePatchesDir)
-		  .filter(function(file) { return file.endsWith('.ntk'); })
-		  .map(function(file) {
-			  return {
-				  label: file.replace(/\.ntk$/, ''),
-				  click: function() {
-					  if(mainWindow) {
-						  var patchJSON = fs.readFileSync(path.join(examplePatchesDir, file), 'utf8');
-						  // Loads into the UI without touching the user's saved
-						  // currentPatch.ntk (loadPatch's second "save" arg is
-						  // omitted/falsy) - same as opening a file shouldn't
-						  // silently overwrite your last save.
-						  mainWindow.webContents.executeJavaScript(
-							  "window.app.vent.trigger('ToolBar:loadPatch', " + JSON.stringify(patchJSON) + ");"
-						  );
-					  }
-				  }
-			  };
-		  });
+	  // .json too: Export saves a patch as .json, and an exported patch
+	  // dropped in here didn't show (2026-11-30).
+	  exampleMenuItems = buildFileMenu(examplePatchesDir, /\.(ntk|json)$/i, openExample, 0);
   } catch(e) {
 	  // examplePatches directory missing - fall through to the empty-list case below
+  }
+
+  // Help > Board Pinouts: the same, for the diagrams in assets/pinouts.
+  // Each opens in its own window, sized to the picture (at most 85% of
+  // the screen), that floats above NTK while you wire - but not over
+  // other apps (see did-resign-active, by pinoutWindows). Opening one open
+  // just brings it forward.
+  var pinoutsDir = path.join(__dirname, 'assets', 'pinouts');
+  var openPinout = function(file) {
+	  if(pinoutWindows[file]) { pinoutWindows[file].focus(); return; }
+	  var area = electron.screen.getPrimaryDisplay().workAreaSize;
+	  var size = electron.nativeImage.createFromPath(file).getSize();
+	  if(!size.width || !size.height) { size = { width: 700, height: 800 }; }  // svg, pdf
+	  var scale = Math.min(1, area.width * 0.85 / size.width, area.height * 0.85 / size.height);
+	  var win = new BrowserWindow({
+		  width: Math.round(size.width * scale),
+		  height: Math.round(size.height * scale),
+		  title: path.basename(file).replace(/\.[^.]+$/, ''),
+		  useContentSize: true,  // the picture, not the title bar, gets the size
+		  alwaysOnTop: true,
+		  backgroundColor: '#ffffff',
+		  webPreferences: { plugins: true },  // Chromium's PDF viewer
+	  });
+	  win.on('page-title-updated', function(e) { e.preventDefault(); });
+	  win.setMenuBarVisibility(false);
+	  win.loadURL(require('url').pathToFileURL(file).href);
+	  pinoutWindows[file] = win;
+	  win.on('closed', function() { delete pinoutWindows[file]; });
+  };
+  var pinoutMenuItems = [];
+  try {
+	  pinoutMenuItems = buildFileMenu(pinoutsDir, /\.(png|jpe?g|gif|svg|webp|pdf)$/i, openPinout, 0);
+  } catch(e) {
+	  // assets/pinouts missing - fall through to the empty-list case below
+  }
+  if(pinoutMenuItems.length === 0) {
+	  pinoutMenuItems = [{ label: "No pinouts found", enabled: false }];
   }
 
   if(exampleMenuItems.length === 0) {
@@ -586,7 +679,11 @@ app.on('ready', function() {
 		  submenu: [
 			  { label: "Save", accelerator: "CmdOrCtrl+S", click: function() {
 				  if(mainWindow) {
-					  mainWindow.webContents.executeJavaScript("window.app.vent.trigger('ToolBar:savePatch');");
+					  // "true" at the end: executeJavaScript sends the last
+					  // value back to this process, and trigger() returns
+					  // the event bus, which can't be copied across - every
+					  // Cmd+S logged "An object could not be cloned".
+					  mainWindow.webContents.executeJavaScript("window.app.vent.trigger('ToolBar:savePatch'); true;").catch(function() {});
 				  }
 			  }},
 			  { type: "separator" },
@@ -617,15 +714,22 @@ app.on('ready', function() {
 				  }
 			  }},
 			  { type: "separator" },
+			  { label: "Appearance", submenu: [
+				  appearanceItem("Match System", 'system'),
+				  appearanceItem("Light", 'light'),
+				  appearanceItem("Dark", 'dark')
+			  ]},
+			  { type: "separator" },
 			  { label: "Show DCC Widgets", type: "checkbox", checked: !!prefs.showDCC, click: function(item) {
 				  prefs.showDCC = item.checked;
-				  try {
-					  fs.writeFileSync(prefsPath, JSON.stringify(prefs, null, 2));
-				  } catch(e) {
-					  console.log('Could not save ' + prefsPath + ':', e.message);
-				  }
+				  savePrefs();
 				  sendShowDCC();
 			  }}
+		  ]}, {
+		  label: "Help",
+		  role: "help",
+		  submenu: [
+			  { label: "Board Pinouts", submenu: pinoutMenuItems }
 		  ]}
   ];
 

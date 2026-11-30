@@ -15,6 +15,10 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 	// x/y/smile are scaled from MediaPipe's native 0-1 range onto the
 	// app-wide 0-1023 analog convention (AnalogIn/Servo/etc).
 	var RANGE_MAX = 1023;
+	// Most faces counted at once (the faces outlet). x/y/smile follow the
+	// first face MediaPipe lists. More faces cost a little more CPU per
+	// frame; 5 covers a group at a table (Phil asked 2026-11-28).
+	var MAX_FACES = 5;
 	// Throttles detectForVideo() calls inside the shared per-frame tick -
 	// running inference on every display frame would be wasteful. Matches
 	// Gesture's sampleIntervalMs convention (~20fps).
@@ -54,6 +58,9 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 			{title: 'y', from: 'y', to: 'y'},
 			{title: 'smile', from: 'smile', to: 'smile'},
 			{title: 'faceDetected', from: 'faceDetected', to: 'faceDetected'},
+			// How many faces are in view, 0 to MAX_FACES - a plain count,
+			// like Count's, not scaled to 0-1023.
+			{title: 'faces', from: 'faces', to: 'faces'},
 			// A header port (plans/control-flow.md): pulses 1023 for
 			// DONE_MS when a face appears - faceDetected rising from 0 -
 			// so someone stepping up can start a Scene, SpeechOut...
@@ -110,6 +117,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 				// camera is actually open and the preview is shown.
 				tracking: false,
 				faceDetected: 0,
+				faces: 0,
 				x: 0,
 				y: 0,
 				smile: 0,
@@ -121,6 +129,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 				simY: 512,
 				simSmile: 0,
 				simFaceDetected: true,
+				simFaces: 1,
 				statusMessage: '',
 				done: 0,
 			});
@@ -272,7 +281,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 					// made whatever they drive jump to a corner the
 					// moment the camera was switched off. Only "face"
 					// drops, since no face is being seen any more.
-					this.model.set({faceDetected: 0});
+					this.model.set({faceDetected: 0, faces: 0});
 				}
 			}
 
@@ -303,7 +312,8 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 
 			if(this.model.get('simulate')) {
 				if(changed.simX !== undefined || changed.simY !== undefined ||
-					changed.simSmile !== undefined || changed.simFaceDetected !== undefined) {
+					changed.simSmile !== undefined || changed.simFaceDetected !== undefined ||
+					changed.simFaces !== undefined) {
 					this.applySimulatedOutputs();
 				}
 				return;
@@ -343,6 +353,9 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 		applySimulatedOutputs: function() {
 			this.model.set({
 				faceDetected: this.model.get('simFaceDetected') ? RANGE_MAX : 0,
+				// "face detected" unticked means no faces, whatever the
+				// faces slider says.
+				faces: this.model.get('simFaceDetected') ? Math.max(1, parseInt(this.model.get('simFaces'), 10) || 1) : 0,
 				x: parseInt(this.model.get('simX'), 10),
 				y: parseInt(this.model.get('simY'), 10),
 				smile: parseInt(this.model.get('simSmile'), 10),
@@ -467,6 +480,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 				tracking: false,
 				trackingState: 'off',
 				faceDetected: 0,
+				faces: 0,
 				x: 0,
 				y: 0,
 				smile: 0,
@@ -496,7 +510,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 								delegate: 'GPU',
 							},
 							runningMode: 'VIDEO',
-							numFaces: 1,
+							numFaces: MAX_FACES,
 							outputFaceBlendshapes: true,
 							outputFacialTransformationMatrixes: false,
 						});
@@ -602,11 +616,12 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 		},
 
 		applyDetectionResult: function(result) {
-			var landmarks = result.faceLandmarks && result.faceLandmarks[0];
+			var allFaces = (result.faceLandmarks || []).filter(function(face) { return face && face.length; }),
+				landmarks = allFaces[0];
 
-			if(!landmarks || landmarks.length === 0) {
-				this.model.set({faceDetected: 0, x: 0, y: 0, smile: 0});
-				this.drawOverlay(null);
+			if(!landmarks) {
+				this.model.set({faceDetected: 0, faces: 0, x: 0, y: 0, smile: 0});
+				this.drawOverlay([]);
 				return;
 			}
 
@@ -634,28 +649,33 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 
 			this.model.set({
 				faceDetected: RANGE_MAX,
+				faces: allFaces.length,
 				x: Math.round(centerX * RANGE_MAX),
 				y: Math.round(centerY * RANGE_MAX),
 				smile: Math.round(((smileLeft + smileRight) / 2) * RANGE_MAX),
 			});
 
-			this.drawOverlay(landmarks);
+			this.drawOverlay(allFaces);
 		},
 
-		drawOverlay: function(landmarks) {
+		// Dots for every face found, so you can see what the faces outlet
+		// is counting: green for the first face (the one x/y/smile follow),
+		// yellow for the others.
+		drawOverlay: function(faces) {
 			if(!this.canvasEl) {
 				return;
 			}
 			var ctx = this.canvasEl.getContext('2d');
 			ctx.clearRect(0, 0, this.canvasEl.width, this.canvasEl.height);
-			if(!landmarks) {
-				return;
-			}
-			ctx.fillStyle = '#00ff88';
-			for(var i = 0; i < landmarks.length; i++) {
-				var px = landmarks[i].x * this.canvasEl.width;
-				var py = landmarks[i].y * this.canvasEl.height;
-				ctx.fillRect(px - 1, py - 1, 2, 2);
+			faces = faces || [];   // stopCamera() clears it with null
+			for(var f = 0; f < faces.length; f++) {
+				var landmarks = faces[f];
+				ctx.fillStyle = f === 0 ? '#00ff88' : '#ffd23f';
+				for(var i = 0; i < landmarks.length; i++) {
+					var px = landmarks[i].x * this.canvasEl.width;
+					var py = landmarks[i].y * this.canvasEl.height;
+					ctx.fillRect(px - 1, py - 1, 2, 2);
+				}
 			}
 		},
 

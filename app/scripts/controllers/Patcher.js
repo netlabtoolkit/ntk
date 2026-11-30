@@ -686,19 +686,27 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				origin = canvas.getBoundingClientRect(),
 				rects = [];
 
-			var add = function(el) {
+			var add = function(el, panel) {
 				var r = el.getBoundingClientRect();
 				if(!r.width || !r.height) { return; }   // hidden
+				var bottom = r.bottom;
+				// An open "more" panel is only there while it's open -
+				// counting it made a Text widget's tall panel fill the
+				// column, and new widgets went below the bottom of the
+				// window, out of reach (2026-11-27).
+				if(panel && panel.offsetParent !== null) {
+					bottom = Math.min(bottom, panel.getBoundingClientRect().top);
+				}
 				rects.push({
 					left: r.left - origin.left + canvas.scrollLeft,
 					top: r.top - origin.top + canvas.scrollTop,
 					right: r.right - origin.left + canvas.scrollLeft,
-					bottom: r.bottom - origin.top + canvas.scrollTop,
+					bottom: bottom - origin.top + canvas.scrollTop,
 				});
 			};
 			_.each(this.widgets, function(other) {
 				if(other === view || !other.el) { return; }
-				add(other.el);
+				add(other.el, other.$('.widgetBottom .content').get(0));
 				other.$('.detachedEl').each(function() { add(this); });
 			});
 			return rects;
@@ -738,9 +746,28 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				});
 			};
 
+			// Rows that fit in the window: the canvas doesn't scroll, so a
+			// widget placed below them can't be reached. With no free spot
+			// that high, the top-left spot is used, overlapping whatever
+			// is there - a widget you can see and move beats one you can't.
+			// placeNewWidget then steps it down and right (CASCADE_STEP)
+			// past any widget already in that spot, so it doesn't hide
+			// exactly under it (Phil, 2026-11-28).
+			var canvasHeight = $('#patcherRegion').height() || window.innerHeight || 800,
+				maxRows = Math.max(1, Math.floor((canvasHeight - this.GRID_START_TOP - 110) / this.GRID_STEP_Y) + 1);
+
 			for(var start = 0; ; start++) {
 				var row0 = Math.floor(start / cols),
 					col0 = start % cols;
+
+				if(row0 + height > maxRows) {
+					var fallback = [];
+					for(var fr = 0; fr < height; fr++) {
+						for(var fc = 0; fc < width; fc++) { fallback.push(fr * cols + fc); }
+					}
+					fallback.noFreeSpot = true;
+					return fallback;
+				}
 
 				if(col0 + width > cols) {
 					continue;
@@ -784,6 +811,34 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 *   the DOM, with its wid already assigned
 		 * @return {void}
 		 */
+		CASCADE_STEP: 20,
+		CASCADE_MAX: 12,
+		/**
+		 * cascadePosition - with no free grid spot, the first spot along a
+		 * diagonal from `position` (CASCADE_STEP down and right each time)
+		 * that no other widget's top-left corner is sitting on, so each
+		 * extra widget shows up offset from the last instead of exactly
+		 * hidden under it. Starts over after CASCADE_MAX steps.
+		 *
+		 * @param {object} position {left, top} the fallback grid spot
+		 * @param {object} view the widget being placed (left out)
+		 * @return {object} {left, top}
+		 */
+		cascadePosition: function(position, view) {
+			var corners = [], self = this;
+			_.each(this.widgets, function(other) {
+				if(other === view || !other.el) { return; }
+				corners.push({left: other.el.offsetLeft, top: other.el.offsetTop});
+			});
+			for(var n = 0; n < this.CASCADE_MAX; n++) {
+				var spot = {left: position.left + n * this.CASCADE_STEP, top: position.top + n * this.CASCADE_STEP};
+				var used = _.some(corners, function(c) {
+					return Math.abs(c.left - spot.left) < self.CASCADE_STEP / 2 && Math.abs(c.top - spot.top) < self.CASCADE_STEP / 2;
+				});
+				if(!used) { return spot; }
+			}
+			return position;
+		},
 		placeNewWidget: function(view) {
 			var hasDetachedDisplay = this.WIDGETS_WITH_DETACHED_DISPLAY.indexOf(view.typeID) !== -1,
 				reservesExtraGridSpace = this.WIDGETS_RESERVING_EXTRA_GRID_SPACE.indexOf(view.typeID) !== -1,
@@ -798,6 +853,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					left: this.GRID_START_LEFT + topLeftCol * this.GRID_STEP_X,
 					top: this.GRID_START_TOP + topLeftRow * this.GRID_STEP_Y,
 				};
+
+			if(slots.noFreeSpot) {
+				position = this.cascadePosition(position, view);
+			}
 
 			view.$el.css({left: position.left, top: position.top});
 			// width: 148 matches the same hardcoded value WidgetMulti sets

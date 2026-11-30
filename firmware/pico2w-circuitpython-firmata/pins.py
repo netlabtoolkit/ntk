@@ -1,5 +1,9 @@
 """
-Raspberry Pi Pico W pin map, in Firmata pin-index order.
+Raspberry Pi Pico 2 W pin map, in Firmata pin-index order.
+
+Written and hardware-checked on the original Pico W (RP2040), now
+supported on the Pico 2 W (RP2350) only. Notes below marked "Pico W"
+or "RP2040" are from that board and not yet re-checked on the Pico 2 W.
 
 Each entry is (board_pin_object_or_None, analog_channel_or_None,
 virtual_read_or_None). If `import board; print(sorted(dir(board)))` at
@@ -88,6 +92,10 @@ PIN_TABLE = [
     (board.GP26, 0, None),
     (board.GP27, 1, None),
     (board.GP28, 2, None),
+    # 24 - the board's own LED (also the status light; a widget gets it
+    # when it asks for the pin - see firmata_server.status_led_pin). On
+    # the WiFi chip, not a GPIO: on/off only, no dimming.
+    (board.LED, None, None),
 ]
 
 if _found_sensors:

@@ -201,6 +201,31 @@ def _hex_to_rgb(hex_str):
         return (255, 0, 0)
 
 
+# Color names a NeoPixel's color inlet takes as text - the same list as
+# NeoPixel.js's COLOR_NAMES, so NTK and the board show the same color.
+COLOR_NAMES = {'red': '#ff0000', 'orange': '#ff8000', 'yellow': '#ffff00', 'lime': '#80ff00', 'green': '#00ff00', 'teal': '#00ff80', 'cyan': '#00ffff', 'sky': '#0080ff', 'blue': '#0000ff', 'purple': '#8000ff', 'violet': '#c000ff', 'magenta': '#ff00ff', 'pink': '#ff0080', 'white': '#ffffff', 'warmwhite': '#ffb060', 'black': '#000000', 'off': '#000000'}
+
+
+def _color_text_to_rgb(value):
+    """A color name or hex color ("#ff8000", "#f80") -> (r, g, b), or
+    None - matches NeoPixel.js's colorFromText()."""
+    # Case, spaces and punctuation ignored, so an LLM's "Orange." works.
+    text = ''.join(c for c in str('' if value is None else value).lower() if c == '#' or c.isalpha() or c.isdigit())
+    hex_str = COLOR_NAMES.get(text)
+    if hex_str is None:
+        h = text[1:] if text[:1] == '#' else text
+        if len(h) == 3:
+            h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]
+        if len(h) != 6:
+            return None
+        try:
+            int(h, 16)
+        except ValueError:
+            return None
+        hex_str = '#' + h
+    return _hex_to_rgb(hex_str)
+
+
 # How long after a value arrives on a topic a CloudOut refuses to
 # publish that same value back to it - CloudModel.js uses 2s too.
 _CLOUD_ECHO_GUARD_S = 2.0
@@ -2366,10 +2391,18 @@ class StandaloneInterpreter:
         values = self.widgets[wid]['values']
         mode = values.get('mode') or 'full'
 
+        rgb = None
         if self._is_wired(wid, 'colorHue'):
-            hue = (_num(values.get('colorHue'), 0.0) / 1023.0) * 255.0
-            rgb = neopixel_output._colorwheel(int(hue))
-        else:
+            raw = values.get('colorHue')
+            hue = _num(raw)
+            if isinstance(raw, str) and (raw.strip()[:1] == '#' or _is_nan(hue)):
+                # Text from the wire: a color name or hex color. Anything
+                # else keeps the color field, as in NeoPixel.js.
+                rgb = _color_text_to_rgb(raw)
+            else:
+                hue = (_num(raw, 0.0) / 1023.0) * 255.0
+                rgb = neopixel_output._colorwheel(int(hue))
+        if rgb is None:
             rgb = _hex_to_rgb(values.get('color'))
 
         if mode != 'vu' and self._is_wired(wid, 'in'):

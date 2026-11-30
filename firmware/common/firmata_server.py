@@ -111,6 +111,82 @@ GROVE_STATUS_ERROR = 2
 # this runs then. Returns the names it found.
 grove_rescan = None
 
+# The board's own LED (board.LED), which the firmware normally uses as
+# its status light. Set by ntk_firmata_main.py: status_led_pin is that
+# pin, status_led_release() stops the status light and frees the pin,
+# status_led_reclaim() takes it back. A pin-table entry for this pin is
+# left to the status light until a widget actually asks for it (a pin
+# mode other than ANALOG/IGNORE); it goes back to the status light when
+# the widget's connection or standalone patch lets go of its pins. The
+# XIAO's LED lights when its pin is LOW, so a widget's output is
+# inverted - on/1023 lights it, as on any other pin; the Pico W's lights
+# when HIGH (status_led_active_low False). All None on a board without
+# a status LED in its pin table.
+status_led_pin = None
+status_led_release = None
+status_led_reclaim = None
+status_led_active_low = True
+
+
+class _OnOffPWM:
+    """PWMOut stand-in for a board LED that can't be dimmed - the Pico
+    W's is on the WiFi chip, which has no PWM. Half brightness and
+    above lights it; below, it's off."""
+
+    def __init__(self, io):
+        self._io = io
+        self._duty = 0
+
+    @property
+    def duty_cycle(self):
+        return self._duty
+
+    @duty_cycle.setter
+    def duty_cycle(self, duty):
+        self._duty = duty
+        self._io.value = duty >= 32768
+
+    def deinit(self):
+        self._io.deinit()
+
+
+class _ActiveLowOut:
+    """A digital output that is on when its pin is LOW - the board LED.
+    Same value/deinit as digitalio, so every path that writes .value
+    (live and standalone) lights it the right way round."""
+
+    def __init__(self, io):
+        self._io = io
+
+    @property
+    def value(self):
+        return not self._io.value
+
+    @value.setter
+    def value(self, on):
+        self._io.value = not on
+
+    def deinit(self):
+        self._io.deinit()
+
+
+class _ActiveLowPWM:
+    """PWMOut for an active-LOW LED: a higher duty_cycle is brighter."""
+
+    def __init__(self, io):
+        self._io = io
+
+    @property
+    def duty_cycle(self):
+        return 65535 - self._io.duty_cycle
+
+    @duty_cycle.setter
+    def duty_cycle(self, duty):
+        self._io.duty_cycle = 65535 - duty
+
+    def deinit(self):
+        self._io.deinit()
+
 
 def rescan_grove_sensors():
     """Run grove_rescan, if there is one, and say what it found."""
@@ -334,6 +410,9 @@ class _Pin:
         # the console, so "servo doesn't move" shows whether NTK's
         # positions are reaching the board at all.
         self.servo_first_write = True
+        # The board LED, shared with the status light - see status_led_pin.
+        self.status_led = board_pin is not None and board_pin is status_led_pin
+        self.status_led_held = False
 
 
 def _software_encoders_default():
@@ -843,6 +922,7 @@ class FirmataServer:
         as "in use" even though nothing is currently using it."""
         for pin in self.pins:
             self._release_pin_io(pin)
+            self._return_status_led(pin)
 
         # A "needs_pin" Grove sensor (e.g. DHT11) claims its pin through
         # its own driver object, not pin.io, so the loop above doesn't
@@ -854,6 +934,28 @@ class FirmataServer:
         # Same for encoders - rotaryio holds both pins itself.
         for enc_num in list(self._encoders.keys()):
             self._detach_encoder(enc_num)
+
+    def _board_led_out(self):
+        """The board LED as a digital output, off, the right way round
+        (see status_led_active_low)."""
+        import digitalio
+        io = digitalio.DigitalInOut(status_led_pin)
+        if status_led_active_low:
+            io.switch_to_output(value=True)  # HIGH = LED off
+            return _ActiveLowOut(io)
+        io.switch_to_output(value=False)
+        return io
+
+    def _return_status_led(self, pin):
+        """Give the board LED back to the status light, if a widget had it."""
+        if pin.status_led_held:
+            pin.status_led_held = False
+            pin.mode = None
+            if status_led_reclaim is not None:
+                try:
+                    status_led_reclaim()
+                except Exception as e:
+                    print("(status LED reclaim failed:", e, ")")
 
     def _drive_unclaimed_pins_low(self):
         """Called once, at the end of __init__ - every real (non-virtual)
@@ -887,7 +989,9 @@ class FirmataServer:
         state of the two)."""
         import digitalio
         for pin in self.pins:
-            if pin.board_pin is None:
+            # The board LED stays the status light until a widget asks
+            # for it (see status_led_pin).
+            if pin.board_pin is None or pin.status_led:
                 continue
             try:
                 io = digitalio.DigitalInOut(pin.board_pin)
@@ -940,6 +1044,16 @@ class FirmataServer:
 
         import digitalio
 
+        if pin.status_led:
+            if mode in (ANALOG, IGNORE):
+                self._return_status_led(pin)
+                return
+            if not pin.status_led_held:
+                if status_led_release is not None:
+                    status_led_release()
+                pin.status_led_held = True
+                print("Board LED is now pin", pin_index, "- the status light is off until it's released")
+
         try:
             if mode == INPUT:
                 io = digitalio.DigitalInOut(pin.board_pin)
@@ -950,12 +1064,22 @@ class FirmataServer:
                 io.switch_to_input(pull=digitalio.Pull.UP)
                 pin.io = io
             elif mode == OUTPUT:
-                io = digitalio.DigitalInOut(pin.board_pin)
-                io.switch_to_output(value=False)
-                pin.io = io
+                pin.io = self._board_led_out() if pin.status_led else digitalio.DigitalInOut(pin.board_pin)
+                if not pin.status_led:
+                    pin.io.switch_to_output(value=False)
             elif mode == PWM:
                 import pwmio
-                pin.io = pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=0)
+                if pin.status_led:
+                    try:
+                        if status_led_active_low:
+                            pin.io = _ActiveLowPWM(pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=65535))
+                        else:
+                            pin.io = pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=0)
+                    except (ValueError, RuntimeError):
+                        pin.io = _OnOffPWM(self._board_led_out())
+                        print("Board LED can't be dimmed on this board - it lights at half and above")
+                else:
+                    pin.io = pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=0)
             elif mode == SERVO:
                 import pwmio
                 pin.io = pwmio.PWMOut(pin.board_pin, frequency=SERVO_PWM_FREQUENCY, duty_cycle=0)

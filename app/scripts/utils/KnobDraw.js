@@ -23,6 +23,24 @@ function($) {
 	// two lines, and returns false so the library's own draw is
 	// skipped. Same approach as KnobWheelDirection.js.
 
+	// Dark mode (app/styles/darkMode.scss): NTK's dials are a black value
+	// arc on a white ring, which on a dark widget reads as a bright white
+	// blob at zero and solid black at full - backwards (Phil,
+	// 2026-11-30). In dark mode the ring is dark grey and the value arc
+	// light, so a dial fills up with light as it turns up. Only the
+	// standard black/white pair changes; a dial with its own colors keeps
+	// them.
+	var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+	var DARK_RING = '#45484f', DARK_VALUE = '#f0f0f0';
+	function isDark() { return !!(darkQuery && darkQuery.matches); }
+	function themed(color) {
+		if(!isDark() || typeof color !== 'string') { return color; }
+		var c = color.toLowerCase();
+		if(c === '#ffffff' || c === '#fff' || c === 'white') { return DARK_RING; }
+		if(c === '#000000' || c === '#000' || c === 'black') { return DARK_VALUE; }
+		return color;
+	}
+
 	function cleanDraw() {
 		var c = this.g, a = this.arc(this.cv), r = 1;
 		var shows = function(arc, cursor) { return cursor || Math.abs(arc.e - arc.s) > 0.0001; };
@@ -32,7 +50,7 @@ function($) {
 
 		if(this.o.bgColor !== 'none') {
 			c.beginPath();
-			c.strokeStyle = this.o.bgColor;
+			c.strokeStyle = themed(this.o.bgColor);
 			c.arc(this.xy, this.xy, this.radius, this.startAngle, this.endAngle, false);
 			c.stroke();
 		}
@@ -50,20 +68,35 @@ function($) {
 
 		if(shows(a, this.o.cursor)) {
 			c.beginPath();
-			c.strokeStyle = r ? this.o.fgColor : this.fgColor;
+			c.strokeStyle = themed(r ? this.o.fgColor : this.fgColor);
 			c.arc(this.xy, this.xy, this.radius, a.s, a.e, a.d);
 			c.stroke();
 		}
 		return false;
 	}
 
+	// Every dial made, so they can all be redrawn when light/dark mode
+	// changes (System Settings, or NTK's View > Appearance).
+	var dials = [];
+
 	var knob = $.fn.knob;
 	$.fn.knob = function(options) {
 		if(options && typeof options === 'object' && !options.draw) {
 			options = $.extend({}, options, {draw: cleanDraw});
 		}
+		this.each(function() { dials.push(this); });
 		return knob.call(this, options);
 	};
+
+	if(darkQuery) {
+		var redrawAll = function() {
+			dials = dials.filter(function(el) { return document.body.contains(el); });
+			// jquery-knob's 'configure' event with no changes redraws it.
+			dials.forEach(function(el) { $(el).trigger('configure', {}); });
+		};
+		if(darkQuery.addEventListener) { darkQuery.addEventListener('change', redrawAll); }
+		else if(darkQuery.addListener) { darkQuery.addListener(redrawAll); }
+	}
 	$.fn.dial = $.fn.knob;
 
 	return cleanDraw;

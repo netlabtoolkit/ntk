@@ -692,9 +692,14 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		},
 		destinationModels: [],
 		onSync: function() {},
-		onChangeSettings: function() {
+		onChangeSettings: function(e) {
 
-			var inputVal = this.$('.settings input').val();
+			// The field that was edited. There is one .settings input per
+			// source, and a cable's (hidden, reading "in") can come before
+			// the pin's - with a cable wired in, this read that one, and
+			// typing a pin turned the field into "IN" (found 2026-11-27).
+			var $input = (e && e.currentTarget) ? this.$(e.currentTarget) : this.$('.settings input:visible').first();
+			var inputVal = $input.val();
 
 			if(inputVal !== undefined && inputVal.length !== 0) {
 
@@ -715,7 +720,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				}
 			}
 
-			if(this.$('.settings input').parents('.rightTab').length > 0 ) {
+			if($input.parents('.rightTab').length > 0 ) {
 				this.model.set('outputMapping', inputVal);
 			}
 			else {

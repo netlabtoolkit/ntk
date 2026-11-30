@@ -132,6 +132,18 @@ function (Backbone, App, rivets ) {
 		}
 	};
 
+	// rv-knob: keeps a jquery-knob dial showing its model value. Every
+	// dial widget (Knob, AnalogIn, DigitalIn, Servo...) also defines this
+	// itself, but most do it after the base onRender - which is when
+	// rivets binds (CLAUDE.md) - so the first dial widget rendered in a
+	// session got no binding: a Knob added to an empty patch didn't move
+	// its big dial when its small one turned (Phil, 2026-11-30).
+	// Registered here, before any widget renders, it's always in place.
+	rivets.binders.knob = function(el, value) {
+		el.value = value;
+		window.jQuery(el).val(value).trigger('change');
+	};
+
 	rivets.formatters.exists = function exists(value) {
 	  return value !== undefined && value.length > 0;
 	};

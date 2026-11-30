@@ -126,6 +126,10 @@ serial console. It's harmless if your board has no such LED (or the pin
 is otherwise in use): the firmware prints `(status LED unavailable: ...)`
 once and carries on normally.
 
+### Using the board LED from a widget (D11)
+
+The board LED is also pin **D11**, so a DigitalOut can blink it and an AnalogOut can dim it, with no wiring. It stays the status light until a widget uses D11; the serial console then prints `Board LED is now pin 11 - the status light is off until it's released`. On and 1023 light it, as on any other pin (the LED is wired the other way round, and the firmware flips it for you). It goes back to being the status light when NTK disconnects (quitting NTK, or the connection dropping) - deleting the widget alone leaves it as D11, as with any pin. Hardware-tested on the S3 2026-11-28.
+
 ## SoftAP mode (no router needed)
 
 By default the board joins the WiFi named in `settings.toml`
@@ -327,6 +331,7 @@ at boot, it has no pin data of its own.
 |---|---|---|
 | 0-5 | D0-D5 | yes (same physical pins as A0-A5) |
 | 6-10 | D6-D10 | no |
+| 11 | D11 = the board LED (`board.LED`, active-low) | no (PWM yes) |
 
 ## Known hardware limit
 

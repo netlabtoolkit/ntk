@@ -1,6 +1,13 @@
 # Website + widget docs
 
-**Status:** parked (2026-10-07). Sync mechanism: discussion only, nothing
+**Status:** option C' BUILT 2026-11-30 - `website/ntk-theme/` (template
+"Documentation (md)", `inc/ntk-docs-md.php`, Parsedown), uploaded to the
+live theme and tried on a private test page (Encoder doc, dev branch):
+text, images, On This Page, anchors, related pages and a sticky left
+column all work. Real pages not switched yet; the ACF documentation field
+group's location rule now includes the new template, and a "Docs file"
+ACF field (`ntk_doc`) picks a different .md. See
+`website/ntk-theme/README.md`. Earlier status: parked (2026-10-07). Sync mechanism: discussion only, nothing
 built. Pick up when more of `docs/*.md` is written. State of the site
 and links updated 2026-10-12. Short-description constraint added
 2026-10-13.
