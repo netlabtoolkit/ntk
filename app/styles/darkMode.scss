@@ -1,0 +1,77 @@
+// Dark mode - follows the Mac's Appearance setting (System Settings >
+// Appearance), through prefers-color-scheme; Electron's nativeTheme
+// passes it through. First version, 2026-11-30, from a preview Phil
+// tried in the console. Everything here is an override on top of the
+// light styles, so light mode is untouched.
+//
+// !important throughout: the light colors come from rules of many
+// different specificities, and each widget's own styles.scss is
+// compiled after this file (see CLAUDE.md, Widget CSS layout), so
+// without it a later light rule would win.
+//
+// Not covered yet: colors set in code rather than CSS - the knob dials
+// (KnobDraw.js, white), canvas previews, and some status colors.
+// Category colors in widget headers are left as they are; they read
+// well on dark.
+
+@media (prefers-color-scheme: dark) {
+
+	// ---- canvas and widgets ----
+	body, #patcherRegion { background-color: #1c1d20 !important; color: #ddd; }
+
+	.widget .widgetBody { background-color: #2a2c31 !important; color: #e4e4e4 !important; }
+	.widget .widgetBody * { color: inherit; }
+	.widget .widgetBottom .content { background-color: #2a2c31 !important; color: #e4e4e4 !important; }
+	.widget .widgetBottom .tab { background-color: #3a3d44 !important; color: #ccc !important; }
+	.widget input[type=text], .widget input:not([type]), .widget textarea, .widget select {
+		background-color: #1c1d20 !important;
+		color: #f0f0f0 !important;
+		border: 1px solid #4a4d55 !important;
+	}
+	.widget hr { background-color: #444 !important; color: #444 !important; }
+	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
+	.widget a { color: #7fb8ff !important; }
+	#patcherRegion svg path { stroke: #9aa0aa; }
+	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
+	.detachedEl.textDisplay * { color: inherit !important; }
+
+	// ---- Add Widgets panel ----
+	#toolBarRegion .addWidgets { background-color: #24262b !important; }
+	#toolBarRegion .addWidgets h1 { background-color: #33363d !important; color: #eee !important; }
+	#toolBarRegion .addWidgets .defaultDevice, #toolBarRegion .addWidgets .networkInfo {
+		background-color: #2a2c31 !important;
+		border-bottom-color: #3a3d44 !important;
+		color: #ccc !important;
+	}
+	#toolBarRegion .addWidgets .defaultDevice label { color: #ccc !important; }
+	#toolBarRegion .addWidgets .defaultDevice select, #toolBarRegion .addWidgets .defaultDevice input {
+		background-color: #1c1d20 !important;
+		color: #f0f0f0 !important;
+		border: 1px solid #4a4d55 !important;
+	}
+	#toolBarRegion .addWidgets .networkInfo a { color: #7fb8ff !important; }
+	#toolBarRegion .addWidgets .category { background-color: #2e3036 !important; color: #e4e4e4 !important; border-bottom-color: #3a3d44 !important; }
+	#toolBarRegion .addWidgets .addWidget { background-color: #24262b !important; border-bottom-color: #33363d !important; }
+	#toolBarRegion .addWidgets .addWidget:hover, #toolBarRegion .addWidgets .category:hover { background-color: #383b42 !important; }
+	// Category text colors, brightened to read on dark (the light-mode
+	// teal and blue are too dark).
+	#toolBarRegion .addWidgets .widgetI-O { color: #ff6b66 !important; }
+	#toolBarRegion .addWidgets .widgetMEDIA { color: #3fc9b8 !important; }
+	#toolBarRegion .addWidgets .widgetANIMATION { color: #9ccc65 !important; }
+	#toolBarRegion .addWidgets .widgetLOGIC { color: #64b5f6 !important; }
+	#toolBarRegion .addWidgets .widgetUI { color: #ce7ee0 !important; }
+	#toolBarRegion .addWidgets .widgetAI { color: #e0b44a !important; }
+	#toolBarRegion .addWidgets .widgetDCC { color: #bc8f7d !important; }
+
+	// ---- device status box ----
+	// The strong colors (controlled, waiting, monitored, standalone)
+	// already work on dark; only the light ones change.
+	#toolBarRegion .addWidgets .deviceStatusBar { background-color: #33363d !important; color: #ccc !important; }
+	#toolBarRegion .addWidgets .deviceStatusBar.status-controlled { background-color: #2e7d32 !important; color: #fff !important; }
+	#toolBarRegion .addWidgets .deviceStatusBar.status-waiting { background-color: #607d8b !important; color: #fff !important; }
+	#toolBarRegion .addWidgets .deviceStatusBar.status-monitored { background-color: #b35c00 !important; color: #fff !important; }
+	#toolBarRegion .addWidgets .deviceStatusBar.status-standalone { background-color: #6a3fa0 !important; color: #fff !important; }
+	#toolBarRegion .addWidgets .deviceStatusBar.status-pending { background-color: #24262b !important; color: #888 !important; border-color: #4a4d55 !important; }
+	#toolBarRegion .addWidgets .deviceStatusBar.status-unreachable { background-color: #2a2c31 !important; color: #999 !important; border-color: #55585f !important; }
+	#toolBarRegion .addWidgets .deviceStatusBar.status-connecting { background-color: #1f3d22 !important; color: #a5d6a7 !important; }
+}

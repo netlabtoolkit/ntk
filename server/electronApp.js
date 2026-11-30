@@ -544,6 +544,27 @@ app.on('ready', function() {
   } catch(e) {
 	  // no prefs saved yet
   }
+  // View > Appearance: 'system' (default - follows the Mac's or Windows'
+  // light/dark setting), 'light' or 'dark'. nativeTheme.themeSource
+  // drives prefers-color-scheme, which app/styles/darkMode.scss
+  // follows, so the page switches straight away. Saved in prefs.
+  // Asked for 2026-11-30, e.g. light on a projector from a dark laptop.
+  var APPEARANCES = ['system', 'light', 'dark'];
+  var savePrefs = function() {
+	  try {
+		  fs.writeFileSync(prefsPath, JSON.stringify(prefs, null, 2));
+	  } catch(e) {
+		  console.log('Could not save ' + prefsPath + ':', e.message);
+	  }
+  };
+  electron.nativeTheme.themeSource = APPEARANCES.indexOf(prefs.appearance) !== -1 ? prefs.appearance : 'system';
+  var appearanceItem = function(label, value) {
+	  return { label: label, type: "radio", checked: electron.nativeTheme.themeSource === value, click: function() {
+		  electron.nativeTheme.themeSource = value;
+		  prefs.appearance = value;
+		  savePrefs();
+	  }};
+  };
   var sendShowDCC = function() {
 	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
 	  var show = !!prefs.showDCC;
@@ -693,13 +714,15 @@ app.on('ready', function() {
 				  }
 			  }},
 			  { type: "separator" },
+			  { label: "Appearance", submenu: [
+				  appearanceItem("Match System", 'system'),
+				  appearanceItem("Light", 'light'),
+				  appearanceItem("Dark", 'dark')
+			  ]},
+			  { type: "separator" },
 			  { label: "Show DCC Widgets", type: "checkbox", checked: !!prefs.showDCC, click: function(item) {
 				  prefs.showDCC = item.checked;
-				  try {
-					  fs.writeFileSync(prefsPath, JSON.stringify(prefs, null, 2));
-				  } catch(e) {
-					  console.log('Could not save ' + prefsPath + ':', e.message);
-				  }
+				  savePrefs();
 				  sendShowDCC();
 			  }}
 		  ]}, {
