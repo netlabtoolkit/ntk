@@ -45,6 +45,9 @@ get_header(); ?>
 				/* Links within the page (#How-it-works) stop a little below the
 				   top of the window instead of right at its edge. */
 				.post-content h2[id], .post-content h3[id], .post-content h4[id] { scroll-margin-top: 45px; }
+				/* Images never wider than the text column (a Markdown image has no
+				   width of its own, and a 2x screenshot ran off the page). */
+				.post-content img { max-width: 100%; height: auto; }
 				@media (min-width: 992px) {
 					.ntk-doc-sidebar {
 						position: -webkit-sticky;
