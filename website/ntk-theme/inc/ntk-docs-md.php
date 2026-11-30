@@ -80,7 +80,14 @@ function ntk_docs_md_fetch( $slug, $ref = NTK_DOCS_REF ) {
 		}
 	}
 
-	$resp = wp_remote_get( NTK_DOCS_RAW . $ref . '/docs/' . $slug . '.md', array( 'timeout' => 5 ) );
+	$url = NTK_DOCS_RAW . $ref . '/docs/' . $slug . '.md';
+	if ( $refresh ) {
+		// GitHub's raw server caches each file for 5 minutes, so a refresh
+		// just after a push could re-cache the old text for another hour.
+		// A one-off query string skips its cache.
+		$url .= '?t=' . time();
+	}
+	$resp = wp_remote_get( $url, array( 'timeout' => 5 ) );
 	$code = is_wp_error( $resp ) ? 0 : wp_remote_retrieve_response_code( $resp );
 
 	if ( $code === 200 ) {
