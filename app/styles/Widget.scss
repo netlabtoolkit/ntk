@@ -685,6 +685,22 @@ body.ntk-monitoring .monitorBlockOverlay {
     }
 }
 
+// A widget's own box above its detached display (Knob's big dial,
+// Button's button, Image, Video, HTML): the display is a child of the
+// widget and came later in it, so it painted over the box and its
+// ports, and a dial dragged near its widget got in the way (Phil,
+// 2026-11-30). Both sit inside the widget's own stacking context
+// (.widget z-index 4), so this doesn't change how widgets stack against
+// each other. Text's box is moved out of the widget (see Text.js) and
+// keeps its own z-index 30.
+.widget > .widgetAuthoring {
+	position: relative;
+	z-index: 2;
+}
+.widget .detachedEl {
+	z-index: 1;
+}
+
 .detachedEl {
 	position: fixed;
 
