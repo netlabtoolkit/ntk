@@ -42,6 +42,9 @@ get_header(); ?>
 
 			<?php // The left column stays in view while the page scrolls (wide screens only - on a phone it sits above the page). ?>
 			<style>
+				/* Links within the page (#How-it-works) stop a little below the
+				   top of the window instead of right at its edge. */
+				.post-content h2[id], .post-content h3[id], .post-content h4[id] { scroll-margin-top: 45px; }
 				@media (min-width: 992px) {
 					.ntk-doc-sidebar {
 						position: -webkit-sticky;
@@ -167,5 +170,27 @@ get_header(); ?>
 
 		</main><!-- #main -->
 	</div><!-- #primary -->
+
+<?php if ( $ntk_md ) : ?>
+<script>
+// On This Page: the theme's own handler (js/script.js) scrolls a section's
+// top exactly to the window's top edge, so its heading sat just out of
+// view. Replace it with one that leaves a gap, and puts the section in
+// the address so it can be linked to. Run after the theme's ready
+// handler has bound its own.
+jQuery(function ($) {
+	setTimeout(function () {
+		$('.section-link').off('click').on('click', function (e) {
+			e.preventDefault();
+			var id = $(this).attr('data-target');
+			var target = document.getElementById(id.replace(/^#/, ''));
+			if (!target) { return; }
+			$('html, body').stop().animate({ scrollTop: $(target).offset().top - 45 }, 600);
+			if (history.replaceState) { history.replaceState(null, '', id); }
+		});
+	}, 0);
+});
+</script>
+<?php endif; ?>
 
 <?php get_footer(); ?>
