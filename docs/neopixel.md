@@ -2,6 +2,8 @@
 
 Drive a strip or ring of addressable RGB LEDs with a choice of patterns.
 
+<img src="images/neopixel-body.png" width="152" alt="The NeoPixel widget: three inlets on the left, a simulated strip of eight orange pixels, and the connect checkbox and pin field D7 on the right">
+
 The NeoPixel widget controls a NeoPixel (WS2812-type) LED strip or ring attached to a WiFi-connected board. Pick a pattern, a color, a speed and a brightness, and optionally wire other widgets in to change them live: a knob for brightness, a sensor for speed, a microphone level for a VU meter, or a color name from a Text or LLM widget. The widget body shows a simulated strip, so you can design the whole effect before any LEDs are connected.
 
 NeoPixel needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board), connected over **Network** (WiFi). A board running standard Arduino Firmata does not understand the NeoPixel widget.
@@ -82,6 +84,8 @@ These are bright, saturated versions picked to look right on LEDs. They aren't t
 The same names work in a standalone patch running on the board.
 
 ## Settings in the more panel
+
+<img src="images/neopixel-more.png" width="262" alt="The NeoPixel more panel: Device set to Network, ip ntk-device.local, port 3030, pixels 8, format RGB, mode Full, speed 50, an orange color picker, brightness 100, and preview Strip">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address, port or pin unticks the checkbox; tick it again to reconnect.
 - **pixels** — the number of LEDs on the strip. The on-screen preview draws up to 300.

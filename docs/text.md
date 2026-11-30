@@ -2,6 +2,8 @@
 
 The Text widget shows text on the canvas in a movable, resizable box — and passes that text straight through its outlet, so it can sit inline in a chain of text widgets instead of being a dead end.
 
+<img src="images/text-body.png" width="152" alt="The Text widget: trigger port at top left and next port at top right, inlets for the text, X and Y position and value, showing X 285, Y 50 and value 21">
+
 Use it as a label, a live readout of an incoming string, a scratch area you type into, a Markdown viewer for the output of an LLM or SpeechIn, or to build a prompt around a sensor reading.
 
 ## Contents
@@ -75,6 +77,8 @@ Below the buttons a small readout analyses the text, updating live as it changes
 - **keywords** — the 5 strongest key phrases of up to three words, e.g. "rooftop solar panels" rather than just "solar". They are worked out from the text itself, with no language model involved: a phrase ranks higher the more often it appears and the more its words turn up inside longer phrases. On a very short text this is little more than a list of its phrases in order.
 
 ## Settings in the more panel
+
+<img src="images/text-more.png" width="262" alt="The Text more panel: Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
 
 - **Hide text display / Show text display** — toggle the on-canvas box. Hide it when you're using the widget only as an inline pass-through or a prompt source and don't want the box in the way. The state is saved with the patch.
 - **Append new text** — add each incoming value to the end instead of replacing.
