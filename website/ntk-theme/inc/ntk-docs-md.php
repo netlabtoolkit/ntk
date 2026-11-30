@@ -72,10 +72,12 @@ function ntk_docs_md_fetch( $slug, $ref = NTK_DOCS_REF ) {
 	$key  = 'ntk_md_' . md5( $ref . '/' . $slug );
 	$last = 'ntk_md_last_' . md5( $ref . '/' . $slug );
 
+	global $ntk_docs_md_how;
 	$refresh = isset( $_GET['ntk_refresh'] ) && current_user_can( 'edit_pages' );
 	if ( ! $refresh ) {
 		$cached = get_transient( $key );
 		if ( $cached !== false ) {
+			$ntk_docs_md_how = 'cache';
 			return $cached === '' ? null : $cached;
 		}
 	}
@@ -90,6 +92,7 @@ function ntk_docs_md_fetch( $slug, $ref = NTK_DOCS_REF ) {
 	$resp = wp_remote_get( $url, array( 'timeout' => 5 ) );
 	$code = is_wp_error( $resp ) ? 0 : wp_remote_retrieve_response_code( $resp );
 
+	$ntk_docs_md_how = ( $refresh ? 'refresh, ' : '' ) . 'github ' . ( is_wp_error( $resp ) ? 'error: ' . $resp->get_error_message() : $code );
 	if ( $code === 200 ) {
 		$md = wp_remote_retrieve_body( $resp );
 		set_transient( $key, $md, NTK_DOCS_CACHE );

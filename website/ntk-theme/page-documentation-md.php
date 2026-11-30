@@ -144,6 +144,7 @@ get_header(); ?>
 						<div class="post-content">
 
 							<?php if ( $ntk_md ) : ?>
+								<?php global $ntk_docs_md_how; echo '<!-- ntk-docs: ' . esc_html( $ntk_src['slug'] . ' @ ' . $ntk_src['ref'] . ', from ' . $ntk_docs_md_how ) . ' -->'; ?>
 								<?php echo $ntk_md['html']; ?>
 							<?php else : ?>
 							<?php the_content(); ?>
