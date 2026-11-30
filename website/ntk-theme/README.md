@@ -16,6 +16,21 @@ Files for the netlabtoolkit.org WordPress theme (`wp-content/themes/ntk/`) that 
 2. Open a widget page in WordPress, set **Page Attributes > Template** to **Documentation (md)**, and update. Try one page first.
 3. The page now shows the `.md`. Its WordPress text is still there, unused, so switching the template back undoes it.
 
+## Converting a widget page
+
+Once the ACF documentation field group's location rule includes **Documentation (md)** (done 2026-11-30):
+
+1. **Check there's a `.md`.** The page's slug (the end of its address) must match a file in `docs/` on **master**: `/documentation/widgets/encoder/` needs `docs/encoder.md`. A doc that's only on dev shows up after the next release merge; until then set **Docs branch** to `dev`, and clear it after the release.
+2. **Check the `.md` is current** against the widget, and that its screenshots are in `docs/images/` and committed. Its first line should be the one-line description.
+3. **Edit the page:** Page > Template > **Documentation (md)**. Leave **Docs file** blank (it uses the slug) and **Docs branch** blank (master).
+4. **Short description (ACF excerpt):** keep it. If it's the same sentence as the `.md`'s first line, the page shows it once; if they differ, both show, so make them match (the widgets list page uses the excerpt).
+5. **Related Pages / Related Tutorials:** keep as they are; they still show in the left column.
+6. **Documentation image (ACF):** leave it. It's hidden automatically when the `.md` has its own screenshots, and still shows when it doesn't.
+7. **Update**, then view the page with `?ntk_refresh=1` added to its address, and check: the text, both screenshots, On This Page in the left column (click a section), the tables, and links between sections.
+8. **The page's old WordPress text** is no longer shown but is kept. Don't delete it until the page has been right for a while: switching the template back to **Documentation** restores the old page exactly.
+
+Afterwards, changes to that page are made in `docs/<slug>.md` in the repo, not in WordPress. They appear on the site after the change reaches master (release merge) and the hour's cache runs out, or straight away with `?ntk_refresh=1`.
+
 ## How a page is put together
 
 - **Text:** `docs/<slug>.md` from the `master` branch, where `<slug>` is the page's own slug (`/documentation/widgets/neopixel/` reads `docs/neopixel.md`). Change `NTK_DOCS_REF` in `inc/ntk-docs-md.php` to show `dev` instead.
