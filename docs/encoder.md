@@ -29,7 +29,7 @@ An encoder has two signal pins, usually labelled **A** and **B** (or **CLK** and
 - Plug the encoder into the Grove port marked **UART**. It's the only Grove port on this board with two free signal pins: **A0-D0** has just one, and the two **IIC** ports are the I2C bus the screen and clock use.
 - Set the widget's pin fields to **D6** (top) and **D7** (bottom). Typing D6 in the top field fills in D7 below it.
 - Nothing else can use D6 or D7 at the same time, so move a servo or other output to another pin, such as **D0** on the A0-D0 port.
-- The Grove encoder's knob can be pressed, but the module doesn't connect the press to its Grove cable. Use the expansion board's own button instead: a **DigitalIn** on **D1** (the button marked "Button(D1)"). Or solder a wire from the encoder's switch to a free pin, as described below.
+- The Grove encoder's knob can be pressed, but the module doesn't connect the press to its Grove cable. Use the expansion board's own button instead: a **DigitalIn** on **D1** (the button marked "Button(D1)"), with **pull-up unticked** - this button is wired to 3.3V, so with pull-up on it reads backwards. Or solder a wire from the encoder's switch to a free pin, as described below.
 
 **Bare encoder** (three pins in a row, A–C–B, with the common pin in the middle):
 
