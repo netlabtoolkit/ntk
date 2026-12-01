@@ -8,10 +8,25 @@
 	// inputs default to their browser width) without wrapping - matches
 	// CloudIn's panel width so the two look consistent.
 	.widgetBottom .content {
-		width: 200px;
+		width: 250px;
 
 		.keys {
 			width: 120px;
+		}
+
+		// host and topic each get their own line at the panel's full
+		// width: broker topics can be long (ThingsCon/feeds/thingscon6,
+		// asked for 2026-12-01) and didn't fit beside the label.
+		.fullWidthLabel {
+			display: block;
+			width: auto;
+			margin-top: 3px;
+		}
+		.fullWidthField {
+			display: block;
+			width: 100%;
+			box-sizing: border-box;
+			margin-bottom: 4px;
 		}
 	}
 

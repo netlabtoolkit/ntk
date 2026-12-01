@@ -28,11 +28,11 @@ The CloudOut widget publishes its incoming value to an [MQTT](https://en.wikiped
 
 ## Settings in the more panel
 
-<img src="images/cloudout-more.png" width="238" alt="The CloudOut more panel: host, port 1883, topic, TLS, user, pass, min ms 5000 and avg">
+<img src="images/cloudout-more.png" width="252" alt="The CloudOut more panel: host io.adafruit.com, port 1883, topic ThingsCon/feeds/thingscon6 on its own full-width line, TLS, user, pass, min ms 5000 and avg">
 
 - **host** - the broker's address (e.g. `io.adafruit.com`, or a LAN IP for a broker on your own network).
 - **port** - the broker's port. `1883` is the standard plain (non-TLS) MQTT port; `8883` is the standard TLS port.
-- **topic** - the MQTT topic to publish to.
+- **topic** - the MQTT topic to publish to. It has a full-width line of its own, for long topics such as `ThingsCon/feeds/thingscon6`. Topics are case-sensitive.
 - **TLS** - check this if the broker requires an encrypted connection. Leave it off for a plain local broker; most self-hosted brokers (e.g. Mosquitto) don't require it, but some hosted services do.
 - **user** / **pass** - credentials, if the broker requires them. Leave blank for a broker that allows anonymous connections.
 - **min ms** - the minimum time, in milliseconds, between actual sends (default `5000`). Rate-limited services (Adafruit IO's free tier allows 30 points/minute) need this set comfortably above their limit; set to `0` to send on every change with no minimum.
@@ -62,6 +62,8 @@ Then fill in CloudOut's "more" panel:
 - **host** - `io.adafruit.com`, with **port** `1883` (or `8883` with **TLS** checked).
 - **topic** - `USERNAME/feeds/FEEDKEY`, e.g. `yourname/feeds/kitchen-temp`. Adafruit IO rejects a topic in any other form.
 - **user** - your username.
+
+Adafruit IO is **case-sensitive** for both the username and the topic: type them exactly as the dashboard shows them, capitals included (`ThingsCon/feeds/thingscon6` is not `thingscon/feeds/thingscon6`).
 - **pass** - your AIO key.
 - **min ms** - at least `2000`, to stay under the free tier's limit of 30 data points a minute.
 
