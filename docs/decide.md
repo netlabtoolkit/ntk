@@ -1,5 +1,7 @@
 # Decide
 
+Answer a few set questions about a piece of text, such as what someone just said.
+
 Decide reads a piece of text and answers a few questions about it, faster than LLMs. Wire in what someone said (from SpeechIn), a label from ObjectRecog, or a reply from an LLM widget, and Decide answers questions like *what does the speaker want the lights to do?* or *is the speaker annoyed?* — one outlet per question.
 
 <img src="images/decide-body.png" width="156" alt="The Decide widget: the trigger port on the left of the title bar and the next port on the right, the test text 'make it cozy', the answers lights: dim (grey, below the confidence), upset: no and mood: neutral with green confidence bars, and the decide button with the time the decision took">
