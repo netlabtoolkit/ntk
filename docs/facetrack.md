@@ -2,7 +2,7 @@
 
 Use the camera to detect and track the position of a face.
 
-<img src="images/facetrack-body.png" width="152" alt="The FaceTrack widget: the camera checkbox and the input inlet on the left, the input dial and status dot in the body, and outlets for x 420, y 530, smile 300 and faces 2 on the right">
+<img src="images/facetrack-camera.jpg" width="248" alt="FaceTrack tracking a face: the widget shows x 552, y 518, smile 305 and faces 1 with a green status dot, and the open more panel shows the camera preview with green dots on the face">
 
 The FaceTrack widget uses the computer's camera to find faces and reports where the face is, how much it's smiling, and how many faces are in view. There's nothing to train: it works straight away on any face the camera can see.
 
@@ -22,6 +22,8 @@ Everything runs on your computer. Nothing from the camera is sent anywhere, and 
 - [Example patches](#Example-patches)
 
 ## How it works
+
+<img src="images/facetrack-body.png" width="152" alt="The FaceTrack widget: the camera checkbox and the input inlet on the left, the input dial and status dot in the body, and outlets for x 420, y 530, smile 300 and faces 2 on the right">
 
 - **Allow the camera.** The first time you add a FaceTrack, your computer asks for permission to use the camera. If you say no, the widget shows "Camera permission needed"; allow NTK in System Settings > Privacy & Security > Camera, then restart NTK.
 - **Turn tracking on** by sending a value of 512 or more into the inlet, or by turning the dial in the widget body up past halfway. The camera comes on and the "more" panel opens to show the camera preview, with dots drawn on each face it finds.
