@@ -2,7 +2,7 @@
 
 Play a series of moves on one output - a servo sweep, an LED fading up and down - started by a sensor, a button or another widget.
 
-<img src="images/sequence-body.png" width="156" alt="The Sequence widget: the trigger port on the left of the title bar and the next port on the right, the four inputs S1 to S4 with their values, and the output value">
+<img src="images/sequence.gif" width="580" alt="An animation of Sequence: a Button wired to the trigger port is pressed three times, and with trigger plays set to random, the NTK logo driven by the Sequence slides across, then shakes, then hops, with the next port flashing after each">
 
 A Sequence holds up to four short behaviours, each a list of moves: go from one value to another over a time. Each behaviour has its own input, so different sensors can trigger different movements on the same output - and the trigger port can play one of them, or one at random, whenever another widget says so.
 
@@ -45,6 +45,8 @@ The two small ▸ ports on the title bar chain a Sequence with other steps:
 The title bar glows amber while a sequence plays. Wire **next** into the **trigger** of the following step - a [Scene](https://www.netlabtoolkit.org/documentation/widgets/scene/), a [SpeechOut](https://www.netlabtoolkit.org/documentation/widgets/speechout/), or the Sequence's own trigger to play another random behaviour.
 
 ## Inlets and outlets
+
+<img src="images/sequence-body.png" width="156" alt="The Sequence widget: the trigger port on the left of the title bar and the next port on the right, the four inputs S1 to S4 with their values, and the output value">
 
 - **trigger** - on the title bar (see above).
 - **in1** to **in4** - play Sequences 1 to 4 while held high.
