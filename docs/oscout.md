@@ -40,7 +40,7 @@ OSCOut sends the value as it arrives; it has no range of its own. If the receive
 - **message** — the OSC address to send to. A new OSCOut gets `/ntk/out/1`, or the next number up if that's already taken by another OSCOut.
 - **ip** — the address of the computer to send to, `127.0.0.1` (this computer) by default. For another device on your network, use its network (LAN) address.
 - **port** — the port the receiving application listens on, 9000 by default. Set it to match the receiver.
-- **float / int** — **int** rounds the value and sends a whole number. With **float**, values with decimals are sent as decimals (OSC floats), but a whole number such as 700 is still sent as an OSC integer. Most receivers accept either; if one insists on floats, make sure the value has a fractional part, or check its settings.
+- **float / int** — the kind of number sent. **float** (the default) sends a decimal number (OSC float), even for a whole number such as 700. **int** rounds the value and sends a whole number (OSC integer). Choose whichever the receiving application expects.
 
 ## Sending to another NTK
 

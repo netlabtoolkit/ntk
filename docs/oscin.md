@@ -53,7 +53,7 @@ Several OSCIn widgets can share one port: each one picks out only the messages f
 - **The value jumps far past the out range.** The sender's numbers go outside the **in** range, which isn't a limit. Widen **in** to match what's actually being sent.
 - **Only the first value is used.** A message with several values (e.g. an XY pad's x and y) only gives OSCIn its first. Send each value to its own address, with one OSCIn per address.
 - **Text isn't a value here.** Messages carrying text instead of a number don't give a useful output.
-- **To try a patch with no sender**, untick the checkbox and turn the dial in the body. While the checkbox is ticked, the dial follows the incoming messages instead.
+- **To try a patch with no sender**, turn the dial in the body. Its value stays until the next OSC message arrives, which takes over.
 - Older versions only accepted the addresses `/ntk/in/1` to `/ntk/in/14`, and listened on port 57190. Any address works now, on port 9000.
 
 ## Example patches
