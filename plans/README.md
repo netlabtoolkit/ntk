@@ -212,6 +212,32 @@ Reaction to four claimed benefits of the overall strategy:
    4, 5, and 7 (genuine new user-facing capability). Steps 1, 2, 3, 6 are
    plumbing.
 
+## Overall order, revised 2026-12-01
+
+Set with Phil ahead of the 2026-12-11 workshop. It reorders the
+[build order](#proposed-build-order) above: the loopback-server removal
+no longer comes first.
+
+1. **NTK's internal server listens on 127.0.0.1 only** - done
+   2026-12-01 (a31eef8). It listened on every network interface, so
+   anyone on the same WiFi could reach port 9001 and socket.io 1.0. This
+   removes the practical risk of the old socket.io without removing it.
+2. **Dependency update pass** - Electron and the rest. Of the 76 open
+   Dependabot alerts (2026-12-01) only 23 are the socket.io tree; Electron,
+   undici, xmldom, qs and others make up most of the rest, so updating
+   clears more than the socket.io removal would, for less work.
+3. **Canvas features**, in the [canvas editing order](#canvas-editing-order)
+   below - what people using NTK will actually notice. None of it up to
+   zoom needs the wiring rebuild.
+4. **socket.io / loopback removal** (build-order steps 1-2) when it
+   unlocks something: just before macros or the iPad port. With the
+   server loopback-only it's no longer urgent, but still worth doing for
+   simplicity - the two sync layers have caused several bugs - and as the
+   base for macros and the iPad.
+
+"socket.io is out of date" was the weakest of the reasons for the
+rebuild; network exposure (fixed by 1) and complexity were the real ones.
+
 ## Canvas editing order
 
 Set 2026-12-01: the order for the patch-editing features - pan, zoom,
