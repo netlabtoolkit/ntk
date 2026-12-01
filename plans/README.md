@@ -283,6 +283,17 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
    area so a cable is easier to click and delete. Before zoom, so the new
    drawing is written zoom-aware once. Not part of the internal wiring
    rebuild - it's drawing only.
+   - **5a curves and styling, then 5b joints.** Joints let a cable be
+     routed around things, as Max's segmented patch cords do: click on a
+     cable to add a joint, drag it to move, double-click to remove.
+     Saved as an optional list of points on the cable's entry in the
+     patch (`{modelWID, viewWID, map, offsets}` + `points`), so old patches
+     draw as before; stored in canvas coordinates, so zoom scales them and
+     copy / paste and undo carry them for free. Joints stay put when a
+     widget moves; in a group drag, joints on cables inside the selection
+     move with it. Build 5a's drawing around a list of points from day one
+     so 5b slots in. Manual joints only - automatic routing around widgets
+     is a much harder problem and not planned.
    - Alternatives looked at (2026-12-01): jsPlumb Community (MIT, Bezier /
      flowchart connectors) wants to own dragging and endpoints, clashing
      with NTK's jQuery UI dragging and ports; LeaderLine is unmaintained
