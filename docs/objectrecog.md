@@ -2,7 +2,7 @@
 
 Recognize objects in front of the camera: everyday things out of the box, or your own objects once trained.
 
-<img src="images/objectrecog.png" width="258" alt="ObjectRecog seeing scissors: the widget body says sees: scissors, and the more panel shows the slot 1 meter and name field, the recording tip, ignore people and focus on detected object ticked, the test with an image file button, match threshold 65, wait times, and the camera preview of a person holding up scissors with a green box labelled scissors">
+<img src="images/objectrecog.png" width="258" alt="ObjectRecog seeing scissors: the camera checkbox ticked and the widget body saying sees: scissors, and the more panel shows the slot 1 meter and name field, the recording tip, ignore people and focus on detected object ticked, the test with an image file button, match threshold 65, wait times, and the camera preview of a person holding up scissors with a green box labelled scissors">
 
 ObjectRecog uses the computer's camera to recognize objects. It works two ways at once:
 
