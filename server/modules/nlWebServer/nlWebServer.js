@@ -51,7 +51,15 @@ module.exports = function(options) {
 						process.exit(1);
 					}
 				});
-				server.listen(port, function(){
+				// This computer only (2026-12-01). With no address it listened
+				// on every network interface, so anyone on the same WiFi -
+				// e.g. a workshop - could reach port 9001 and the 2014-era
+				// socket.io behind it. Nothing needs it from outside: NTK
+				// connects out to the boards, never the other way round.
+				// The window still loads http://localhost:9001 (its browser
+				// storage is tied to that address); Chromium reaches
+				// 127.0.0.1 for localhost.
+				server.listen(port, '127.0.0.1', function(){
 					console.log('Webserver has started!');
 
 					resolve(server);
