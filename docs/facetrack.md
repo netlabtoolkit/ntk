@@ -58,7 +58,7 @@ When tracking stops, every outlet goes to 0 and the camera turns off. Unticking 
 - **y** — where the face is up and down the image, 0 at the top to 1023 at the bottom.
 - **smile** — how much the face is smiling, 0 (not at all) to 1023 (a big smile).
 - **faces** — how many faces are in view, 0 to 5: 0 when nobody is there, 1 or more while someone is. This is a plain count, like Count's, not scaled to 0-1023. To do something for as long as someone is in view, wire it into an IfThen set to more than 0.
-- **next** (the port on the right of the title bar) — sends a short pulse when a face appears, i.e. when **faces** goes from 0 to 1 or more. Use it to start a Scene, a SpeechOut greeting or a Sequence when someone walks up. See [Trigger and next](trigger-and-next.md).
+- **next** (the port on the right of the title bar) — sends a short pulse when a face appears, i.e. when **faces** goes from 0 to 1 or more. Use it to start a Scene, a SpeechOut greeting or a Sequence when someone walks up. See [Chaining Widgets](https://www.netlabtoolkit.org/chaining-widgets/).
 
 With no face in view, **x**, **y**, **smile** and **faces** are all 0.
 
