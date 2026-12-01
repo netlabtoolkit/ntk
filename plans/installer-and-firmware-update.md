@@ -89,6 +89,14 @@ bundled `CircuitPython/` folder from the app's resources (packaged) or
 **Test:** a good first real use is loading the boards for a workshop -
 several boards in a row, each checked and updated the same way.
 
+**Prototype:** `firmware/tools/load_board.py` (2026-12-01) does these steps
+from the command line, plus naming each board (`NTK_MDNS_HOSTNAME`,
+`ntk-01`, `ntk-02`, ...) so several boards on one network don't all
+answer to `ntk-device.local`, a `--watch` mode for a stack of boards, and
+a CSV log. Tested against folders set up as fake boards; the real
+`Board ID` strings still need checking on hardware. The menu item can
+reuse its logic and wording.
+
 ## Order
 
 The firmware update is the one with the bigger payoff (every board
