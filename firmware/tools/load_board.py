@@ -13,7 +13,8 @@ planned Device > Update Board Firmware menu item
   4. copy everything from that board's folder except the readme, never
      overwriting settings.toml
   5. delete any .py with the same name as a copied .mpy (a stray .py
-     shadows the .mpy - it degraded WiFi before)
+     shadows the .mpy - it degraded WiFi before), and files from earlier
+     releases that have been replaced (settings.toml.example)
   6. create or update settings.toml: WiFi details and the board's own
      network name (NTK_MDNS_HOSTNAME), so several boards on one network
      don't all answer to ntk-device.local
@@ -87,6 +88,11 @@ CACHE_DIR = os.path.join(os.path.expanduser('~'), 'Library', 'Caches', 'ntk-load
 EXPECTED_CP_MAJOR = 10              # the .mpy files are compiled for CircuitPython 10.x
 SKIP_FILES = {'readme.md', 'settings.toml'}   # never copied
 SHADOW_CHECK_DIRS = ['', 'lib']     # where a stray .py could shadow a copied .mpy
+# Files earlier releases put on the board that are now replaced by
+# something else - removed so the board matches the release.
+LEGACY_FILES = {
+    'settings.toml.example': 'replaced by settings-example.toml',
+}
 
 
 def say(msg=''):
@@ -261,11 +267,14 @@ def load(board_root, args, hostname=None):
             py = os.path.join(board_root, rel[:-4] + '.py')
             if os.path.isfile(py):
                 shadows.append(os.path.relpath(py, board_root))
+    legacy = [name for name in LEGACY_FILES if os.path.isfile(os.path.join(board_root, name))]
     settings_text, settings_note = plan_settings(board_root, src_folder, args, hostname)
 
     say('Copy:         %d files (settings.toml never overwritten)' % len(files))
     if shadows:
         say('Remove:       %s (would shadow the .mpy)' % ', '.join(shadows))
+    for name in legacy:
+        say('Remove:       %s (old file, %s)' % (name, LEGACY_FILES[name]))
     say('Settings:     %s' % settings_note)
     if args.dry_run:
         say('(dry run - nothing written)')
@@ -273,7 +282,7 @@ def load(board_root, args, hostname=None):
 
     for rel in files:
         write_file(os.path.join(board_root, rel), os.path.join(src_folder, rel))
-    for rel in shadows:
+    for rel in shadows + legacy:
         os.remove(os.path.join(board_root, rel))
     if settings_text is not None:
         write_file(os.path.join(board_root, 'settings.toml'), settings_text, is_text=True)
