@@ -1,8 +1,12 @@
 # SpeechOut
 
+Speak text out loud through the computer's speakers.
+
+<img src="images/speechout-patch.png" width="640" alt="A patch: AnalogIn wired to SpeechIn's trigger port; SpeechIn has heard thank you, and its text goes to an IfThen set to Text Input, contains thank you, whose output starts SpeechOut through its trigger port; SpeechOut's more panel is open, with the Zoe Premium voice and the text You are welcome!">
+
 The SpeechOut widget speaks text out loud. Send it words (from a Text widget, a Keyboard, SpeechIn, an LLM, anything that produces a string) and it reads them through your computer's speakers.
 
-<img src="images/speechout-body.png" width="156" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text inlet, the play triangle, the text to speak and the engine name">
+In the patch above, a sensor on AnalogIn starts SpeechIn listening; when someone says "thank you", IfThen starts SpeechOut, which answers "You are welcome!".
 
 On **macOS** it uses Apple's speech engine, which can use the high-quality neural ("Premium") voices — but **you have to download those voices yourself first** (see below). On Windows/Linux it uses the system's built-in speech synthesis.
 
@@ -30,6 +34,8 @@ Once downloaded, they appear in SpeechOut's **voice** menu under a **Premium** /
 (This only applies to the Mac path. On Windows the good "Natural" voices are already available, so there's nothing to download.)
 
 ## How it works
+
+<img src="images/speechout-body.png" width="156" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text inlet, the play triangle, the text to speak and the engine name">
 
 - Type text into the field in the "more" panel, or wire a string into the **text** inlet.
 - **Click the play triangle** to speak it. The triangle becomes a pulsing red square while speaking — click again to stop.
@@ -59,13 +65,14 @@ Wire **next** into the **trigger** of the following step, and that step begins e
 
 ## Notes
 
-- The small grey word in the widget body (`apple` or `web`) tells you which engine is running.
+- The small grey word in the widget body (**Apple** or **Web**) tells you which engine is running.
 - A patch saved on a Mac with a Premium voice, opened on a machine that doesn't have that voice, falls back to a default voice rather than going silent.
 
 - **Bluetooth headphones can clip the first word or two** right after SpeechIn has been listening: macOS switches the headphones out of call mode when the microphone closes, which takes about a second, and speech during the switch is lost. The Mac's speakers or wired headphones don't have this problem.
 
 ## Example patches
 
+- **AnalogIn → SpeechIn → IfThen (Text Input, contains) → SpeechOut** — as in the picture: answer when a phrase is heard. SpeechOut's text is typed into its more panel, and IfThen's output goes to its **trigger**.
 - **Text → SpeechOut** — read a fixed message when trigger goes high.
 - **SpeechIn → SpeechOut** — echo speech back.
 - **AnalogIn → SpeechOut** (with a Text/Process widget building the string) — announce a sensor value.
