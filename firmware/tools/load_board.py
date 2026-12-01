@@ -37,14 +37,15 @@ Usage examples (from the repo, after `npm run package`; or point
   # one board, see what it would do
   python3 firmware/tools/load_board.py --dry-run
 
-  # one board, with WiFi and a name
-  python3 firmware/tools/load_board.py --ssid "Workshop" --password "secret" --hostname ntk-01
+  # one board, with a name; asks for the WiFi details if the board has none
+  python3 firmware/tools/load_board.py --hostname ntk-01
 
   # a stack of workshop boards: plug in one after another; each gets the
   # next name (ntk-01, ntk-02, ...) and a line in boards.csv. With
   # --circuitpython, a board double-tapped into its BOOT drive gets
   # CircuitPython first, then the firmware.
-  python3 firmware/tools/load_board.py --watch --circuitpython --ssid "Workshop" --password "secret" \
+  # The WiFi details are asked for once, at the first board without them.
+  python3 firmware/tools/load_board.py --watch --circuitpython \
       --hostname-base ntk --start 1 --log boards.csv
 
   # once per XIAO ESP32-S3 that has no BOOT drive on double-tap
@@ -53,6 +54,7 @@ Usage examples (from the repo, after `npm run package`; or point
 
 import argparse
 import csv
+import getpass
 import datetime
 import os
 import re
@@ -178,10 +180,34 @@ def toml_set(text, key, value):
     return text + line + '\n'
 
 
+def ask_wifi(args):
+    """Ask for the WiFi details not given on the command line - once; the
+    answers are kept in args for every later board (--watch). The password
+    is typed hidden: on the command line it would end up in the shell's
+    history and be visible to other programs while the script runs."""
+    if not sys.stdin.isatty():
+        return
+    try:
+        if args.ssid is None:
+            say('')
+            args.ssid = input('WiFi network name for the board(s): ').strip() or None
+        if args.ssid and args.password is None:
+            args.password = getpass.getpass('WiFi password for "%s" (hidden, Enter for none): ' % args.ssid)
+    except (EOFError, KeyboardInterrupt):
+        sys.exit('\nStopped - nothing written to this board.')
+    say('')
+
+
 def plan_settings(board_root, src_folder, args, hostname):
     """Returns (new_text or None, description)."""
     path = os.path.join(board_root, 'settings.toml')
     exists = os.path.isfile(path)
+    needs_wifi = (not exists or args.replace_wifi) and not args.no_wifi
+    if needs_wifi and (args.ssid is None or args.password is None):
+        if args.dry_run:
+            pass        # a dry run doesn't ask; it says below what would happen
+        else:
+            ask_wifi(args)
     if exists:
         with open(path, encoding='utf-8', errors='replace') as f:
             text = f.read()
@@ -191,7 +217,9 @@ def plan_settings(board_root, src_folder, args, hostname):
             text = f.read()
     original = text
     notes = []
-    if args.ssid and (not exists or args.replace_wifi):
+    if needs_wifi and args.ssid is None and args.dry_run:
+        notes.append('would ask for the WiFi details')
+    if args.ssid and needs_wifi:
         text = toml_set(text, 'NTK_WIFI_SSID', args.ssid)
         text = toml_set(text, 'NTK_WIFI_PASSWORD', args.password or '')
         notes.append('WiFi set to "%s"' % args.ssid)
@@ -201,7 +229,9 @@ def plan_settings(board_root, src_folder, args, hostname):
         text = toml_set(text, 'NTK_MDNS_HOSTNAME', hostname)
         notes.append('network name %s.local' % hostname)
     if not exists and not args.ssid:
-        return None, 'no settings.toml on the board and no --ssid given: the board will have no WiFi until one is added'
+        if args.dry_run and not args.no_wifi:
+            return None, 'no settings.toml on the board: would ask for the WiFi details and create one'
+        return None, 'no settings.toml on the board and no WiFi given: the board will have no WiFi until one is added'
     if text == original:
         return None, 'settings.toml unchanged'
     return text, ('created settings.toml: ' if not exists else 'updated settings.toml: ') + ', '.join(notes)
@@ -418,7 +448,8 @@ def main():
     ap.add_argument('--volume', help='the board drive to load (default: find it)')
     ap.add_argument('--board', choices=['XIAO', 'Pico 2 W'], help='override the board folder')
     ap.add_argument('--ssid', help='WiFi network name for settings.toml')
-    ap.add_argument('--password', help='WiFi password for settings.toml')
+    ap.add_argument('--password', help='WiFi password (better left out: you are asked, with hidden typing)')
+    ap.add_argument('--no-wifi', action='store_true', help='don\'t write or ask for WiFi details')
     ap.add_argument('--replace-wifi', action='store_true', help='replace WiFi details already in settings.toml')
     ap.add_argument('--hostname', help='the board\'s network name, e.g. ntk-01 (becomes ntk-01.local)')
     ap.add_argument('--hostname-base', help='with --watch: name boards BASE-01, BASE-02, ...')
