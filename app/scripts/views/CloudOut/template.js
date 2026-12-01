@@ -30,14 +30,18 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label class="fullWidthLabel">host</label><input class="fullWidthField" name="host" type="text" placeholder="broker host" rv-value="widget:host">
+            <label class="fullWidthLabel">host</label><input class="fullWidthField" name="host" type="text" placeholder="broker host" rv-value="widget:host"><br>
             <label>port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port"><br>
-            <label class="fullWidthLabel">topic</label><input class="fullWidthField" name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic">
+            <label class="fullWidthLabel">topic</label><input class="fullWidthField" name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic"><br>
             <label>TLS</label> <input name="tls" type="checkbox" rv-checked="widget:tls">
             <hr>
             <label>user</label> <input name="username" type="text" rv-value="widget:username"><br>
             <label>pass</label> <input name="password" type="password" rv-value="widget:password">
             <hr>
+            <div class="valueType">
+              <label class="narrowLabel">float</label> <input type="radio" value="float" rv-checked="widget:valueType">
+              <label class="narrowLabel">int</label> <input type="radio" value="int" rv-checked="widget:valueType">
+            </div>
             <label>min ms</label> <input class="moreParam" style="margin-right:8px" name="sendInterval" type="text" pattern="[0-9]*" rv-value="widget:sendInterval">
             <label class="narrowLabel">avg</label> <input name="averageInputs" type="checkbox" rv-checked="widget:averageInputs">
             <hr>

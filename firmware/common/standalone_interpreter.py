@@ -3314,10 +3314,14 @@ class StandaloneInterpreter:
                 client = self._cloud_clients.get(key)
                 if client is None or not client.is_connected():
                     continue
-                # CloudOut.js's signal chain always applies roundToInt
-                # (no float/int toggle unlike OSCOut) - matches that
-                # here rather than sending a raw float string.
-                payload = str(int(round(out_value)))
+                # CloudOut's float / int setting (2026-12-01), as in NTK:
+                # int rounds to a whole number, float sends the value as
+                # it is. A patch saved before the setting has none and is
+                # float, as NTK sends it (this used to always round).
+                if values.get('valueType') == 'int':
+                    payload = str(int(round(out_value)))
+                else:
+                    payload = str(out_value)
                 # Feedback-loop guard, same rule as CloudModel.js's
                 # set(): don't publish a value that has just arrived on
                 # this same topic. Without it a CloudIn wired (directly

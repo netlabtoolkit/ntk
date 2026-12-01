@@ -46,6 +46,10 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 			WidgetView.prototype.initialize.call(this, options);
 			this.model.set({
 				title: 'CloudOut',
+				// float sends the value as it is, int rounds it first
+				// (roundToInt in the signal chain, as OSCOut). Saved
+				// patches from before 2026-12-01 have none and stay float.
+				valueType: this.model.get('valueType') || 'float',
 				topic: '',
 				outputMapping: '',
 				host: '',
