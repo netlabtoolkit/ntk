@@ -2,18 +2,31 @@
 
 Read sensor value(s) from a Grove sensor connected to your device.
 
+<img src="images/display-patch.png" width="470" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the chip DHT11 is named, the status dot is green with Ok, and the readings are Temp 23.5 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
+
 The GroveIn widget reads a [Grove](https://wiki.seeedstudio.com/Grove_System/) sensor plugged into a WiFi-connected board, scales the reading(s), and sends them out its outlet(s). Use it for acceleration/tilt, distance, temperature & humidity, light, or the time of day, without writing any firmware yourself.
 
-GroveIn only works over **Network** (WiFi). It needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board). It does not work over a Serial (USB) connection; the "more" panel shows "Doesn't support serial" if Serial is selected.
+GroveIn only works over **Network** (WiFi). It needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board). It does not work over a Serial (USB) connection; the more panel shows "Doesn't support serial" if Serial is selected.
+
+## Contents
+
+- [How it works](#How-it-works)
+- [Supported sensors](#Supported-sensors)
+- [Using the clock](#Using-the-clock)
+- [Settings in the more panel](#Settings-in-the-more-panel)
+- [Standalone patches and Monitor mode](#Standalone-patches-and-Monitor-mode)
+- [Troubleshooting](#Troubleshooting)
 
 ## How it works
+
+<img src="images/grovein-body.png" width="152" alt="The GroveIn widget set to Temp & Humidity: the checkbox ticked, DHT11, a green status dot with Ok, Temp 23.5 and Humidity 41, and the inv, smo and eas buttons">
 
 - **Pick a sensor** from the dropdown in the widget body. The chip name (e.g. "LIS3DHTR") is shown underneath, and one outlet appears on the right for each reading that sensor provides.
 - **Tick the checkbox** on the left edge to start reading. The status dot and text below the dropdown show what's happening:
   - **idle** - not switched on.
   - **waiting** - switched on and asking the board, no reading back yet. The widget keeps asking every few seconds, so it recovers by itself if the board was still connecting.
   - **ok** - readings are arriving.
-- **Readings are scaled** from the sensor's own range (**input range**, in the "more" panel) to the range you want downstream (**output range**), the same way AnalogIn works. **inv** (invert), **smo** (smoothing) and **eas** (easing) are in the widget body.
+- **Readings are scaled** from the sensor's own range (**input range**, in the more panel) to the range you want downstream (**output range**), the same way AnalogIn works. **inv** (invert), **smo** (smoothing) and **eas** (easing) are in the widget body.
 - **A line under the status** shows which outlet is which, top to bottom (e.g. "X, Y, Z" or "Temp, Humidity"). Once readings arrive it also shows each one's live value ("Distance 1234"), the same number that outlet is sending.
 
 ## Supported sensors
@@ -21,7 +34,7 @@ GroveIn only works over **Network** (WiFi). It needs a board running NTK's Circu
 Two things differ from sensor to sensor and are worth checking in this table before you wire anything up:
 
 - **How it connects.** I2C sensors just plug into the board's I2C Grove socket and are found automatically. Single-wire sensors plug into a digital Grove socket, and you must tell the widget which **pin**.
-- **What the outlet sends.** Some sensors send NTK's usual 0-1023 scaling of their range. Others send the real-world number directly (°C, mm, the hour). You can change either in the "more" panel.
+- **What the outlet sends.** Some sensors send NTK's usual 0-1023 scaling of their range. Others send the real-world number directly (°C, mm, the hour). You can change either in the more panel.
 
 | Dropdown label | Chip / module | Connects by | Outlets | Outlet sends (default) | Updates |
 |---|---|---|---|---|---|
@@ -37,7 +50,7 @@ Notes on each sensor:
 - **Accelerometer.** The default input range of about ±1g is what tilting the board through every orientation produces, so a full tilt swings the outlet across nearly the whole 0-1023 range. Widen the input range to capture harder shakes and impacts.
 - **Distance (VL53L0X).** Reliable from a few centimetres out to roughly 1.2 m. Under about 5 cm it is inherently noisy. With nothing in range it reads maximum distance, not 0.
 - **Temp & Humidity.** Avoid pins the board uses for analog input: `D0`-`D5` on the XIAO ESP32-S3, `D0`-`D2` on the XIAO ESP32-C6. `D7` works on both. The two-second update rate is a limit of the sensor itself.
-- **Light.** A **mode** dropdown in the "more" panel chooses **Visible (lux)**, calibrated to how bright it looks to the eye, or **Full Spectrum** / **Infrared**, which are raw sensor counts, not lux. It reads `0` in very bright light as well as in darkness. Readings are capped at 10000.
+- **Light.** A **mode** dropdown in the more panel chooses **Visible (lux)**, calibrated to how bright it looks to the eye, or **Full Spectrum** / **Infrared**, which are raw sensor counts, not lux. It reads `0` in very bright light as well as in darkness. Readings are capped at 10000.
 - **Distance (Ultrasonic).** Rated for roughly 2 cm to 350 cm. Same pin advice as Temp & Humidity. With nothing in range it reads maximum distance, not 0.
 - **Clock.** This is the battery-backed clock chip on the Seeed XIAO expansion board (the one with the OLED and the coin cell on the back), not a separate Grove module. It keeps time with the board unpowered. See "Using the clock" below.
 
@@ -50,7 +63,7 @@ Only sensors actually attached to the board respond. I2C sensors are detected wh
 - The **time zone** is a constant at the top of that file (`UTC_OFFSET_HOURS`). The chip has no notion of time zones or daylight saving: it counts on from whatever local time it was given, so run the script again when the clocks change.
 - Until it has been set, or after the battery has been out, the outlets read **0, 0, 0**.
 
-**Show it as a time.** Wire Hour, Minute and Second into a **Display** widget's three inlets. In the Display's "more" panel:
+**Show it as a time.** Wire Hour, Minute and Second into a **Display** widget's three inlets. In the Display's more panel:
 
 1. Set **decimals** to `0` on all three lines.
 2. Set line 1's **format** to `<1:2>:<2:2>:<3:2>`.
@@ -60,7 +73,9 @@ Line 1 then shows `14:05:09`.
 
 **Act on it.** The outlets are ordinary numbers, so IfThen can trigger something at a given hour or minute.
 
-## Settings ("more" panel)
+## Settings in the more panel
+
+<img src="images/grovein-more.png" width="192" alt="The GroveIn more panel for Temp & Humidity: Device Network, ip ntk-device.local, port 3030, pin D7, input range 0 to 100, output range 0 to 100, ease 30 and smooth 250">
 
 - **Device** - must be **Network**. Set the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically).
 - **pin** - only shown for the single-wire sensors (Temp & Humidity, Ultrasonic). The board pin the sensor is wired to; defaults to `D7`.
@@ -82,5 +97,5 @@ GroveIn works in a patch pushed to the board: the board reads the sensor itself,
 - **The clock is an hour out.** Daylight saving changed. Update `UTC_OFFSET_HOURS` and run the set script again.
 - **A reading is frozen at exactly 511.5.** That is NTK's "never received a value" placeholder, not a sensor fault. It usually means a cable was drawn from this widget's outlet before you switched sensors, and it still points at an outlet that no longer exists. Delete and redraw the cable.
 - **Distance or light sits at its maximum.** The sensor is out of range (nothing in front of the distance sensor, or the light sensor saturated). That is how these sensors report it.
-- **Values jump around.** Switch on **smo** in the widget body and raise **smooth** in the "more" panel.
+- **Values jump around.** Switch on **smo** in the widget body and raise **smooth** in the more panel.
 - **Two widgets, one sensor.** Several GroveIn widgets can read the same sensor on the same board at once; each gets the same live readings.
