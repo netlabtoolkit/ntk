@@ -42,7 +42,7 @@
               <label class="narrowLabel">float</label> <input type="radio" value="float" rv-checked="widget:valueType">
               <label class="narrowLabel">int</label> <input type="radio" value="int" rv-checked="widget:valueType">
             </div>
-            <label>min ms</label> <input class="moreParam" style="margin-right:8px" name="sendInterval" type="text" pattern="[0-9]*" rv-value="widget:sendInterval">
+            <label class="fullWidthLabel">min ms</label><input class="moreParam" style="margin-right:8px" name="sendInterval" type="text" pattern="[0-9]*" rv-value="widget:sendInterval">
             <label class="narrowLabel">avg</label> <input name="averageInputs" type="checkbox" rv-checked="widget:averageInputs">
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/cloudout/" target="_blank">Widget help</a>
