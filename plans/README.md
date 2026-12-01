@@ -340,6 +340,18 @@ The Apple Silicon modernization (2026-08, based on upstream `dev`, not
 and shipped. Its historical step-by-step plan is at
 `~/.claude/plans/glittery-drifting-plum.md` (outside the repo).
 
+## Installing and board setup
+
+- **[Mac installer and in-app board firmware update](installer-and-firmware-update.md)**
+  (2026-12-01, plan only) - a signed, notarized DMG (drag NTK.app to
+  Applications, CircuitPython folder beside it), and **Device > Update
+  Board Firmware...**: finds the CIRCUITPY drive, identifies the board
+  from `boot_out.txt`, compares versions, copies the right firmware
+  without touching `settings.toml`, removes `.py` files that would shadow
+  `.mpy` ones, verifies sizes. The firmware update is the bigger payoff;
+  loading boards for a workshop is a natural first test. Independent of
+  the canvas and wiring work.
+
 ## Website + docs
 
 - **[Website + widget docs](website-docs.md)** — keeping the WordPress
