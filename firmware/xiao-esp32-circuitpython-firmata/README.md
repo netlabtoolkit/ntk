@@ -24,6 +24,22 @@ string messages. None of NTK's widgets need them.
 
 ## Setup
 
+**The quick way (XIAO ESP32-S3): `firmware/tools/load_board.py`.** It
+loads the last `npm run package` build onto a mounted `CIRCUITPY` drive:
+identifies the board from `boot_out.txt` (the S3's Board ID is
+`seeed_xiao_esp32_s3_sense`), shows the firmware version on the board
+and the one being installed, copies everything (never overwriting
+`settings.toml`), removes `.py` files that would shadow the `.mpy`
+modules and the old `settings.toml.example`, asks for WiFi if the board
+has none, sets the board's network name (`--hostname ntk-01`), verifies
+sizes and ejects. `--circuitpython` also installs CircuitPython 10.3.1
+on a board in its BOOT drive (double-tap reset); `--install-tinyuf2`
+writes the TinyUF2 bootloader once with esptool; `--watch
+--hostname-base ntk` loads a stack of boards one after another, naming
+them `ntk-01`, `ntk-02`, ...; `--dry-run` shows what it would do. The
+release zip bundles it in its `CircuitPython` folder, where it uses the
+board folders next to it. The manual steps below are what it does.
+
 The XIAO ESP32-C6 doesn't mount a `CIRCUITPY` USB drive like most
 CircuitPython boards (the S3 Sense does) - use [Thonny](https://thonny.org/)
 (Tools > Options > Interpreter > CircuitPython, pick the board's serial

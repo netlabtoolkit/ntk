@@ -72,69 +72,118 @@ const COMMON_FIRMWARE_FILES = ['boot.py', 'firmata_server.py', 'neopixel_output.
 // the expansion board's clock chip, which GroveIn's Clock sensor reads.
 const FIRMWARE_UTILITY_SRC_DIR = path.join(__dirname, '..', 'firmware', 'test');
 const FIRMWARE_UTILITY_FILES = ['test_rtc.py'];
-const CIRCUITPYTHON_README = `# CircuitPython firmware for the Seeed XIAO ESP32-C6
+const CIRCUITPYTHON_README = `# CircuitPython firmware for the Seeed XIAO ESP32-S3 and ESP32-C6
 
-Turns a Seeed XIAO ESP32-C6 into an NTK "Network" device over WiFi - no
-Arduino IDE, no C++, just these files copied onto the board.
+Turns a Seeed XIAO ESP32-S3 or ESP32-C6 into an NTK "Network" device over
+WiFi - no Arduino IDE, no C++, just these files on the board. The same
+files work on both boards: \`pins.py\` detects which one it's running on.
 
 ## Install
 
-1. Install CircuitPython on the XIAO ESP32-C6 if it isn't already (see
-   https://circuitpython.org/board/seeed_xiao_esp32c6/). Unlike most
-   CircuitPython boards, this one doesn't mount a \`CIRCUITPY\` USB drive -
-   use [Thonny](https://thonny.org/) (Tools > Options > Interpreter >
-   CircuitPython, pick the board's serial port) to browse and transfer
-   files on the device over its serial/REPL connection instead.
-2. In Thonny's file browser, copy \`code.py\`, \`ntk_firmata_main.py\`,
-   \`firmata_server.py\`, \`pins.py\`, \`pins_s3.py\`, and \`pins_c6.py\`
-   from this folder onto the board, overwriting any existing
-   \`code.py\` - the same files regardless of which XIAO board this is;
-   \`pins.py\` detects which one it's actually running on itself.
-3. Copy \`settings-example.toml\` to \`settings.toml\` on the board the
-   same way, and edit it there to fill in your WiFi network name and
-   password.
-4. The board resets and runs automatically. Watch its serial console
-   (e.g. \`screen /dev/tty.usbmodem* 115200\` on macOS) for:
+### The easy way: the board loader (XIAO ESP32-S3)
+
+\`load_board.py\`, in the \`CircuitPython\` folder one level up, does the
+whole install: it identifies the board, installs CircuitPython if it's
+missing or out of date, copies these files, sets up WiFi and the board's
+network name, checks every file, and ejects the drive. It needs only the
+Python that comes with macOS.
+
+1. Open Terminal and go to the \`CircuitPython\` folder of this download,
+   e.g. \`cd ~/Downloads/NTK-darwin-arm64/CircuitPython\`.
+2. Run:
 
    \`\`\`
-   Connected. IP address: 192.168.1.42
-   Firmata server listening on port 3030
+   python3 load_board.py --circuitpython
    \`\`\`
 
-5. In NTK, open the **Add Widgets** panel (the "+" icon) and set its
-   **Device** picker at the top to **Network**, with that IP address and
-   port \`3030\` - every AnalogIn/AnalogOut/DigitalIn/DigitalOut/Servo
-   widget you add from then on defaults to this board automatically, so
-   you don't have to set Device/ip/port on each one individually. A
-   widget already on the canvas keeps whatever Device it already had -
-   change it directly in that widget's own "more" panel instead.
+3. Plug in the XIAO. If it already runs CircuitPython 10 it shows up as
+   a \`CIRCUITPY\` drive and is loaded straight away. If not, **double-tap
+   its reset button**: a BOOT drive appears and the loader installs
+   CircuitPython 10.3.1 first, then the firmware.
+4. If the board has no WiFi set up yet, the loader asks for your WiFi
+   network name and password (typed hidden) and writes \`settings.toml\`.
+   An existing \`settings.toml\` is never overwritten.
+5. Press reset. The board prints \`Firmware build: ...\` and joins your
+   WiFi (see below).
 
-   There's also an \`NTK_MDNS_HOSTNAME\` setting to point NTK at a
-   \`<name>.local\` address instead of the IP - see **mDNS hostname**
-   below for why it's not usable yet.
+**Several boards** (a class or workshop): give each its own network name,
+so they don't all answer to \`ntk-device.local\`, and load them one after
+another:
 
-## mDNS hostname (not working yet)
+\`\`\`
+python3 load_board.py --watch --circuitpython --hostname-base ntk --log boards.csv
+\`\`\`
 
-**Hardware-verified 2026-09-23: this doesn't actually work on
-CircuitPython 10.3.1 / this board yet.** \`code.py\` sets up
-\`mdns.Server\` correctly (hostname set, \`advertise_service()\` called,
-no errors, the console prints the expected line) but the board never
-answers mDNS queries from other devices - confirmed with both a direct
-query and a service browse from a Mac, against a network that resolves
-other real mDNS devices (AirPlay/HomeKit/printers) fine. Left in place
-since it's harmless when set and may start working on a future
-CircuitPython release. Use the IP address from the boot console (or
-SoftAP's fixed \`192.168.4.1\`) for now.
+Plug each board in when the last one is ejected. They are named
+\`ntk-01\`, \`ntk-02\` and so on - the loader prints **LABEL THIS BOARD:
+ntk-01** for each - and the WiFi details are asked for once.
 
-The intent, once it works: set \`NTK_MDNS_HOSTNAME = "ntk-device"\` (or
-any name you like) in \`settings.toml\` and the board would advertise
-itself as \`ntk-device.local\` on your network - point NTK's Device
-field at that name and port \`3030\` instead of an IP address, and it
-would keep working even if the router hands out a different IP later.
-Station mode only (SoftAP already has a fixed IP, \`192.168.4.1\`).
-Running more than one board on the same network? Give each a different
-hostname. Needs a resolver that understands mDNS/Bonjour - built into
-macOS, may need Bonjour Print Services installed on Windows.
+**If double-tapping reset brings up no BOOT drive,** the board has never
+had the TinyUF2 bootloader. Install it once (this erases the board; needs
+esptool: \`pip3 install esptool\`):
+
+\`\`\`
+python3 load_board.py --install-tinyuf2
+\`\`\`
+
+\`python3 load_board.py --help\` lists everything else, e.g. \`--dry-run\`
+to see what it would do, \`--replace-wifi\` to change the WiFi on a board
+that has it.
+
+### By hand: XIAO ESP32-S3
+
+1. Install CircuitPython 10 if it isn't already
+   (https://circuitpython.org/board/seeed_xiao_esp32s3/ - the build is
+   named "seeed_xiao_esp32_s3_sense" and is right for the plain S3 too).
+2. The board shows up as a \`CIRCUITPY\` drive. Copy **everything** in
+   this folder onto it except this readme, replacing what's there -
+   including the \`lib\` folder and the \`.mpy\` files. Delete any
+   \`standalone_interpreter.py\`, \`scene_script.py\` or \`withrottle.py\`
+   on the board: a \`.py\` with the same name as an \`.mpy\` is used
+   instead of it.
+3. If the board has no \`settings.toml\`, copy \`settings-example.toml\`
+   to \`settings.toml\` on the board and fill in your WiFi network name
+   and password. Keep an existing \`settings.toml\`.
+4. Check each copied file's size matches, then press reset.
+
+### By hand: XIAO ESP32-C6
+
+The C6 doesn't show up as a \`CIRCUITPY\` drive, so the loader can't load
+it. Install CircuitPython (https://circuitpython.org/board/seeed_xiao_esp32c6/),
+then use [Thonny](https://thonny.org/) (Tools > Options > Interpreter >
+CircuitPython, pick the board's serial port) to copy the same files as
+for the S3 onto the board, and create \`settings.toml\` the same way.
+
+### Connecting from NTK
+
+The board's serial console (e.g. \`screen /dev/tty.usbmodem* 115200\` on
+macOS) shows:
+
+\`\`\`
+Firmware build: ...
+Connected. IP address: 192.168.1.42 (also reachable at ntk-device.local port 3030)
+Firmata server listening on port 3030
+\`\`\`
+
+In NTK, open the **Add Widgets** panel and set its **Device** picker to
+**Network**, with \`ntk-device.local\` (or the board's own name, or its IP
+address) and port \`3030\`. Every hardware widget you add from then on
+uses this board. A widget already on the canvas keeps its own Device
+settings - change them in its "more" panel.
+
+## Network name (mDNS)
+
+The board advertises itself as \`ntk-device.local\` by default, so NTK
+finds it by name and keeps finding it if the router gives it a different
+IP address. With more than one board on the same network, give each its
+own name with \`NTK_MDNS_HOSTNAME\` in \`settings.toml\` (the loader's
+\`--hostname\` / \`--hostname-base\` set it), e.g. \`NTK_MDNS_HOSTNAME = "ntk-01"\`
+for \`ntk-01.local\`, and type that name into NTK. Set it to \`"none"\` to
+turn the name off. Station mode only (SoftAP has a fixed IP,
+\`192.168.4.1\`, below). The name needs Bonjour/mDNS on the computer -
+built into macOS; Windows may need Bonjour Print Services installed.
+If the name doesn't resolve on your network, use the IP address the
+board prints.
 
 ## Status LED
 
@@ -365,8 +414,15 @@ const FIRMWARE_INDEX_README = `# NTK board firmware
 
 One folder per board - open the one for yours and follow its readme.md.
 
-- **XIAO** - Seeed XIAO ESP32-C6 and ESP32-S3
+- **XIAO** - Seeed XIAO ESP32-S3 and ESP32-C6
 - **Pico 2 W** - Raspberry Pi Pico 2 W
+
+**load_board.py** puts the firmware on a board for you (a XIAO ESP32-S3
+or Pico 2 W - anything that shows up as a \`CIRCUITPY\` drive): it can
+install CircuitPython too, asks for your WiFi, and can load a stack of
+boards for a class one after another. See the XIAO readme's **Install**
+section, or run \`python3 load_board.py --help\` in Terminal from this
+folder.
 `;
 
 // A version-named marker file (e.g. "NTK-2026.6.1"), not a file whose
@@ -392,6 +448,9 @@ function bundleCircuitPythonFirmware(destDir) {
 		bundleBoardFirmware(board, path.join(destDir, board.folder));
 	}
 	fs.writeFileSync(path.join(destDir, 'readme.md'), FIRMWARE_INDEX_README);
+	// The board loader (see the XIAO readme's Install section). Run from
+	// here, it finds the board folders next to itself.
+	fs.copyFileSync(path.join(__dirname, '..', 'firmware', 'tools', 'load_board.py'), path.join(destDir, 'load_board.py'));
 }
 
 function bundleBoardFirmware(board, destDir) {

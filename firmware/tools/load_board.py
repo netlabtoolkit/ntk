@@ -31,8 +31,9 @@ Standard library only (esptool for --install-tinyuf2). macOS mainly (volumes und
 drive letters work too. The XIAO ESP32-C6 has no CIRCUITPY drive, so
 this can't load it - use Thonny for a C6.
 
-Usage examples (from the repo, after `npm run package`; or point
---source at the CircuitPython folder of a downloaded release):
+Usage examples. In a downloaded release, run it from the CircuitPython
+folder (it finds the board folders next to it). From the repo, it uses the
+last `npm run package` build; --source points it anywhere else.
 
   # one board, see what it would do
   python3 firmware/tools/load_board.py --dry-run
@@ -65,8 +66,13 @@ import sys
 import time
 import urllib.request
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_SOURCE = os.path.join(REPO, 'packaged', 'NTK-darwin-arm64', 'CircuitPython')
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+# Run from a release's CircuitPython folder (the packager puts this script
+# there), the board folders are next to it; run from the repo, use the
+# last `npm run package` build.
+DEFAULT_SOURCE = HERE if os.path.isdir(os.path.join(HERE, 'XIAO')) \
+    else os.path.join(REPO, 'packaged', 'NTK-darwin-arm64', 'CircuitPython')
 
 # Board ID (from boot_out.txt) -> folder in the CircuitPython bundle.
 # Matched as substrings with underscores removed, lower case, since
