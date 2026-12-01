@@ -1,104 +1,76 @@
 # ObjectRecog
 
-The ObjectRecog widget recognizes objects in your webcam. It works two
-ways at once:
+Recognize objects in front of the camera: everyday things out of the box, or your own objects once trained.
 
-- **Out of the box**, with no training, it names common objects — the
-  **label** outlet emits `cup`, `laptop`, `dog`, `bottle`, `keyboard`,
-  `person`… (the 80 [COCO](https://cocodataset.org) classes).
-- **Trained**, it recognizes *your specific* objects — your particular
-  mug, a product box, a tool. Record a few examples of each of up to 4
-  objects; the **match** outlet then emits the name of whichever one is
-  in view.
+<img src="images/objectrecog.png" width="258" alt="ObjectRecog seeing scissors: the camera checkbox ticked and the widget body saying sees: scissors, and the more panel shows the slot 1 meter and name field, the recording tip, ignore people and focus on detected object ticked, the test with an image file button, match threshold 65, wait times, and the camera preview of a person holding up scissors with a green box labelled scissors">
 
-Like FaceTrack and PoseRecog it runs entirely on-device (MediaPipe),
-and the camera turns on only while the widget is active.
+ObjectRecog uses the computer's camera to recognize objects. It works two ways at once:
 
-## Outlets
+- **Out of the box**, with no training, it names common objects: the **label** outlet sends `cup`, `laptop`, `bottle`, `scissors`, `keyboard` and so on (the 80 [COCO](https://cocodataset.org) classes).
+- **Trained**, it recognizes *your* objects: your particular mug, a product box, a tool. Record a few seconds of each of up to 4 objects, and the **match** outlet sends the name of whichever one is in view.
 
-Two string outlets:
+Everything runs on your computer, like FaceTrack and PoseRecog, and the camera is on only while the widget's checkbox is ticked.
 
-| Outlet | What |
-|---|---|
-| **match** | the **name** of whichever trained slot is currently recognized ("My mug"), or empty when none is. Branch on it downstream with IfThen / Gate |
-| **label** | the top COCO class name in view ("cup"), or empty when nothing recognizable is there. Works with no training |
+## Contents
 
-You still train up to **4 objects** — which one matched comes out as its
-name on `match`. The four dots in the widget body show which slot is
-matching.
+- [How it works](#How-it-works)
+- [Outlets](#Outlets)
+- [Training an object](#Training-an-object)
+- [Settings in the more panel](#Settings-in-the-more-panel)
+- [Tips and limits](#Tips-and-limits)
+- [Example patches](#Example-patches)
 
 ## How it works
 
-- Check the box on the left edge to turn the camera on.
-- The widget body shows **sees: _label_** (the live COCO guess) and, once
-  trained and matched, the matched slot's **name** in bold green.
-- The four dots on the right show each slot's live match level (grey =
-  untrained, red → yellow → green as it approaches / passes the
-  threshold).
-- The camera preview in the "more" panel draws a box around the object.
-  When a **trained** slot matches, the box turns bright green and shows
-  that slot's **name**; otherwise it shows the plain COCO class.
+- **Allow the camera.** The first time you add an ObjectRecog, your computer asks for permission to use the camera. If you say no, the widget shows "Camera permission needed"; allow NTK in System Settings > Privacy & Security > Camera, then restart NTK. The checkbox on the left edge turns the camera on and off; it's on when the widget is added.
+- **The body shows sees: _label_**, the everyday object the camera thinks it sees, and once an object is trained and matched, that slot's name in green.
+- **The four dots** on the right show each trained slot's live match level: grey for an untrained slot, then red, yellow and green as it gets closer to and past a match.
+- **The camera preview** in the more panel draws a box around the object. When a trained slot matches, the box turns bright green and shows the slot's name; otherwise it shows the everyday label.
 
-## Training a slot
+The first time the camera starts, the widget loads its two model files (about 18 MB), so there's a short pause.
 
-1. Open the **more** panel. Pick a **slot** (1–4) in the widget body.
-2. Put the object clearly in view of the camera.
-3. Click the **red record dot**. A 3-second countdown runs (dot pulses
-   amber), then it samples for **5 seconds** (dot pulses red). While it
-   samples, **slowly turn the object and move it closer and farther** —
-   a spread of views recognizes much better than one still shot.
-4. Type a **name** for the slot ("My mug").
-5. Repeat for the other objects you want to recognize.
+## Outlets
 
-The recorded thumbnail and example count show in the more panel. Re-recording
-a slot replaces it; a recording that never got a clear look is rejected
-and the previous training kept.
+Both outlets send text:
 
-## Settings ("more" panel)
+| Outlet | Sends |
+|---|---|
+| **match** | the name of the trained slot that's recognized ("My mug"), or empty text when none is |
+| **label** | the everyday name of the object in view ("cup"), or empty text when there's nothing it recognizes. Works with no training |
 
-- **ignore people** (on by default) — the detector almost always sees
-  *you*, holding the object up, as the biggest thing in frame. With this
-  on, `person` detections are skipped so the label and the crop lock
-  onto the object instead. Turn it off only if you want to recognize
-  people as objects.
-- **focus on detected object** (on by default) — matches on the detected
-  object's bounding box rather than the whole camera frame, so the
-  background and lighting matter far less. Falls back to the whole frame
-  automatically when nothing is detected (e.g. an object that isn't a
-  COCO class).
-- **test with an image file…** — run the same detect + recognize
-  pipeline on a still image from disk, so you can build and check a
-  patch's logic before pointing a camera at anything. The image
-  replaces the camera (and shows in the preview, with the detection
-  box) until you click the same button again, now labelled **back to
-  camera**. It works with the camera switched off, and you can record
-  a slot from the image too.
-- **match threshold %** — how confident a match must be to count
-  (default 65).
-- **wait time true / false** — same as IfThen/Gesture: delay before the
-  `match` name appears, and how long it lingers after the object leaves.
+Only one slot matches at a time: if an object resembles two slots, the closer one wins. To act on a particular object, wire **match** into an IfThen set to Text Input, equals, with the slot's name.
 
-## Tips & limits
+## Training an object
 
-- **Backgrounds matter** unless "focus on detected object" is on (and
-  even then a bit). Record each object in a couple of spots / angles so
-  it isn't keying on one background.
-- Keep the object **large and centred** while training and using it.
-- It recognizes *objects*, not *people* — two people in different
-  clothes might sort into different slots on a given day, but it's
-  reading the clothing, not the person.
-- The **label** outlet is empty for anything outside the 80 COCO
-  classes; a trained slot can still recognize it.
-- First use loads two model files (~18 MB total) — a short pause the
-  first time the camera starts.
+1. **Pick a slot** (1 to 4) in the menu beside the record button.
+2. **Put the object clearly in view**, large and near the middle of the picture.
+3. **Click the record button.** It blinks amber for a 3-second countdown, then pulses red for 5 seconds while it records. While it records, **slowly turn the object and move it closer and farther away**: a spread of views recognizes much better than one still shot.
+4. **Name it** in the more panel ("My mug"). The name is what **match** sends.
+5. Repeat for the other objects.
+
+The more panel shows a thumbnail of the trained object and how many examples were recorded. Recording a slot again replaces what was in it. If the recording never got a clear look at the object, it's rejected and the slot keeps its previous training.
+
+## Settings in the more panel
+
+- **Match meter, examples and thumbnail** — for the slot selected in the body.
+- **name** — the selected slot's name, sent by **match** and shown in the body.
+- **ignore people** — on by default. The camera almost always sees *you*, holding the object up, as the biggest thing in the picture; with this on, people are skipped, so the label and the training lock onto the object. Turn it off only if you want people recognized as objects.
+- **focus on detected object** — on by default. Recognizes the object inside its box rather than the whole picture, so the background and lighting matter far less. When no object is found (e.g. one that isn't among the everyday classes), it uses the whole picture.
+- **test with an image file…** — runs the same recognition on a picture from your computer, so you can build and check a patch before pointing a camera at anything. The picture replaces the camera, with its box drawn in the preview, until you click the button again (now **back to camera**). It works with the camera switched off, and you can train a slot from the picture too.
+- **match threshold %** — how close an object must be to a trained one to count as a match, 65 by default.
+- **wait time true** — milliseconds a match must last before **match** changes, 0 by default.
+- **wait time false** — milliseconds **match** keeps the name after the object goes, 1000 by default, so a moment of doubt doesn't clear it.
+
+## Tips and limits
+
+- **Backgrounds matter**, less with **focus on detected object** on, but still a little. Record each object in a couple of places and angles so it isn't recognizing the background.
+- Keep the object **large and in the middle** of the picture, both when training and when using it.
+- It recognizes *objects*, not *people*. Two people might be told apart on a given day, but by their clothes, not by who they are.
+- **label** is empty for anything outside its 80 everyday classes, but a trained slot can still recognize it.
 
 ## Example patches
 
-- **ObjectRecog.label → Text** (Render Markdown) — a live caption of
-  what the camera sees.
-- **ObjectRecog.match → SpeechOut** — say the name of the object being
-  shown.
-- **ObjectRecog.label → LLM → SpeechOut** — "tell me a fact about a
-  _{label}_".
-- **ObjectRecog.match → IfThen → Servo / DigitalOut** — physical
-  response when a specific trained object appears.
+- **ObjectRecog (label) → Text** — a live caption of what the camera sees.
+- **ObjectRecog (match) → SpeechOut** — say the name of the object being shown.
+- **ObjectRecog (label) → Text (value) → LLM → SpeechOut** — with the Text set to "Tell me a fact about a {value}", a fact about whatever is held up.
+- **ObjectRecog (match) → IfThen (Text Input, equals) → Servo or DigitalOut** — a physical response when a particular trained object appears.

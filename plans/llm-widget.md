@@ -3,7 +3,8 @@
 **Status:** v1 built and shipped (started 2026-09-07, first released in
 v2026.4.1 - Anthropic + Ollama, the full personality-assembly system
 below). Part of the [NTK plans](README.md). Document attach (PDF/text)
-is planned next - see that section below, not started.
+is built too (the "document attachment" section of the more panel) -
+see that section below for its design.
 
 A widget that calls an LLM. **Text prompt in the inlet → the model's text
 response out the outlet.** The user sets the provider and picks a model

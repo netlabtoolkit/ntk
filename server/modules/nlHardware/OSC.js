@@ -94,7 +94,21 @@ module.exports = function(attributes) {
 					client = this.OSCClients[serverPort];
 				}
 
-				client.send(messageServerPort[0], value);
+				// The widget's float/int setting comes as a 4th part of the
+				// field ("address:ip:port:int" - see OSCOut.js). Without an
+				// explicit type node-osc picks one from the number, so a whole
+				// number was always an OSC integer, even with "float" ticked.
+				// Text (not a number) is still sent as text.
+				var number = parseFloat(value);
+				if(isNaN(number)) {
+					client.send(messageServerPort[0], value);
+				}
+				else if(messageServerPort[3] === 'int') {
+					client.send(messageServerPort[0], {type: 'integer', value: Math.round(number)});
+				}
+				else {
+					client.send(messageServerPort[0], {type: 'float', value: number});
+				}
 			}
 		},
 		setPollSpeed: function(highLow) {

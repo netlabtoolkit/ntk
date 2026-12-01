@@ -97,7 +97,7 @@ Add your CSS either in a `styles.scss` file in the widget's folder (it's built a
 
 ### 7. Trigger and next, if it takes time
 
-If your widget does something that takes time - plays, moves, waits, speaks - give it [trigger and next](trigger-and-next.md) ports, so it can be chained with others. `Pulse` is a good one to copy from.
+If your widget does something that takes time - plays, moves, waits, speaks - give it [trigger and next](https://www.netlabtoolkit.org/chaining-widgets/) ports, so it can be chained with others. `Pulse` is a good one to copy from.
 
 - Add `header: true` to one inlet and one outlet: `{title: 'trigger', to: 'inTrigger', header: true}` and `{title: 'next', from: 'done', to: 'out2', header: true}`.
 - In `template.js`, the body lists `widget:bodyIns` and `widget:bodyOuts` instead of `widget:ins` and `widget:outs`, and the two header ports are written out above `.widgetTop` (see Pulse's template).

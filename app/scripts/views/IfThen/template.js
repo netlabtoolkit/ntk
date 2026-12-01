@@ -14,18 +14,13 @@
     <div class="widgetBody">
         <div class="ifTop">
             <div class="widgetBodyLeft ifInput">
-                <!-- Two readouts, toggled by changeDataType() (same show/
-                     hide it already does for .ifNumber/.ifText below) -
-                     "rounded" always returns "--" for a non-numeric value,
-                     so in Text Input mode this showed a static "--" no
-                     matter what actually arrived on the inlet, making a
-                     wired Text widget's updates look like they weren't
-                     getting through at all. -->
+                <!-- The number readout. In Text Input mode the input is
+                     shown on its own line below the IF row instead
+                     (.ifTextReadout) - beside the output boxes, the text
+                     pushed them onto a second row and the radio buttons
+                     behind the more tab. -->
                 <div class="inletValue ifNumber">
                     <span rv-text="widget:in | rounded">0</span>
-                </div>
-                <div class="inletValue ifText">
-                    <span rv-text="widget:in | truncateText" rv-title="widget:in">0</span>
                 </div>
             </div>
             <div class="widgetBodyRight ifOutput">
@@ -50,7 +45,11 @@
                 </select>
             </div>
         </div>
-        <br>
+        <!-- Text Input mode: the incoming text, in the space the <br>
+             below leaves in Numeric mode ("rounded" shows a number as
+             "--", so text needs its own readout). -->
+        <div class="inletValue ifText ifTextReadout"><span rv-text="widget:in | truncateText" rv-title="widget:in">0</span></div>
+        <br class="ifNumber">
         <input class="dataTypeNum" type="radio" value="number" rv-checked="widget:dataType"> Numeric Input<br>
         <input class="dataTypeText" type="radio" value="text" rv-checked="widget:dataType"> Text Input<br>
     </div>

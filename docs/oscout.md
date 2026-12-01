@@ -1,39 +1,66 @@
 # OSCOut
 
-The OSCOut widget sends an [OSC](https://en.wikipedia.org/wiki/Open_Sound_Control) message over the network whenever its input changes - use it to control another application or device from a patch, such as Max/MSP, Pure Data, SuperCollider, Processing, openFrameworks, Unity, a lighting console, or another copy of NTK.
+Send values to other software or devices over the network, using OSC.
+
+<img src="images/oscout-patch.png" width="540" alt="An AnalogIn at 700 wired into an OSCOut with its send checkbox ticked; the OSCOut more panel shows message /ntk/out/1, ip 127.0.0.1, port 8000, and float selected">
+
+OSCOut sends an [OSC](https://en.wikipedia.org/wiki/Open_Sound_Control) message, the network messages music and media software use to talk to each other, each time the value coming into it changes. Use it to control another application or device from a patch: Max, Pure Data, SuperCollider, Processing, Unity, a lighting desk, or another copy of NTK.
+
+## Contents
+
+- [How it works](#How-it-works)
+- [Connecting another application](#Connecting-another-application)
+- [Settings in the more panel](#Settings-in-the-more-panel)
+- [Sending to another NTK](#Sending-to-another-NTK)
+- [Notes](#Notes)
+- [Example patches](#Example-patches)
 
 ## How it works
 
-- Wire a widget into OSCOut's inlet (left edge). Each time that value changes, OSCOut sends an OSC message to the target **ip** and **port**, at the address in the **message** field, with the value as its single argument.
-- The upper display shows the incoming value; the lower display shows the value as sent (rounded to a whole number in **int** mode).
-- The checkbox on the right edge turns sending on and off. **It is off by default** - nothing is sent until you check it.
-- The dial in the widget body lets you **send test messages by hand** - drag it to send a value (0-1023) without wiring anything into the inlet. Use it to confirm the receiving application is set up correctly before building the rest of the patch.
-- OSCOut only sends when the value actually changes. Sending the same value twice in a row produces just one message.
+- **Wire a value into the inlet.** Each time it changes, OSCOut sends a message to the **ip** and **port** in the more panel, at the OSC address in **message**, with the value as its one argument.
+- **Tick the checkbox** on the right edge to start sending. It's **off** when the widget is added, so nothing is sent until you're ready.
+- **The dial** shows the value coming in (small number) and the value sent (large). Turn it by hand to send test values with nothing wired in, to check the receiving application is set up before building the rest of the patch.
+- OSCOut only sends when the value changes: the same value twice in a row sends one message.
 
-## Settings ("more" panel)
+In the picture, a sensor's 700 is sent to `/ntk/out/1` at `127.0.0.1` (this computer), port 8000, where another application is listening.
 
-- **message** - the OSC address to send to (default `/ntk/out/1`).
-- **ip** - the address of the machine to send to (default `127.0.0.1`, localhost - the same computer NTK is running on). For another device on your network, use its LAN IP address.
-- **port** - the UDP port on that machine to send to (default `57120`, a common default for OSC-receiving software such as SuperCollider). Set this to whatever port the receiving application listens on.
-- **float / int** - whether to send the value as a decimal (OSC float) or a whole number (OSC integer). Choose whichever the receiving application expects.
+OSCOut works in standalone patches pushed to the board, too: the board sends the messages itself.
 
-## Connecting to another application
+## Connecting another application
 
-1. In the receiving application, set it to listen for OSC on some UDP port.
-2. Put that port in OSCOut's **port** field, and the receiving machine's address in **ip** (`127.0.0.1` if it's the same computer).
-3. Set **message** to the address the receiver expects, and pick **float** or **int**.
-4. Check the OSCOut checkbox, then move the dial (or the wired input). The receiver should see messages arrive.
+1. **In the receiving application**, listen for OSC on a port, e.g. 8000.
+2. **Put that port** in OSCOut's **port** field, and the receiving computer's address in **ip** (`127.0.0.1` if it's this computer).
+3. **Set message** to the address the receiver expects, e.g. `/fader1`.
+4. **Tick the checkbox**, then turn the dial or change the wired value. The receiver should see the messages arrive.
 
-The value sent is whatever reaches the inlet, unchanged apart from optional rounding - OSCOut has no range fields of its own. NTK's internal convention is `0`-`1023`; if the receiving application wants a different range (e.g. `0.0`-`1.0`), rescale upstream using the range fields on the widget feeding OSCOut.
+OSCOut sends the value as it arrives; it has no range of its own. If the receiver expects something other than 0-1023, such as `0.0` to `1.0`, set the output range on the widget feeding OSCOut, or put a Process in between.
 
-## Sending to another NTK patch
+## Settings in the more panel
 
-Point OSCOut at an OSCIn widget: set **port** to `57190` (OSCIn's default) and **message** to match OSCIn's **message** field. Use `127.0.0.1` to talk between widgets in the same patch, or the other computer's LAN IP to send between two machines running NTK.
+- **message** — the OSC address to send to. A new OSCOut gets `/ntk/out/1`, or the next number up if that's already taken by another OSCOut.
+- **ip** — the address of the computer to send to, `127.0.0.1` (this computer) by default. For another device on your network, use its network (LAN) address.
+- **port** — the port the receiving application listens on, 9000 by default. Set it to match the receiver.
+- **float / int** — the kind of number sent. **float** (the default) sends a decimal number (OSC float), even for a whole number such as 700. **int** rounds the value and sends a whole number (OSC integer). Choose whichever the receiving application expects.
 
-## Troubleshooting
+## Sending to another NTK
 
-- **Nothing is received** - confirm the OSCOut checkbox is checked; confirm **ip** and **port** match the receiver exactly; confirm **message** is the address the receiver expects (leading slash required, case-sensitive).
-- **Across two machines** - the receiving computer's firewall may block incoming UDP on that port. Allow it, or test on `127.0.0.1` first.
-- **Only changes are sent** - if the receiver needs a value resent on every frame, or needs an initial value on startup, OSCOut won't do that on its own; nudge the input so the value changes.
-- **Wrong number type** - if the receiver rejects or misreads the value, try switching between **float** and **int**.
-- **Value out of range for the receiver** - rescale with the range fields on the widget wired into OSCOut; OSCOut passes its input through as-is.
+OSCOut's default port is 9000, the same as OSCIn's, so to connect two copies of NTK:
+
+1. In the sending NTK, set OSCOut's **ip** to the other computer's network address.
+2. Set its **message** to match the receiving OSCIn's **message**, e.g. `/ntk/in/1`.
+3. Tick the checkbox.
+
+## Notes
+
+- **Nothing is received.** Check the checkbox is ticked, **ip** and **port** match the receiver exactly, and **message** is the address it expects: it starts with a `/` and capitals matter.
+- **It works on one computer but not between two.** The receiving computer's firewall may be blocking incoming messages on that port. Allow it, or test on `127.0.0.1` first.
+- **The receiver needs a value repeated, or one at the start.** OSCOut only sends changes. Nudge the input so it changes.
+- **The receiver misreads the number.** Switch between **float** and **int**.
+- **The value is out of range for the receiver.** Rescale it before OSCOut (see **Connecting another application**).
+
+## Example patches
+
+- **AnalogIn → OSCOut** — send a sensor to Max, Pure Data or a sound synthesizer, as in the picture.
+- **FaceTrack (x and y) → 2 × OSCOut** — steer something in Unity or Processing with your face.
+- **Gesture → OSCOut** — trigger a sound in another application with a movement.
+- **OSCOut in one NTK → OSCIn in another** — connect two NTKs over the network (see **Sending to another NTK**).

@@ -48,6 +48,13 @@ get_header(); ?>
 				/* Images never wider than the text column (a Markdown image has no
 				   width of its own, and a 2x screenshot ran off the page). */
 				.post-content img { max-width: 100%; height: auto; }
+				/* Markdown tables: the site's own table rules give the cells no
+				   padding ("MenuSends"), squeeze the first column so a single
+				   word wraps, and leave no gap before the next paragraph. */
+				.post-content table { border-collapse: collapse; width: auto; margin: 0.5em 0 1.4em; }
+				.post-content th, .post-content td { padding: 5px 18px 5px 0; vertical-align: top; text-align: left; }
+				.post-content th:first-child, .post-content td:first-child { white-space: nowrap; width: auto; }
+				.post-content tr + tr td { border-top: 1px solid rgba(128, 128, 128, 0.2); }
 				@media (min-width: 992px) {
 					.ntk-doc-sidebar {
 						position: -webkit-sticky;
@@ -144,6 +151,7 @@ get_header(); ?>
 						<div class="post-content">
 
 							<?php if ( $ntk_md ) : ?>
+								<?php global $ntk_docs_md_how; echo '<!-- ntk-docs: ' . esc_html( $ntk_src['slug'] . ' @ ' . $ntk_src['ref'] . ', from ' . $ntk_docs_md_how ) . ' -->'; ?>
 								<?php echo $ntk_md['html']; ?>
 							<?php else : ?>
 							<?php the_content(); ?>

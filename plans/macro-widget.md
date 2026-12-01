@@ -2,6 +2,7 @@
 
 **Status:** design spec. Not started. Build-order step 4 (after
 [multi-select](multi-select.md) and the wiring rebuild).
+In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): step 7, last.
 
 Let the user select a group of connected widgets on the canvas and
 consolidate them into a single new widget — a subpatch / abstraction in

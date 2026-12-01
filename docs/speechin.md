@@ -1,8 +1,12 @@
 # SpeechIn
 
+Turn speech into text, on your own computer.
+
+<img src="images/speechin-patch.png" width="640" alt="A patch: AnalogIn wired to SpeechIn's trigger port; SpeechIn has heard hello world, and its text goes to an IfThen set to Text Input, contains hello, which turns on a DigitalOut on pin D11, and to a Text widget showing hello world on the canvas">
+
 The SpeechIn widget turns speech into text. Talk into your computer's microphone and the words come out the outlet as a string, ready to feed any text-using widget (Text, SpeechOut, LLM, Decide and others).
 
-<img src="images/speechin-body.png" width="156" alt="The SpeechIn widget: the trigger port on the left of the title bar and the next port on the right, the round record button, the status idle, and the text outlet">
+In the patch above, a sensor on AnalogIn starts SpeechIn listening; when someone says "hello", IfThen turns on the board's LED, and a Text widget shows what was said.
 
 On **macOS** it uses Apple's built-in speech recognition, which runs **on-device** — no internet, no account, no API key, no time limit, and your audio never leaves your machine. On Windows/Linux the widget shows "not available" (a cross-platform option is planned).
 
@@ -16,6 +20,8 @@ On **macOS** it uses Apple's built-in speech recognition, which runs **on-device
 - [Example patches](#Example-patches)
 
 ## How it works
+
+<img src="images/speechin-body.png" width="156" alt="The SpeechIn widget: the trigger port on the left of the title bar and the next port on the right, the round record button, the status idle, and the text outlet">
 
 - **Hold the round record button and speak.** Words appear in the widget as you talk (a live preview), and the finished text is sent out the **text** outlet when you release the button.
 - **Wait for the red.** Right after you press, the button blinks amber and the status says **wait…** while the microphone opens. Start talking when it turns red, pulses and says **speak now**.
@@ -50,11 +56,12 @@ The first time you record, macOS asks for **Microphone** and **Speech Recognitio
 ## Notes
 
 - **On-device vs. server:** for most listed languages recognition runs entirely on your Mac. For a few, if the offline language model isn't installed, macOS falls back to Apple's servers — which needs internet and caps each utterance at about a minute. You can add offline languages under **System Settings → Keyboard → Dictation**.
-- **Bluetooth headphones (AirPods and the like) cut off your first words.** When the microphone opens, macOS switches Bluetooth headphones into a lower-quality call mode, which takes about a second, and whatever you say during the switch is lost. Wait a moment after the status changes to `recording`, or use the Mac's own microphone or wired headphones. The same switch back afterwards can clip the start of a SpeechOut reply.
+- **Bluetooth headphones (AirPods and the like) cut off your first words.** When the microphone opens, macOS switches Bluetooth headphones into a lower-quality call mode, which takes about a second, and whatever you say during the switch is lost. Wait a moment after the status changes to **speak now**, or use the Mac's own microphone or wired headphones. The same switch back afterwards can clip the start of a SpeechOut reply.
 - **Accuracy** depends on your microphone and background noise, same as any dictation. A headset mic in a quiet room is best; a laptop mic across a noisy room is worst.
 
 ## Example patches
 
+- **AnalogIn → SpeechIn → IfThen (Text Input, contains) → DigitalOut** — as in the picture: listen when a sensor is triggered, and switch something on when a word is heard. SpeechIn's text also goes to a Text widget to show it.
 - **SpeechIn → SpeechOut** — repeat back what you said.
 - **SpeechIn → Text** — show the transcription on the canvas.
 - **Button → SpeechIn → LLM → SpeechOut** — a push-to-talk voice assistant.

@@ -57,7 +57,11 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 			{title: 'x', from: 'x', to: 'x'},
 			{title: 'y', from: 'y', to: 'y'},
 			{title: 'smile', from: 'smile', to: 'smile'},
-			{title: 'faceDetected', from: 'faceDetected', to: 'faceDetected'},
+			// No faceDetected outlet since 2026-11-30: faces says the same
+			// (0 = nobody, 1+ = someone) and next pulses when a face
+			// appears. faceDetected is still kept on the model - it drives
+			// next and the status dot, and a cable saved from the old
+			// outlet keeps receiving it.
 			// How many faces are in view, 0 to MAX_FACES - a plain count,
 			// like Count's, not scaled to 0-1023.
 			{title: 'faces', from: 'faces', to: 'faces'},

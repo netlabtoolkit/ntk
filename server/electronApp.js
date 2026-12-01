@@ -384,9 +384,36 @@ app.on('ready', function() {
 	  }
   }
 
+  // The window opens where it was last closed (asked for 2026-12-01),
+  // saved as windowBounds in ntk-prefs.json - see saveWindowBounds
+  // below. Read here, before the rest of the prefs are loaded, because
+  // the window needs its place when it's created. A saved place that's
+  // no longer on any screen (a monitor since unplugged) is ignored, and
+  // the window opens at the default size, centred.
+  var savedBounds = null;
+  try {
+	  var b = (JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'ntk-prefs.json'), 'utf8')) || {}).windowBounds;
+	  if(b && [b.x, b.y, b.width, b.height].every(function(n) { return typeof n === 'number' && isFinite(n); }) &&
+		 b.width >= 400 && b.height >= 300) {
+		  // At least 100 x 50 of the title bar has to be on a screen,
+		  // so the window can still be grabbed and moved.
+		  var onScreen = electron.screen.getAllDisplays().some(function(d) {
+			  var wa = d.workArea;
+			  var overlapX = Math.min(b.x + b.width, wa.x + wa.width) - Math.max(b.x, wa.x);
+			  var overlapY = Math.min(b.y + 50, wa.y + wa.height) - Math.max(b.y, wa.y);
+			  return overlapX >= 100 && overlapY >= 50;
+		  });
+		  if(onScreen) { savedBounds = b; }
+	  }
+  } catch(e) {
+	  // no prefs saved yet
+  }
+
   mainWindow = new BrowserWindow({
-	  width: 1024,
-	  height: 768,
+	  width: savedBounds ? savedBounds.width : 1024,
+	  height: savedBounds ? savedBounds.height : 768,
+	  x: savedBounds ? savedBounds.x : undefined,
+	  y: savedBounds ? savedBounds.y : undefined,
 	  title: "NTK",
 	  autoHideMenuBar: true,
 	  webPreferences: {
@@ -503,6 +530,7 @@ app.on('ready', function() {
 	  return retry.response === 0;
   };
   mainWindow.on('close', function(e) {
+	  saveWindowBounds();
 	  if(closeConfirmed) {
 		  return;
 	  }
@@ -557,6 +585,27 @@ app.on('ready', function() {
 		  console.log('Could not save ' + prefsPath + ':', e.message);
 	  }
   };
+  // The window's place and size, for the next launch (see savedBounds
+  // above). Saved when it's moved or resized (after a short pause, as
+  // resizing sends many events) and when it closes, so a crash doesn't
+  // lose it. Not for a test launch, which would move the user's own
+  // NTK to wherever the test window was. Full screen and maximized are
+  // left out: the bounds kept are the normal ones.
+  var boundsTimer = null;
+  var saveWindowBounds = function() {
+	  clearTimeout(boundsTimer);
+	  if(process.env.NTK_SCRATCH_PATCH || !mainWindow || mainWindow.isDestroyed()) { return; }
+	  if(mainWindow.isFullScreen() || mainWindow.isMinimized()) { return; }
+	  prefs.windowBounds = mainWindow.getNormalBounds();
+	  savePrefs();
+  };
+  var saveWindowBoundsSoon = function() {
+	  clearTimeout(boundsTimer);
+	  boundsTimer = setTimeout(saveWindowBounds, 500);
+  };
+  mainWindow.on('move', saveWindowBoundsSoon);
+  mainWindow.on('resize', saveWindowBoundsSoon);
+
   electron.nativeTheme.themeSource = APPEARANCES.indexOf(prefs.appearance) !== -1 ? prefs.appearance : 'system';
   var appearanceItem = function(label, value) {
 	  return { label: label, type: "radio", checked: electron.nativeTheme.themeSource === value, click: function() {

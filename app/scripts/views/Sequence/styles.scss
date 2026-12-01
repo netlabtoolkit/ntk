@@ -4,3 +4,49 @@
 		
 	}
 }
+
+// The band behind the move that's playing (Sequence.js setRunLine),
+// as in Scene: the box is see-through over a layer of marks, and the
+// playing box gets an amber border.
+.widget.sequence {
+	.seqEditor {
+		position: relative;
+		background: #fff;
+	}
+	.seqRunMarks {
+		position: absolute;
+		top: 1px;
+		bottom: 1px;
+		left: 1px;
+		right: 1px;
+		overflow: hidden;
+		pointer-events: none;
+		z-index: 0;
+	}
+	.seqRunMarksInner {
+		position: absolute;
+		top: 2px;   // the textarea's top padding
+		left: 0;
+		right: 0;
+	}
+	.seqRunBand {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		background: #ffe680;
+	}
+	.seqEditor textarea {
+		display: block;
+		position: relative;
+		z-index: 1;
+		background: transparent;
+		margin: 0;
+		padding: 2px 4px;
+		line-height: 1.35;
+		box-sizing: border-box;
+		width: 100%;
+	}
+	.seqEditor.playing textarea {
+		border-color: #f0a830;
+	}
+}

@@ -2,9 +2,22 @@
 
 Show up to three lines of text or numbers on a small OLED screen attached to your device.
 
+<img src="images/display-patch.png" width="470" alt="A GroveIn set to Temp & Humidity, reading 23.5 and 41, wired into a Display's first two inlets; the Display's preview shows Temp: 23.50 C and Humidity: 41 %">
+
 The Display widget takes whatever is wired into its three inlets (a sensor reading, a count, a piece of text) and writes it to an OLED display on a WiFi-connected board. Each line can have a label in front of the value and a unit after it, so a bare `23.50` becomes `Temp: 23.50 C`. Use it to read out sensor values, show a clock, or give a standalone project a status screen.
 
 Display needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board), connected over **Network** (WiFi). The screen is a 128x64 SSD1306 OLED on the board's I2C connection, such as the one built into the Seeed XIAO expansion board, or a separate OLED module on a Grove cable. A board running standard Arduino Firmata does not understand the Display widget.
+
+## Contents
+
+- [How it works](#How-it-works)
+- [The screen layout](#The-screen-layout)
+- [Formatting a line](#Formatting-a-line)
+- [The format field](#The-format-field)
+- [Settings in the more panel](#Settings-in-the-more-panel)
+- [Standalone patches](#Standalone-patches)
+- [Notes](#Notes)
+- [Example patches](#Example-patches)
 
 ## How it works
 
@@ -13,7 +26,7 @@ Display needs a board running NTK's CircuitPython Firmata firmware, which is inc
 - **Tick the checkbox** on the right edge to send the lines to the board. From then on the screen follows the widget as the values change.
 - **Numbers are shown with a fixed number of decimal places** (2 by default), so a line doesn't change width as its value changes. Text is shown as it arrives.
 
-## What's on the screen
+## The screen layout
 
 The OLED has six lines. The board uses the top three for its own status, and the Display widget fills the bottom three:
 
@@ -32,7 +45,7 @@ The widget's three lines stay blank until a patch with an active Display widget 
 
 ## Formatting a line
 
-Each line has its own settings in the "more" panel:
+Each line has its own settings in the more panel:
 
 - **prepend** — text placed before the value, e.g. `Temp: `.
 - **append** — text placed after the value, e.g. ` C`. Type the space yourself if you want one.
@@ -60,7 +73,7 @@ Each line also has an optional **format** field. When it is filled in, it replac
 - Text values (not numbers) are never padded or signed; they are shown as they arrive.
 - Everything else in the field is shown as typed, so labels and units go around the placeholders: `Speed <1+>`, `<1:2>:<2:2>`.
 
-### Example: a clock on one line
+### A clock on one line
 
 This is how several values share one line. To show hours, minutes and seconds as a clock:
 
@@ -71,7 +84,7 @@ This is how several values share one line. To show hours, minutes and seconds as
 
 Line 1 then shows `14:05:09`.
 
-### Example: a value that goes negative
+### A value that goes negative
 
 A number that swings between positive and negative jumps sideways on the screen: `-1` is one character wider than `1`, so the whole line shifts each time the sign changes. Adding `+` to the placeholder, as in `<2+>`, keeps it still. For an Encoder's **step** outlet, which sends `+1` or `-1` for a moment on each click and `0` in between:
 
@@ -81,7 +94,9 @@ A number that swings between positive and negative jumps sideways on the screen:
 
 Line 2 then reads `Step  0`, and briefly `Step +1` or `Step -1` as the knob clicks, without moving. The OLED's characters are all the same width, so the space in front of the zero takes exactly the room a sign would.
 
-## Settings ("more" panel)
+## Settings in the more panel
+
+<img src="images/display-more.png" width="192" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; line 3 empty; each line with a blank checkbox and a format field">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
 - **line 1 / line 2 / line 3** — the prepend, append, decimals, blank and format settings described above.
@@ -103,7 +118,7 @@ Display works in a patch pushed to the board. The board fills in the three lines
 
 ## Example patches
 
-- **GroveIn (Temp & Humidity) → Display** — temperature on line 1 with prepend `Temp: ` and append ` C`, humidity on line 2 with append ` %`.
+- **GroveIn (Temp & Humidity) → Display** — as in the picture: temperature on line 1 with prepend `Temp: ` and append ` C`, humidity on line 2 with prepend `Humidity: `, append ` %` and decimals `0`.
 - **GroveIn (Clock) → Display** — a clock on one line, using the format field as described above.
 - **AnalogIn → Display** — watch a sensor's live value on the board itself while you tune a patch.
 - **Count → Display** — a running total, with **decimals** set to `0`.

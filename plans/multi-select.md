@@ -2,10 +2,11 @@
 
 **Status:** design spec. Not started. Build-order step 3 (after the
 wiring rebuild, before [Macro](macro-widget.md)).
+In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): steps 2-4 (Duplicate and undo, multi-select, copy / paste).
 
 Let the user select multiple widgets on the patch canvas at once
-(rubber-band drag-select + shift-click), then move or delete them as a
-group. Originally scoped as a [Macro](macro-widget.md) prerequisite — you
+(rubber-band drag-select + shift-click), then move, delete, or copy and
+paste them as a group (see [Copy and paste](#copy-and-paste)). Originally scoped as a [Macro](macro-widget.md) prerequisite — you
 need a selection to consolidate into a macro — but independently useful
 for general patch editing: rearranging complex patches, bulk-deleting a
 group.
@@ -50,3 +51,76 @@ no shared / group concept.
    exists, since each widget has its own `removeWidget` method.
 6. **Clicking empty canvas clears the selection** — standard convention,
    cheap once rubber-band's background-click handling exists anyway.
+
+## Copy and paste
+
+Asked for 2026-11-27, while tidying five Text widgets that had been
+placed below the window: infinite canvas, select, and copy/paste were
+named together as the fix for that kind of mess. Copy a selection of
+widgets **with the cables between them**, and paste it as new widgets.
+
+**Mostly existing machinery.** A paste is a small patch load into the
+current patch:
+
+- **What to copy:** each selected widget's model, exactly as Save writes
+  it (`savePatch` → `widgetModels`), plus the entries from
+  `widgetMappings` whose **both** ends are in the selection. A cable is
+  `{modelWID, viewWID, map, offsets}` (source widget id, destination
+  widget id, which outlet → which inlet), so "inside the selection" is a
+  check on two ids. Cables to widgets outside the selection are dropped.
+  Hardware mappings (`modelWID` like `network:ntk-device.local:3030`)
+  aren't widget-to-widget cables; see the hardware note below.
+- **Pasting:** `PatchLoader.loadJSON` already creates widgets from saved
+  JSON (`addFunction(typeID, true, wid)` then `setFromModel`) and then
+  restores cables by matching ids. Paste needs the same with **new** ids:
+  give each copied widget a fresh `wid` (as `updateLargestCID` does for
+  loads, so ids can't collide - the widget-ID collision bug of 2026-09-19
+  is the warning here), rewrite each copied cable's `modelWID` /
+  `viewWID` through that old → new table, and offset every position.
+  Pull the shared part out of `loadJSON` rather than copying it; it
+  currently assumes it is loading a whole patch into an empty canvas.
+- **Where it lands:** offset from the originals (e.g. 20 px right and
+  down, more on repeated pastes so copies don't stack exactly), or at
+  the mouse. Widgets with an on-canvas element (Image, Video, Text,
+  Knob, Button) have a second position (`left` / `top`) that moves by
+  the same amount.
+- **After pasting,** the new widgets become the selection, so they can
+  be dragged straight away.
+
+**Keys:** Cmd/Ctrl+C, V, X (cut = copy + group delete), and Cmd/Ctrl+D
+for duplicate (copy + paste in one). Only when focus isn't in a text
+field: every widget has text inputs, and Cmd+C there must stay a normal
+text copy. (Keyboard widget note: it hears all keydowns on the page, so
+these keys reach it too - harmless, but worth knowing.)
+
+**The clipboard:** put the copied JSON on the system clipboard as text
+(Electron's `clipboard`, or `navigator.clipboard`), not only in memory.
+Then a selection can be pasted into a different patch, or after
+reopening NTK, and a group of widgets can be shared as text (an
+"example snippet"). Paste checks the text looks like an NTK selection
+(a marker field, e.g. `{"ntkSelection": 1, widgets, mappings}`) before
+using it, and ignores the clipboard otherwise.
+
+**Hardware widgets.** A copy of an AnalogOut / Servo / DigitalOut / NeoPixel
+etc. would drive the same pin as the original. Paste them with their
+send checkbox **unticked** (`active` / `activeOut` false), so nothing
+changes on the board until the user sets a pin and ticks it; ticking
+re-creates the hardware mapping the normal way (`onModelChange`'s
+inactive-models path). Input widgets (AnalogIn, DigitalIn, GroveIn,
+Encoder) reading the same pin twice is harmless, but unticked is the
+consistent rule. Network widgets (CloudIn/Out, OSCIn/Out) likewise.
+
+**Undo:** NTK has no undo, so a paste can only be taken back by deleting
+the pasted widgets. Because they arrive selected, Delete removes them in
+one go - good enough for v1. A general undo is its own project.
+
+**Order.** Copy/paste of a whole selection needs the selection layer
+above. But a single-widget **Duplicate** (Cmd+D on the widget last
+clicked, or a menu item) needs none of it, and could ship first: it
+exercises the copy → new-ids → paste path on the simplest case, and is
+useful on its own (a second AnalogIn set up the same way, another LED).
+
+**Open questions:** whether pasting into another patch should keep
+cables to widgets that exist in *both* (no - drop anything outside the
+copied set, it's predictable); and whether a pasted widget should keep
+a custom title (yes - it's part of its model).

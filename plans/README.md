@@ -56,8 +56,10 @@ connected; the loopback-server change (below) is the pivot point.
    The oldest of these ideas; hinges on the same wiring internals as the
    rest. Needs [multi-select](multi-select.md) as a prerequisite.
 5. **[Multi-select](multi-select.md)** — rubber-band + shift-click
-   selection on the canvas, group drag / delete. No selection mechanism
-   of any kind exists today. Prerequisite for Macro, independently useful.
+   selection on the canvas, group drag / delete, and **copy / paste** of
+   a selection with the cables between it (asked 2026-11-27). No
+   selection mechanism of any kind exists today. Prerequisite for Macro,
+   independently useful. A single-widget Duplicate could come first.
 6. **[Infinite canvas](infinite-canvas.md)** — scrollable (later
    zoomable) patch canvas. Panning is scoped in detail; zoom is noted
    separately as the harder half.
@@ -209,6 +211,109 @@ Reaction to four claimed benefits of the overall strategy:
 4. **"Real functional improvements"** — true, but concentrated in steps
    4, 5, and 7 (genuine new user-facing capability). Steps 1, 2, 3, 6 are
    plumbing.
+
+## Overall order, revised 2026-12-01
+
+Set with Phil ahead of the 2026-12-11 workshop. It reorders the
+[build order](#proposed-build-order) above: the loopback-server removal
+no longer comes first.
+
+1. **NTK's internal server listens on 127.0.0.1 only** - done
+   2026-12-01 (a31eef8). It listened on every network interface, so
+   anyone on the same WiFi could reach port 9001 and socket.io 1.0. This
+   removes the practical risk of the old socket.io without removing it.
+2. **Dependency update pass** - Electron and the rest. Of the 76 open
+   Dependabot alerts (2026-12-01) only 23 are the socket.io tree; Electron,
+   undici, xmldom, qs and others make up most of the rest, so updating
+   clears more than the socket.io removal would, for less work.
+3. **Canvas features**, in the [canvas editing order](#canvas-editing-order)
+   below - what people using NTK will actually notice. None of it up to
+   zoom (including cable drawing) needs the wiring rebuild.
+4. **socket.io / loopback removal** (build-order steps 1-2) when it
+   unlocks something: just before macros or the iPad port. With the
+   server loopback-only it's no longer urgent, but still worth doing for
+   simplicity - the two sync layers have caused several bugs - and as the
+   base for macros and the iPad.
+
+"socket.io is out of date" was the weakest of the reasons for the
+rebuild; network exposure (fixed by 1) and complexity were the real ones.
+
+## Canvas editing order
+
+Set 2026-12-01: the order for the patch-editing features - pan, zoom,
+multi-select, copy / paste, undo, cable drawing and macros. It refines steps 3-4 of the
+build order above. Steps 1-6 here don't depend on the wiring rebuild
+(build-order steps 1-2) and can come before it; only macros wait for it.
+
+1. **Pan** ([infinite canvas](infinite-canvas.md), panning half).
+   Smallest, depends on nothing, and fixes the problem that started this:
+   widgets ending up below or beside the window. It also settles canvas
+   coordinates vs window coordinates, which selection rectangles, paste
+   offsets and zoom all build on - get that right once, first.
+2. **Duplicate, then undo.** A single-widget Duplicate (Cmd+D) builds the
+   copy -> fresh ids -> paste path on the simplest case, with no selection
+   needed (see [Copy and paste](multi-select.md#copy-and-paste)). Undo
+   comes here, *before* multi-select, so group move, group delete and
+   paste are built undoable rather than retrofitted.
+   - **Approach: snapshots.** Before each *structural* edit (add, delete,
+     move, paste, connect or remove a cable) keep the patch as Save writes
+     it; undo reloads the previous snapshot, redo the next. Reuses the
+     existing save / load path instead of an inverse for every operation.
+   - **Not undoable:** value changes (turning a dial, typing a number) -
+     normal for editors, and keeps the history meaningful.
+   - **To check:** a reload re-opens hardware connections; acceptable,
+     but test it with a board connected.
+3. **[Multi-select](multi-select.md)** - rubber band, shift-click, group
+   move and delete. With pan's coordinates and undo in place, mostly the
+   group-drag work in that plan.
+4. **Copy / paste of a selection** - nearly free after 2 and 3:
+   Duplicate's path applied to a set, plus the cables between them and the
+   system clipboard.
+5. **Cable drawing** - curved and styled cables. Today
+   `bower_components/cable-manager/CableManager.js` (114 lines) draws each
+   cable as one straight SVG path (`M x,y l dx,dy`, grey, 2 px). Recommended:
+   extend it rather than adopt a library - a cubic Bezier (leaving the
+   outlet and reaching the inlet horizontally, as in Max / Pure Data /
+   Node-RED) is a one-line change to the path, and styling becomes CSS
+   classes per cable, all still in the one SVG layer that pan moves and
+   zoom will scale. Ideas, in the spirit of showing what's happening:
+   colour by what flows (numbers, text, trigger / next pulses), a brief
+   glow or moving dashes when a value passes (makes **next** pulses
+   visible), highlight on hover / selection, and a wider invisible hit
+   area so a cable is easier to click and delete. Before zoom, so the new
+   drawing is written zoom-aware once. Not part of the internal wiring
+   rebuild - it's drawing only.
+   - **5a curves and styling, then 5b joints.** Joints let a cable be
+     routed around things, as Max's segmented patch cords do: click on a
+     cable to add a joint, drag it to move, double-click to remove.
+     Saved as an optional list of points on the cable's entry in the
+     patch (`{modelWID, viewWID, map, offsets}` + `points`), so old patches
+     draw as before; stored in canvas coordinates, so zoom scales them and
+     copy / paste and undo carry them for free. Joints stay put when a
+     widget moves; in a group drag, joints on cables inside the selection
+     move with it. Build 5a's drawing around a list of points from day one
+     so 5b slots in. Manual joints only - automatic routing around widgets
+     is a much harder problem and not planned.
+   - Alternatives looked at (2026-12-01): jsPlumb Community (MIT, Bezier /
+     flowchart connectors) wants to own dragging and endpoints, clashing
+     with NTK's jQuery UI dragging and ports; LeaderLine is unmaintained
+     (~2020) and puts one SVG per line on the body, against pan / zoom;
+     node-editor frameworks (Drawflow, Rete.js, LiteGraph) would replace
+     the whole canvas.
+6. **Zoom** ([infinite canvas](infinite-canvas.md), zoom half). The
+   hardest interaction piece: cables, jQuery UI dragging and the on-canvas
+   boxes (Text, Image, Knob, Button, Video) all do pixel maths a scale
+   factor breaks. After selection and paste, so their maths is settled and
+   converted to zoomed coordinates once. With pan in place it's less
+   urgent.
+7. **[Macros](macro-widget.md)** - last. Needs selection (what goes in)
+   and copy / paste's serialization (a macro is roughly a saved selection
+   with outer ports), and leans hardest on the wiring internals, so it
+   should follow the wiring rebuild rather than be built on socket.io and
+   rebuilt.
+
+This replaces the earlier rough priority "panning -> multi-select ->
+macro"; the change is undo moving early, ahead of the group operations.
 
 ## Known technical debt (not started)
 

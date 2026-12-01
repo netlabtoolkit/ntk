@@ -88,7 +88,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             if(!app.server) {
                 rivets.formatters.truncateText = function(value) {
                     var text = (value === undefined || value === null) ? '' : String(value);
-                    return text.length > 8 ? text.slice(0, 8) + '…' : text;
+                    return text.length > 18 ? text.slice(0, 18) + '…' : text;
                 };
             }
 

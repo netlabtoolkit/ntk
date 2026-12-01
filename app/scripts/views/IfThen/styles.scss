@@ -4,4 +4,18 @@
         display: none;
     }
 
+    // Text Input mode's readout of the incoming text, on its own line
+    // under the IF row (see template.js). The same height as the <br>
+    // it replaces, so the radio buttons stay where they are; text too
+    // long for the line ends in an ellipsis, the whole of it on hover.
+    .ifTextReadout {
+        height: 16px;
+        line-height: 16px;
+        padding: 0 2px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        box-sizing: border-box;
+    }
+
 }

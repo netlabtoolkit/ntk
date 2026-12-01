@@ -110,8 +110,23 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		//},
 
 		onModelChange: function(model) {
+			// Copy the network's value across only when it has changed since
+			// the last copy, i.e. a new OSC message arrived. Copying it on
+			// every change of this widget put the last received value (0
+			// before any message) straight back over a turn of the dial, so
+			// the dial couldn't be used to try a patch while listening
+			// (2026-12-01). A dial value now stays until the next message.
+			this.lastSourceValues = this.lastSourceValues || {};
 			for(var i=this.sources.length-1; i>=0; i--) {
-				this.syncWithSource(this.sources[i].model);
+				var source = this.sources[i],
+					key = source.map.sourceField,
+					value = source.model.get(key);
+				// The first look only notes the value: before any message it's
+				// just the socket's starting 0, not something that arrived.
+				if(!(key in this.lastSourceValues)) { this.lastSourceValues[key] = value; continue; }
+				if(this.lastSourceValues[key] === value) { continue; }
+				this.lastSourceValues[key] = value;
+				this.syncWithSource(source.model);
 			}
 
 			var changed = model.changedAttributes();

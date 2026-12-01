@@ -72,17 +72,27 @@ function ntk_docs_md_fetch( $slug, $ref = NTK_DOCS_REF ) {
 	$key  = 'ntk_md_' . md5( $ref . '/' . $slug );
 	$last = 'ntk_md_last_' . md5( $ref . '/' . $slug );
 
+	global $ntk_docs_md_how;
 	$refresh = isset( $_GET['ntk_refresh'] ) && current_user_can( 'edit_pages' );
 	if ( ! $refresh ) {
 		$cached = get_transient( $key );
 		if ( $cached !== false ) {
+			$ntk_docs_md_how = 'cache';
 			return $cached === '' ? null : $cached;
 		}
 	}
 
-	$resp = wp_remote_get( NTK_DOCS_RAW . $ref . '/docs/' . $slug . '.md', array( 'timeout' => 5 ) );
+	$url = NTK_DOCS_RAW . $ref . '/docs/' . $slug . '.md';
+	if ( $refresh ) {
+		// GitHub's raw server caches each file for 5 minutes, so a refresh
+		// just after a push could re-cache the old text for another hour.
+		// A one-off query string skips its cache.
+		$url .= '?t=' . time();
+	}
+	$resp = wp_remote_get( $url, array( 'timeout' => 5 ) );
 	$code = is_wp_error( $resp ) ? 0 : wp_remote_retrieve_response_code( $resp );
 
+	$ntk_docs_md_how = ( $refresh ? 'refresh, ' : '' ) . 'github ' . ( is_wp_error( $resp ) ? 'error: ' . $resp->get_error_message() : $code );
 	if ( $code === 200 ) {
 		$md = wp_remote_retrieve_body( $resp );
 		set_transient( $key, $md, NTK_DOCS_CACHE );

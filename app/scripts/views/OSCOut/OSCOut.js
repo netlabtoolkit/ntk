@@ -48,10 +48,18 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 
 				if(changed.server !== undefined
 				   || changed.port !== undefined
-				   || changed.messageName !== undefined) {
+				   || changed.messageName !== undefined
+				   || changed.valueType !== undefined) {
 
 					   for(var i=this.sources.length-1; i>=0; i--) {
-						   var destination = model.get('messageName') + ":" + model.get( 'server' ) + ":" + model.get( 'port' );
+						   // ":int" on the end tells the server (nlHardware/OSC.js) to
+						   // send an OSC integer; without it, an OSC float. node-osc
+						   // used to choose by itself, so with "float" ticked a whole
+						   // number such as 700 still went out as an integer
+						   // (2026-12-01). Float, the default, keeps the old key, so
+						   // saved patches' mappings are unchanged.
+						   var destination = model.get('messageName') + ":" + model.get( 'server' ) + ":" + model.get( 'port' ) +
+							   (model.get('valueType') === 'int' ? ':int' : '');
 						   this.sources[i].destinationField = destination;
 						   model.set('outputMapping', destination);
 					   }

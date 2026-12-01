@@ -2,7 +2,7 @@
 
 Count things that happen - button presses, a sensor going past a level, another widget finishing - and act when the count gets there.
 
-<img src="images/count-body.png" width="156" alt="The Count widget: the trigger and next ports on its title bar, the four inputs' values (0 for in1, -- for the unwired ones), and the count, 2">
+<img src="images/count.gif" width="450" alt="An animation of Count: an AnalogIn's dial is rocked past 512 again and again, and Count goes up by one each time to 5, flashing its next port, then wraps to 0; then the increment is changed to 2 and it counts 2, 4, 0">
 
 Each time one of Count's inputs rises past the threshold (512 by default), the count goes up by one step. When it reaches max, the **next** port on its title bar sends a short pulse, and the following count wraps round to min. Use it for "after three presses, start the scene", to step through a list, or to number events as they happen.
 
@@ -38,6 +38,8 @@ The two small ▸ ports on the title bar connect Count with widgets that take ti
 For example, a [Button](https://www.netlabtoolkit.org/documentation/widgets/button/) or [DigitalIn](https://www.netlabtoolkit.org/documentation/widgets/digitalin/) next into in1, and Count's next into a [Scene](https://www.netlabtoolkit.org/documentation/widgets/scene/)'s trigger: the scene plays on every third press.
 
 ## Inlets and outlets
+
+<img src="images/count-body.png" width="156" alt="The Count widget: the trigger and next ports on its title bar, the four inputs' values (0 for in1, -- for the unwired ones), and the count, 2">
 
 - **trigger** - on the title bar (see above).
 - **in1**, **in2**, **in3** - each counts one when it rises past the threshold. They all count into the same total, so up to three sources - three buttons, or the next pulses of three widgets - can be counted together. Rises arriving at the same moment each count.

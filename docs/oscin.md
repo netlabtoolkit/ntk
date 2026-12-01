@@ -1,44 +1,64 @@
 # OSCIn
 
-The OSCIn widget receives [OSC](https://en.wikipedia.org/wiki/Open_Sound_Control) messages from another application or device over the network, scales the incoming number, and sends it out its outlet - use it to drive a patch from software like Max/MSP, Pure Data, TouchOSC, SuperCollider, Processing, openFrameworks, Unity, or another copy of NTK.
+Receive values from other software or devices over the network, using OSC.
+
+<img src="images/oscin-patch.png" width="470" alt="An OSCIn listening on port 9000 for the message /ntk/in/1, with in range 0 to 1023 and out range 0 to 180; it has received 614 and sends 108 to a Servo on D6">
+
+OSCIn receives [OSC](https://en.wikipedia.org/wiki/Open_Sound_Control) messages, the network messages that music and media software use to talk to each other, and sends the number in them out of its outlet. Use it to drive a patch from Max, Pure Data, TouchOSC on a phone, SuperCollider, Processing, Unity, a lighting desk, or another copy of NTK.
+
+## Contents
+
+- [How it works](#How-it-works)
+- [Connecting another application](#Connecting-another-application)
+- [Settings](#Settings)
+- [Notes](#Notes)
+- [Example patches](#Example-patches)
 
 ## How it works
 
-- OSCIn listens on a UDP **port** and matches incoming messages by their OSC address (the **message** field, e.g. `/ntk/in/1`).
-- When a message arrives at that address, OSCIn takes its **first argument** as the value. That raw value is shown in the widget's upper display.
-- The raw value is scaled from the **in** range to the **out** range (both default to `0`-`1023`, a 1:1 passthrough) and sent out the outlet. The scaled value is shown in the lower display.
-- The checkbox on the left edge turns listening on and off (on by default).
-- The dial in the widget body lets you **simulate an incoming message** - drag it to send a test value (0-1023) out the outlet without anything actually sending OSC. Use it to build and verify the rest of your patch before the sender is set up.
+- OSCIn listens on a network **port** (9000 by default) for messages sent to one OSC address, the **message** (`/ntk/in/1` by default).
+- When a message arrives at that address, its first value is taken as the input. It's shown as the small number in the dial.
+- The input is scaled from the **in** range to the **out** range and sent out of the outlet; the large number is the result. Both ranges are 0 to 1023 to start with, so the value passes through unchanged.
+- The checkbox on the left edge turns listening on and off. It's on when the widget is added.
+
+In the picture, a fader in another application sends 614 to `/ntk/in/1`. The out range is set to 0 to 180, so OSCIn sends 108, an angle, to a Servo.
+
+OSCIn works in standalone patches pushed to the board, too: the board listens for OSC itself.
+
+## Connecting another application
+
+1. **Find this computer's address.** If the sender is on the same computer, use `127.0.0.1`. If it's another device on your network, use this computer's network (LAN) address.
+2. **In the sending application**, send OSC to that address and to OSCIn's **port** (`9000`).
+3. **Send to the address** in OSCIn's **message** field, with a number as the first value.
+4. **Check the checkbox is ticked.** As messages arrive, the dial moves.
+
+Several OSCIn widgets can share one port: each one picks out only the messages for its own **message** address. OSCIn and OSCOut share the same network connection, so they don't get in each other's way.
 
 ## Settings
 
 **In the widget body:**
 
-- **in** (two fields) - the low and high end of the values you expect to receive.
-- **out** (two fields) - the low and high end of the range to send out the outlet. Set these to whatever the widgets downstream expect (NTK's normal convention is `0`-`1023`).
+- **in** — the lowest and highest values you expect to receive. A phone's fader that sends `0.0` to `1.0`, for example, needs `0` and `1` here.
+- **out** — the lowest and highest values to send on. Set it to what the next widget expects: `0` and `180` for a Servo, `0` and `255` for an AnalogOut.
 
-**In the "more" panel:**
+**In the more panel:**
 
-- **port** - the UDP port to listen on (default `57190`). The sending application must send to this same port.
-- **message** - the OSC address to match (default `/ntk/in/1`). Only messages sent to exactly this address are received; anything else on the port is ignored. Any valid OSC address works here, not just the `/ntk/in/N` defaults.
+- **port** — the network port to listen on, 9000 by default. The sending application must send to the same port.
+- **message** — the OSC address to listen for, `/ntk/in/1` by default. Any address works, e.g. `/fader1` or `/1/xy`. Only messages sent to exactly this address are used; it starts with a `/` and capitals matter.
 
-## Connecting another application
+## Notes
 
-1. Find the IP address of the computer running NTK. If the sender is on the *same* machine, use `127.0.0.1` (localhost). If it's another device on your network, use NTK's LAN IP address (shown in the Add Widgets panel).
-2. In the sending application, set its OSC output to that IP address and to OSCIn's **port** (`57190` by default).
-3. Send messages to the address in OSCIn's **message** field, with a single numeric argument.
-4. Check the OSCIn checkbox. When messages arrive, the upper display updates.
+- **Nothing arrives.** Check the sender's address and port match this computer and OSCIn's **port**, the OSC address matches **message** exactly, and the checkbox is ticked.
+- **It works on one computer but not between two.** The receiving computer's firewall may be blocking incoming messages on that port. Allow it, or test first with both ends on `127.0.0.1`.
+- **The value jumps far past the out range.** The sender's numbers go outside the **in** range, which isn't a limit. Widen **in** to match what's actually being sent.
+- **Only the first value is used.** A message with several values (e.g. an XY pad's x and y) only gives OSCIn its first. Send each value to its own address, with one OSCIn per address.
+- **Text isn't a value here.** Messages carrying text instead of a number don't give a useful output.
+- **To try a patch with no sender**, turn the dial in the body. Its value stays until the next OSC message arrives, which takes over.
+- Older versions only accepted the addresses `/ntk/in/1` to `/ntk/in/14`, and listened on port 57190. Any address works now, on port 9000.
 
-Several OSCIn widgets can share one port - each one picks off only the address in its own **message** field. OSCIn and OSCOut also share a single network socket internally, so you don't need to worry about port conflicts between them.
+## Example patches
 
-## Troubleshooting
-
-- **Nothing arrives** - confirm the sender's target IP and port exactly match this computer's address and OSCIn's **port**; confirm the OSC address exactly matches the **message** field (a leading slash is required, and it's case-sensitive); confirm the OSCIn checkbox is checked.
-- **Still nothing across two machines** - your operating system's firewall may be blocking incoming UDP on that port. Allow it, or test first with both ends on `127.0.0.1`.
-- **The value jumps to a huge number** - the sender's range is wider than the **in** range you set, so scaling extrapolates past the **out** ceiling. Widen the **in** fields to match what's actually being sent.
-- **Only the first value in a message is used** - OSCIn reads argument 1 and ignores the rest. To receive several values, send them to separate addresses and use one OSCIn per address.
-- **Non-numeric messages** (strings, etc.) can't be scaled and won't produce a useful outlet value.
-
-## What changed
-
-Earlier versions only accepted the fourteen predefined `/ntk/in/1` ... `/ntk/in/14` addresses. OSCIn now receives any OSC address you put in the **message** field.
+- **OSCIn → Servo** — a fader on a phone (TouchOSC) or in Max turns a servo, as in the picture.
+- **OSCIn ×2 → Image** (X and Y) — an XY pad moves a picture around the screen: one OSCIn per axis.
+- **OSCIn → IfThen → Scene** (trigger) — a button in another application starts a light show.
+- **OSCOut in one NTK → OSCIn in another** — connect two NTKs on different computers (see [OSCOut](oscout.md)).
