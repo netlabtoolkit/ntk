@@ -2,6 +2,7 @@
 
 **Status:** design spec. Not started. Build-order step 3 (after the
 wiring rebuild, before [Macro](macro-widget.md)).
+In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): steps 2-4 (Duplicate and undo, multi-select, copy / paste).
 
 Let the user select multiple widgets on the patch canvas at once
 (rubber-band drag-select + shift-click), then move, delete, or copy and

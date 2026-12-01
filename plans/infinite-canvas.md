@@ -3,6 +3,7 @@
 **Status:** panning scoped in detail; not started. Zoom noted separately
 as the harder half. Combined with [Macro](macro-widget.md) into
 build-order step 4.
+In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): step 1 (pan) and step 5 (zoom).
 
 Make the patch canvas (`#patcherRegion`) scrollable (and later zoomable),
 so complex patches — especially once macros exist — can outgrow the

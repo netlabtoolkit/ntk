@@ -212,6 +212,52 @@ Reaction to four claimed benefits of the overall strategy:
    4, 5, and 7 (genuine new user-facing capability). Steps 1, 2, 3, 6 are
    plumbing.
 
+## Canvas editing order
+
+Set 2026-12-01: the order for the patch-editing features - pan, zoom,
+multi-select, copy / paste, undo and macros. It refines steps 3-4 of the
+build order above. Steps 1-5 here don't depend on the wiring rebuild
+(build-order steps 1-2) and can come before it; only macros wait for it.
+
+1. **Pan** ([infinite canvas](infinite-canvas.md), panning half).
+   Smallest, depends on nothing, and fixes the problem that started this:
+   widgets ending up below or beside the window. It also settles canvas
+   coordinates vs window coordinates, which selection rectangles, paste
+   offsets and zoom all build on - get that right once, first.
+2. **Duplicate, then undo.** A single-widget Duplicate (Cmd+D) builds the
+   copy -> fresh ids -> paste path on the simplest case, with no selection
+   needed (see [Copy and paste](multi-select.md#copy-and-paste)). Undo
+   comes here, *before* multi-select, so group move, group delete and
+   paste are built undoable rather than retrofitted.
+   - **Approach: snapshots.** Before each *structural* edit (add, delete,
+     move, paste, connect or remove a cable) keep the patch as Save writes
+     it; undo reloads the previous snapshot, redo the next. Reuses the
+     existing save / load path instead of an inverse for every operation.
+   - **Not undoable:** value changes (turning a dial, typing a number) -
+     normal for editors, and keeps the history meaningful.
+   - **To check:** a reload re-opens hardware connections; acceptable,
+     but test it with a board connected.
+3. **[Multi-select](multi-select.md)** - rubber band, shift-click, group
+   move and delete. With pan's coordinates and undo in place, mostly the
+   group-drag work in that plan.
+4. **Copy / paste of a selection** - nearly free after 2 and 3:
+   Duplicate's path applied to a set, plus the cables between them and the
+   system clipboard.
+5. **Zoom** ([infinite canvas](infinite-canvas.md), zoom half). The
+   hardest interaction piece: cables, jQuery UI dragging and the on-canvas
+   boxes (Text, Image, Knob, Button, Video) all do pixel maths a scale
+   factor breaks. After selection and paste, so their maths is settled and
+   converted to zoomed coordinates once. With pan in place it's less
+   urgent.
+6. **[Macros](macro-widget.md)** - last. Needs selection (what goes in)
+   and copy / paste's serialization (a macro is roughly a saved selection
+   with outer ports), and leans hardest on the wiring internals, so it
+   should follow the wiring rebuild rather than be built on socket.io and
+   rebuilt.
+
+This replaces the earlier rough priority "panning -> multi-select ->
+macro"; the change is undo moving early, ahead of the group operations.
+
 ## Known technical debt (not started)
 
 - **Bower needs replacing.** `buildScripts/setup.sh` runs `bower install`;
