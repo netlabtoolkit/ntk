@@ -19,7 +19,14 @@ planned Device > Update Board Firmware menu item
      don't all answer to ntk-device.local
   7. check every copied file's size, flush the drive, and eject it
 
-Standard library only. macOS mainly (volumes under /Volumes); Windows
+With --circuitpython it also installs CircuitPython itself on a board in
+its UF2 bootloader (a BOOT drive: double-tap reset on a XIAO ESP32-S3,
+hold BOOTSEL while plugging in a Pico 2 W), then loads the NTK firmware
+when the board restarts as CIRCUITPY. A XIAO that has never had the
+TinyUF2 bootloader needs it once: --install-tinyuf2 (uses esptool, erases
+the board).
+
+Standard library only (esptool for --install-tinyuf2). macOS mainly (volumes under /Volumes); Windows
 drive letters work too. The XIAO ESP32-C6 has no CIRCUITPY drive, so
 this can't load it - use Thonny for a C6.
 
@@ -33,9 +40,14 @@ Usage examples (from the repo, after `npm run package`; or point
   python3 firmware/tools/load_board.py --ssid "Workshop" --password "secret" --hostname ntk-01
 
   # a stack of workshop boards: plug in one after another; each gets the
-  # next name (ntk-01, ntk-02, ...) and a line in boards.csv
-  python3 firmware/tools/load_board.py --watch --ssid "Workshop" --password "secret" \
+  # next name (ntk-01, ntk-02, ...) and a line in boards.csv. With
+  # --circuitpython, a board double-tapped into its BOOT drive gets
+  # CircuitPython first, then the firmware.
+  python3 firmware/tools/load_board.py --watch --circuitpython --ssid "Workshop" --password "secret" \
       --hostname-base ntk --start 1 --log boards.csv
+
+  # once per XIAO ESP32-S3 that has no BOOT drive on double-tap
+  python3 firmware/tools/load_board.py --install-tinyuf2
 """
 
 import argparse
@@ -48,19 +60,30 @@ import string
 import subprocess
 import sys
 import time
+import urllib.request
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_SOURCE = os.path.join(REPO, 'packaged', 'NTK-darwin-arm64', 'CircuitPython')
 
 # Board ID (from boot_out.txt) -> folder in the CircuitPython bundle.
-# Matched as substrings, lower case. CHECK against real boards: the exact
-# strings come from CircuitPython's board definitions.
+# Matched as substrings with underscores removed, lower case, since
+# CircuitPython names the XIAO S3 build seeed_xiao_esp32_s3_sense (one
+# build for the plain S3 and the Sense). CHECK against real boards.
 BOARD_FOLDERS = [
-    ('xiao_esp32s3', 'XIAO'),
-    ('xiao_esp32c6', 'XIAO'),       # no CIRCUITPY drive on a C6, but if one appears, it's this folder
-    ('pico2_w', 'Pico 2 W'),
-    ('pico_2_w', 'Pico 2 W'),
+    ('xiaoesp32s3', 'XIAO'),
+    ('xiaoesp32c6', 'XIAO'),        # no CIRCUITPY drive on a C6, but if one appears, it's this folder
+    ('pico2w', 'Pico 2 W'),
 ]
+
+# CircuitPython to install with --circuitpython: the version the firmware's
+# .mpy files are compiled with (~/bin/mpy-cross, 10.3.1).
+CP_VERSION = '10.3.1'
+CP_BUILDS = {'XIAO': 'seeed_xiao_esp32_s3_sense', 'Pico 2 W': 'raspberry_pi_pico2_w'}
+CP_URL = 'https://downloads.circuitpython.org/bin/{b}/en_US/adafruit-circuitpython-{b}-en_US-{v}.uf2'
+TINYUF2_URL = ('https://adafruit-circuit-python.s3.amazonaws.com/bootloaders/esp32/'
+               'seeed_xiao_esp32s3/tinyuf2-seeed_xiao_esp32s3-0.35.0-combined.bin')
+CACHE_DIR = os.path.join(os.path.expanduser('~'), 'Library', 'Caches', 'ntk-load-board') \
+    if sys.platform == 'darwin' else os.path.join(os.path.expanduser('~'), '.cache', 'ntk-load-board')
 EXPECTED_CP_MAJOR = 10              # the .mpy files are compiled for CircuitPython 10.x
 SKIP_FILES = {'readme.md', 'settings.toml'}   # never copied
 SHADOW_CHECK_DIRS = ['', 'lib']     # where a stray .py could shadow a copied .mpy
@@ -116,7 +139,7 @@ def read_boot_out(root):
 
 
 def folder_for(board_id):
-    b = board_id.lower()
+    b = board_id.lower().replace('_', '').replace('-', '')
     for key, folder in BOARD_FOLDERS:
         if key in b:
             return folder
@@ -223,6 +246,8 @@ def load(board_root, args, hostname=None):
     if cp_major is not None and cp_major != EXPECTED_CP_MAJOR:
         say('!! CircuitPython %s on the board, but the .mpy files are for %d.x - update CircuitPython first,'
             ' or the board will report "Incompatible .mpy file".' % (cp_version, EXPECTED_CP_MAJOR))
+        say('   To update: run with --circuitpython and double-tap reset (XIAO) or hold BOOTSEL while'
+            ' plugging in (Pico 2 W) to bring up its BOOT drive.')
         if not args.force:
             return None
     old = firmware_stamp(os.path.join(board_root, 'code.py'))
@@ -271,6 +296,101 @@ def load(board_root, args, hostname=None):
             'board_id': board_id, 'circuitpython': cp_version, 'firmware': new or '', 'volume': board_root}
 
 
+# --- installing CircuitPython ----------------------------------------------
+
+def download(url):
+    """Download once into the cache; returns the local path."""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    path = os.path.join(CACHE_DIR, os.path.basename(url))
+    if not os.path.isfile(path) or os.path.getsize(path) < 100000:
+        say('Downloading   %s' % os.path.basename(url))
+        tmp = path + '.part'
+        with urllib.request.urlopen(url, timeout=60) as r, open(tmp, 'wb') as f:
+            shutil.copyfileobj(r, f)
+        if os.path.getsize(tmp) < 100000:
+            os.remove(tmp)
+            raise RuntimeError('download too small - check the address: %s' % url)
+        os.replace(tmp, path)
+    return path
+
+
+def read_info_uf2(root):
+    with open(os.path.join(root, 'INFO_UF2.TXT'), encoding='utf-8', errors='replace') as f:
+        return f.read()
+
+
+def bootloader_folder(info):
+    """Which board a BOOT drive belongs to, from INFO_UF2.TXT."""
+    t = info.upper().replace('_', '').replace('-', '')
+    if 'XIAO' in t and 'S3' in t:
+        return 'XIAO'
+    if 'RP2350' in t:
+        return 'Pico 2 W'          # also a plain Pico 2 - the only RP2350 board NTK supports
+    return None
+
+
+def install_circuitpython(boot_root, args):
+    """Copy CircuitPython's .uf2 onto a BOOT drive. Returns True when written."""
+    info = read_info_uf2(boot_root)
+    folder = args.board or bootloader_folder(info)
+    say('BOOT drive:   %s' % boot_root)
+    for line in info.strip().splitlines()[:3]:
+        say('              %s' % line.strip())
+    if not folder:
+        say('!! Can\'t tell which board this is - not installing. Use --board XIAO or --board "Pico 2 W".')
+        return False
+    url = CP_URL.format(b=CP_BUILDS[folder], v=args.cp_version)
+    say('Installing:   CircuitPython %s (%s)' % (args.cp_version, CP_BUILDS[folder]))
+    if args.dry_run:
+        say('(dry run - nothing written)')
+        return False
+    uf2 = download(url)
+    try:
+        write_file(os.path.join(boot_root, os.path.basename(uf2)), uf2)
+    except OSError:
+        pass        # the board restarts as soon as the file is in; the drive can vanish mid-close
+    if sys.platform != 'win32':
+        subprocess.run(['sync'])
+    say('Written.      The board restarts into CircuitPython and comes back as CIRCUITPY (a few seconds).')
+    return True
+
+
+def wait_for_new_board(before, timeout=90):
+    """Wait for a CIRCUITPY drive that wasn't there before."""
+    end = time.time() + timeout
+    while time.time() < end:
+        boards, _ = find_boards()
+        new = [b for b in boards if b not in before]
+        if new:
+            time.sleep(2)
+            return new[0]
+        time.sleep(1)
+    return None
+
+
+def install_tinyuf2(args):
+    """Write the TinyUF2 bootloader to a XIAO ESP32-S3 with esptool. Erases the board."""
+    esptool = shutil.which('esptool') or shutil.which('esptool.py')
+    cmd = [esptool] if esptool else [sys.executable, '-m', 'esptool']
+    if not esptool:
+        try:
+            subprocess.run(cmd + ['version'], capture_output=True, check=True)
+        except Exception:
+            sys.exit('esptool not found. Install it with:  pip3 install esptool')
+    say('This installs the TinyUF2 bootloader on a XIAO ESP32-S3, so it can take CircuitPython as a .uf2.')
+    say('It ERASES EVERYTHING on the board. Only one board plugged in.')
+    say('Put the board in ROM bootloader mode: hold BOOT, press and release RESET, release BOOT.')
+    if not args.yes:
+        if input('Ready? Type yes: ').strip().lower() != 'yes':
+            sys.exit('Stopped - nothing written.')
+    binfile = download(TINYUF2_URL)
+    say('Writing %s ...' % os.path.basename(binfile))
+    r = subprocess.run(cmd + ['--chip', 'esp32s3', 'write-flash', '0x0', binfile])
+    if r.returncode != 0:
+        sys.exit('esptool failed (exit %d). Check the board is in ROM bootloader mode and the only one plugged in.' % r.returncode)
+    say('Done. Press RESET: a BOOT drive appears. Then run with --circuitpython (or --watch --circuitpython).')
+
+
 def log_row(path, row):
     new = not os.path.exists(path)
     with open(path, 'a', newline='') as f:
@@ -299,7 +419,17 @@ def main():
     ap.add_argument('--no-eject', dest='eject', action='store_false', help='leave the drive mounted afterwards')
     ap.add_argument('--dry-run', action='store_true', help='show what would happen, write nothing')
     ap.add_argument('--force', action='store_true', help='load even if the CircuitPython version looks wrong')
+    ap.add_argument('--circuitpython', action='store_true',
+                    help='install CircuitPython %s on a board that appears as a BOOT drive, then load it' % CP_VERSION)
+    ap.add_argument('--cp-version', default=CP_VERSION, help='CircuitPython version to install (default %(default)s)')
+    ap.add_argument('--install-tinyuf2', action='store_true',
+                    help='once per XIAO ESP32-S3: write the TinyUF2 bootloader with esptool (erases the board)')
+    ap.add_argument('--yes', action='store_true', help='don\'t ask before --install-tinyuf2')
     args = ap.parse_args()
+
+    if args.install_tinyuf2:
+        install_tinyuf2(args)
+        return
 
     if not os.path.isdir(args.source):
         sys.exit('No firmware folder at %s - run `npm run package` first, or pass --source <release>/CircuitPython' % args.source)
@@ -311,9 +441,20 @@ def main():
             boards = [args.volume]
         else:
             boards, bootloaders = find_boards()
+            if not boards and bootloaders:
+                if not args.circuitpython:
+                    sys.exit('Found a board in bootloader mode (%s), not CircuitPython. Run with --circuitpython'
+                             ' to install CircuitPython %s on it.' % (', '.join(bootloaders), args.cp_version))
+                if len(bootloaders) > 1:
+                    sys.exit('More than one BOOT drive: %s - plug in one board at a time' % ', '.join(bootloaders))
+                if not install_circuitpython(bootloaders[0], args):
+                    sys.exit(0 if args.dry_run else 1)
+                say('Waiting for CIRCUITPY ...')
+                board = wait_for_new_board([])
+                if not board:
+                    sys.exit('CIRCUITPY didn\'t appear within 90 s. Press reset, then run again without --circuitpython.')
+                boards = [board]
             if not boards:
-                if bootloaders:
-                    sys.exit('Found a board in bootloader mode (%s), not CircuitPython. Install CircuitPython first.' % ', '.join(bootloaders))
                 sys.exit('No CircuitPython board found. Plug one in (a XIAO ESP32-C6 has no drive - use Thonny).')
             if len(boards) > 1:
                 sys.exit('More than one board: %s - choose one with --volume' % ', '.join(boards))
@@ -325,12 +466,24 @@ def main():
     # --watch: one board after another.
     number = args.start
     seen = set(find_boards()[0])
+    seen_boot = set(find_boards()[1])
+    if args.circuitpython:
+        say('Boards in their BOOT drive get CircuitPython %s first.' % args.cp_version)
     if seen:
         say('Already mounted (not loaded, unplug and replug to load): %s' % ', '.join(sorted(seen)))
     say('Waiting for boards. Plug them in one at a time; Ctrl-C to stop.\n')
     try:
         while True:
-            boards, _ = find_boards()
+            boards, bootloaders = find_boards()
+            for root in sorted(set(bootloaders) - seen_boot):
+                time.sleep(1.5)
+                say('=' * 60)
+                if args.circuitpython:
+                    install_circuitpython(root, args)
+                else:
+                    say('Board in bootloader mode at %s - run with --circuitpython to install CircuitPython.' % root)
+                say('')
+            seen_boot = set(bootloaders)
             current = set(boards)
             for root in sorted(current - seen):
                 time.sleep(1.5)                     # let the drive finish mounting
