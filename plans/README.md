@@ -56,8 +56,10 @@ connected; the loopback-server change (below) is the pivot point.
    The oldest of these ideas; hinges on the same wiring internals as the
    rest. Needs [multi-select](multi-select.md) as a prerequisite.
 5. **[Multi-select](multi-select.md)** — rubber-band + shift-click
-   selection on the canvas, group drag / delete. No selection mechanism
-   of any kind exists today. Prerequisite for Macro, independently useful.
+   selection on the canvas, group drag / delete, and **copy / paste** of
+   a selection with the cables between it (asked 2026-11-27). No
+   selection mechanism of any kind exists today. Prerequisite for Macro,
+   independently useful. A single-widget Duplicate could come first.
 6. **[Infinite canvas](infinite-canvas.md)** — scrollable (later
    zoomable) patch canvas. Panning is scoped in detail; zoom is noted
    separately as the harder half.
