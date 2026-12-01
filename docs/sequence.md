@@ -2,7 +2,7 @@
 
 Play a series of moves on one output - a servo sweep, an LED fading up and down - started by a sensor, a button or another widget.
 
-<img src="images/sequence.gif" width="580" alt="An animation of Sequence: a Button wired to the trigger port is pressed three times, and with trigger plays set to random, the NTK logo driven by the Sequence slides across, then shakes, then hops, with the next port flashing after each">
+<img src="images/sequence.gif" width="670" alt="An animation of Sequence: the more panel is open, with trigger plays set to random and three sequences of moves written in it; a Button wired to the trigger port is pressed three times, and the NTK logo, driven up and down by the Sequence, plays a different sequence each time - a big swing, a shake, then hops - with the next port flashing after each">
 
 A Sequence holds up to four short behaviours, each a list of moves: go from one value to another over a time. Each behaviour has its own input, so different sensors can trigger different movements on the same output - and the trigger port can play one of them, or one at random, whenever another widget says so.
 
