@@ -69,7 +69,8 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 // it never sends done. Saved patches keep their own.
                 loop0: false, loop1: false, loop2: false, loop3: false,
                 returnToStart0: true, returnToStart1: true, returnToStart2: true, returnToStart3: true,
-                start0: 0, start1: 0, start2: 0, start3: 0, 
+                // 420, where the default sequences start and end.
+                start0: 420, start1: 420, start2: 420, start3: 420, 
                 duration0: 1000, duration1: 1000, duration2: 1000, duration3: 1000,
                 sendTo0: "output0", sendTo1: "output0", sendTo2: "output0", sendTo3: "output0", 
                 playSequence: false,
@@ -79,18 +80,27 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 done: 0,             // the done port - 1023 for DONE_MS when a sequence finishes
                 animationRunning: false,
                 lastInput: -1,
-                // Only Sequence 1 has moves to start with: add behaviours
-                // in 2-4 rather than delete samples, since random skips
-                // empty ones. Saved patches keep their own.
-                sequence0: "0,500,200\n500,100,500\n100,500,500\n500,0,200",
-                sequence1: "",
-                sequence2: "",
+                // Three behaviours to start with - a big swing, a shake
+                // and hops, all starting and ending at 420 - so random
+                // on the trigger port does something different straight
+                // away (the docs' demo GIF uses them). Sequence 4 is
+                // left empty for one of your own; random skips empty
+                // ones. Saved patches keep their own.
+                sequence0: "420,240,500\n240,600,900\n600,420,500",
+                sequence1: "420,390,100\n390,450,150\n450,390,150\n390,450,150\n450,390,150\n390,420,100",
+                sequence2: "420,300,350\n300,300,300\n300,540,350\n540,540,300\n540,420,350",
                 sequence3: "",
                 currentSequence: 0,
                 sequencePosition: 0,
                 domReady: false,
                 
             });
+
+            // The run band goes when nothing is playing - a finished
+            // sequence, a cancelled one, a threshold change.
+            this.model.on('change:animationRunning', function(m, running) {
+                if (!running) { this.setRunLine(-1); }
+            }, this);
 
 		},
         /**
@@ -100,6 +110,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
          */
 		onRender: function() {
 			WidgetView.prototype.onRender.call(this);
+
+            // scroll doesn't bubble, so it's bound on each box itself
+            // rather than through widgetEvents' delegation.
+            if (!app.server) {
+                this.$('.seqEditor textarea').on('scroll', this.syncRunScroll.bind(this));
+            }
             
             this.$(".animateDiv").css('visibility','hidden');
             this.$(".animateDiv").css('position','absolute');
@@ -118,6 +134,48 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			clearTimeout(this.doneTimer);
 			this.$(".animateDiv").velocity("stop",true);
 		},
+
+        /**
+         * setRunLine - a band behind the move that's playing, in its
+         * sequence's box, like Scene's running line: full width when the
+         * move starts, shrinking toward the left as its time runs out.
+         * Only redrawn when the line changes; the width is set every
+         * frame. seq -1 clears it.
+         *
+         * @param {number} seq 0-3, or -1 for none
+         * @param {number} line the line in that box, from 0
+         * @param {number} left fraction of the move's time to go
+         * @return {void}
+         */
+        setRunLine: function(seq, line, left) {
+            if (app.server) { return; }
+            var key = seq + ':' + line;
+            if (key !== this.runLineKey) {
+                this.runLineKey = key;
+                this.$('.seqEditor').removeClass('playing');
+                this.$('.seqRunMarksInner').empty();
+                if (seq >= 0) {
+                    var $editor = this.$('.seqEditor[data-seq="' + seq + '"]');
+                    var textarea = $editor.find('textarea')[0];
+                    if (textarea) {
+                        var style = window.getComputedStyle(textarea);
+                        var lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) * 1.35) || 15;
+                        $editor.addClass('playing');
+                        $editor.find('.seqRunMarksInner').html('<div class="seqRunBand" style="top:' + (line * lineHeight) + 'px;height:' + lineHeight + 'px"></div>');
+                        this.syncRunScroll({currentTarget: textarea});
+                    }
+                }
+            }
+            if (seq >= 0) {
+                this.$('.seqRunBand').css('width', (Math.max(0, Math.min(1, left)) * 100) + '%');
+            }
+        },
+
+        // Keeps the band on its line when the box is scrolled.
+        syncRunScroll: function(e) {
+            var textarea = e.currentTarget;
+            $(textarea).closest('.seqEditor').find('.seqRunMarksInner').css('transform', 'translateY(' + (-textarea.scrollTop) + 'px)');
+        },
 
         onModelChange: function(model, options) {
             if (this.model.get('domReady') === true) {
@@ -206,6 +264,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
                     // build a sequence from the text field in the widget
                     var userSequence = [];
+                    var userLines = [];   // the box line each move came from, for the run band
                     var velocitySequence = [];
                     var currentSequence = this.model.get('currentSequence').toString();
                     this.lastPlayed = parseInt(currentSequence, 10);
@@ -221,10 +280,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                     str = str.replace(/(\r\n|\n|\r)/gm, "\n");
                     // Blank lines are skipped; an empty sequence plays
                     // nothing (it used to run one move of NaN).
-                    str.split('\n').forEach( function(item) {
+                    str.split('\n').forEach( function(item, lineIndex) {
                         if (item.trim() === '') { return; }
                         var move = item.split(',');
                         userSequence.push(move);
+                        userLines.push(lineIndex);
                     } );
                     if (!userSequence.length) { return; }
 
@@ -239,6 +299,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                                   duration: item[2],
                                   progress: function(elements, c, r, s, t) {
                                       self.model.set(outputPort,t);
+                                      self.setRunLine(parseInt(currentSequence, 10), userLines[self.model.get('sequencePosition')] || 0, 1 - c);
                                   },
                                   complete: function() {
                                       var currentPosition = 1 + self.model.get('sequencePosition');
@@ -326,6 +387,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
         returnAnimation: function() {
             if ((app.server && app.serverMode) || (!app.server && !app.serverMode)) {
                 this.$(".animateDiv").velocity("stop",true);
+                this.setRunLine(-1);
                 
                 var currentSequence = this.model.get('currentSequence').toString();
                 
