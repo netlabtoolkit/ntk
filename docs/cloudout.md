@@ -28,7 +28,7 @@ The CloudOut widget publishes its incoming value to an [MQTT](https://en.wikiped
 
 ## Settings in the more panel
 
-<img src="images/cloudout-more.png" width="252" alt="The CloudOut more panel: host io.adafruit.com, port 1883, topic ThingsCon/feeds/thingscon6, TLS, user, pass, float or int, min ms 5000 and avg">
+<img src="images/cloudout-more.png" width="234" alt="The CloudOut more panel: host io.adafruit.com, port 1883, topic ThingsCon/feeds/thingscon6, TLS, user, pass, float or int, min ms 5000 and avg">
 
 - **host** - the broker's address (e.g. `io.adafruit.com`, or a LAN IP for a broker on your own network).
 - **port** - the broker's port. `1883` is the standard plain (non-TLS) MQTT port; `8883` is the standard TLS port.
@@ -56,12 +56,12 @@ CloudOut can send to [io.adafruit.com](https://io.adafruit.com/), Adafruit's clo
 1. **Create an account** - Sign up or log in at [io.adafruit.com](https://io.adafruit.com/).
 2. **Find your username** - It's shown in the upper left of the Adafruit IO dashboard.
 3. **Find or create your AIO Key** - Go to the io.adafruit.com overview and find the yellow KEY icon in the top right of the header and click. This shows your **ADAFRUIT IO KEY** - a long string in the Active Key field. Treat it like a password: anyone with it can read and write your feeds.
-4. **Find or create your feed key** - All feeds you've created are listed on the main overview page. To create a new feed, click on Feeds in the top menu, then **New Feed** and give it a name. Its key is usually the lowercase, dashed version of whatever name you gave the feed (a feed named "Kitchen Temp" gets the key `kitchen-temp`) - use the exact key shown, not the display name, if the two differ.
+4. **Find or create your feed key** - All feeds you've created are listed on the main overview page. To create a new feed, click on Feeds in the top menu, then **New Feed** and give it a name. Its feed name is usually the lowercase, dashed version of whatever name you gave the feed (a feed named "Kitchen Temp" gets the name `kitchen-temp`) - use the exact name shown, not the display name, if the two differ.
 
 Then fill in CloudOut's "more" panel:
 
 - **host** - `io.adafruit.com`, with **port** `1883` (or `8883` with **TLS** checked).
-- **topic** - `USERNAME/feeds/FEEDKEY`, e.g. `yourname/feeds/kitchen-temp`. Adafruit IO rejects a topic in any other form.
+- **topic** - `USERNAME/feeds/FEEDNAME`, e.g. `yourname/feeds/kitchen-temp`. Adafruit IO rejects a topic in any other form.
 - **user** - your username.
 
 Adafruit IO is **case-sensitive** for both the username and the topic: type them exactly as the dashboard shows them, capitals included (`ThingsCon/feeds/thingscon6` is not `thingscon/feeds/thingscon6`).

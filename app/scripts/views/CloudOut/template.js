@@ -30,19 +30,17 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label class="fullWidthLabel">host</label><input class="fullWidthField" name="host" type="text" placeholder="broker host" rv-value="widget:host"><br>
-            <label class="fullWidthLabel">port</label><input class="port" type="text" pattern="[0-9]*" rv-value="widget:port"><br>
-            <label class="fullWidthLabel">topic</label><input class="fullWidthField" name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic"><br>
-            <label class="fullWidthLabel">TLS</label><input name="tls" type="checkbox" rv-checked="widget:tls">
+            <label>host</label> <input name="host" type="text" placeholder="broker host" rv-value="widget:host"><br>
+            <label>port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port"><br>
+            <label>topic</label> <input name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic"><br>
+            <label>TLS</label> <input name="tls" type="checkbox" rv-checked="widget:tls">
             <hr>
-            <label class="fullWidthLabel">user</label><input class="fullWidthField" name="username" type="text" rv-value="widget:username"><br>
-            <label class="fullWidthLabel">pass</label><input class="fullWidthField" name="password" type="password" rv-value="widget:password">
+            <label>user</label> <input name="username" type="text" rv-value="widget:username"><br>
+            <label>pass</label> <input name="password" type="password" rv-value="widget:password">
             <hr>
-            <div class="valueType">
-              <label class="narrowLabel">float</label> <input type="radio" value="float" rv-checked="widget:valueType">
-              <label class="narrowLabel">int</label> <input type="radio" value="int" rv-checked="widget:valueType">
-            </div>
-            <label class="fullWidthLabel">min ms</label><input class="moreParam" style="margin-right:8px" name="sendInterval" type="text" pattern="[0-9]*" rv-value="widget:sendInterval">
+            <label>float</label> <input type="radio" value="float" rv-checked="widget:valueType">
+            <label class="narrowLabel">int</label> <input type="radio" value="int" rv-checked="widget:valueType"><br>
+            <label>min ms</label> <input class="moreParam" style="margin-right:8px" name="sendInterval" type="text" pattern="[0-9]*" rv-value="widget:sendInterval">
             <label class="narrowLabel">avg</label> <input name="averageInputs" type="checkbox" rv-checked="widget:averageInputs">
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/cloudout/" target="_blank">Widget help</a>

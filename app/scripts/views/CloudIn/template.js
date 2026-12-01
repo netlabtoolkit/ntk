@@ -37,13 +37,13 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label class="fullWidthLabel">host</label><input class="fullWidthField" name="host" type="text" placeholder="broker host" rv-value="widget:host"><br>
-            <label class="fullWidthLabel">port</label><input class="port" type="text" pattern="[0-9]*" rv-value="widget:port"><br>
-            <label class="fullWidthLabel">topic</label><input class="fullWidthField" name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic"><br>
-            <label class="fullWidthLabel">TLS</label><input name="tls" type="checkbox" rv-checked="widget:tls">
+            <label>host</label> <input name="host" type="text" placeholder="broker host" rv-value="widget:host"><br>
+            <label>port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port"><br>
+            <label>topic</label> <input name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic"><br>
+            <label>TLS</label> <input name="tls" type="checkbox" rv-checked="widget:tls">
             <hr>
-            <label class="fullWidthLabel">user</label><input class="fullWidthField" name="username" type="text" rv-value="widget:username"><br>
-            <label class="fullWidthLabel">pass</label><input class="fullWidthField" name="password" type="password" rv-value="widget:password">
+            <label>user</label> <input name="username" type="text" rv-value="widget:username"><br>
+            <label>pass</label> <input name="password" type="password" rv-value="widget:password">
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/cloudin/" target="_blank">Widget help</a>
         </div>

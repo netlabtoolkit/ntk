@@ -8,24 +8,17 @@
 	// inputs default to their browser width) without wrapping - matches
 	// CloudOut's panel width so the two look consistent.
 	.widgetBottom .content {
-		width: 250px;
+		width: 232px;
 
 		.keys {
 			width: 120px;
 		}
 
-		// host and topic: a narrow label and a field filling the rest of
-		// the line, so long broker topics (ThingsCon/feeds/thingscon6,
-		// asked for 2026-12-01) fit without a line of their own.
-		.fullWidthLabel {
-			display: inline-block;
-			width: 42px;
-		}
-		.fullWidthField {
-			display: inline-block;
-			width: calc(100% - 46px);
+		// Text fields fill the line beside the label, for long broker
+		// topics (ThingsCon/feeds/thingscon6, 2026-12-01).
+		input[name=host], input[name=topic], input[name=username], input[name=password] {
+			width: calc(100% - 66px);
 			box-sizing: border-box;
-			margin-bottom: 4px;
 		}
 	}
 

@@ -27,7 +27,7 @@ The CloudIn widget subscribes to an [MQTT](https://en.wikipedia.org/wiki/MQTT) t
 
 ## Settings in the more panel
 
-<img src="images/cloudin-more.png" width="252" alt="The CloudIn more panel: host io.adafruit.com, port 1883, topic ThingsCon/feeds/thingscon6, TLS, user and pass">
+<img src="images/cloudin-more.png" width="234" alt="The CloudIn more panel: host io.adafruit.com, port 1883, topic ThingsCon/feeds/thingscon6, TLS, user and pass">
 
 - **host** - the broker's address (e.g. `io.adafruit.com`, or a LAN IP for a broker on your own network).
 - **port** - the broker's port. `1883` is the standard plain (non-TLS) MQTT port; `8883` is the standard TLS port.
