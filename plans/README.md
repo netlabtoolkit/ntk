@@ -228,7 +228,7 @@ no longer comes first.
    clears more than the socket.io removal would, for less work.
 3. **Canvas features**, in the [canvas editing order](#canvas-editing-order)
    below - what people using NTK will actually notice. None of it up to
-   zoom needs the wiring rebuild.
+   zoom (including cable drawing) needs the wiring rebuild.
 4. **socket.io / loopback removal** (build-order steps 1-2) when it
    unlocks something: just before macros or the iPad port. With the
    server loopback-only it's no longer urgent, but still worth doing for
@@ -241,8 +241,8 @@ rebuild; network exposure (fixed by 1) and complexity were the real ones.
 ## Canvas editing order
 
 Set 2026-12-01: the order for the patch-editing features - pan, zoom,
-multi-select, copy / paste, undo and macros. It refines steps 3-4 of the
-build order above. Steps 1-5 here don't depend on the wiring rebuild
+multi-select, copy / paste, undo, cable drawing and macros. It refines steps 3-4 of the
+build order above. Steps 1-6 here don't depend on the wiring rebuild
 (build-order steps 1-2) and can come before it; only macros wait for it.
 
 1. **Pan** ([infinite canvas](infinite-canvas.md), panning half).
@@ -269,13 +269,33 @@ build order above. Steps 1-5 here don't depend on the wiring rebuild
 4. **Copy / paste of a selection** - nearly free after 2 and 3:
    Duplicate's path applied to a set, plus the cables between them and the
    system clipboard.
-5. **Zoom** ([infinite canvas](infinite-canvas.md), zoom half). The
+5. **Cable drawing** - curved and styled cables. Today
+   `bower_components/cable-manager/CableManager.js` (114 lines) draws each
+   cable as one straight SVG path (`M x,y l dx,dy`, grey, 2 px). Recommended:
+   extend it rather than adopt a library - a cubic Bezier (leaving the
+   outlet and reaching the inlet horizontally, as in Max / Pure Data /
+   Node-RED) is a one-line change to the path, and styling becomes CSS
+   classes per cable, all still in the one SVG layer that pan moves and
+   zoom will scale. Ideas, in the spirit of showing what's happening:
+   colour by what flows (numbers, text, trigger / next pulses), a brief
+   glow or moving dashes when a value passes (makes **next** pulses
+   visible), highlight on hover / selection, and a wider invisible hit
+   area so a cable is easier to click and delete. Before zoom, so the new
+   drawing is written zoom-aware once. Not part of the internal wiring
+   rebuild - it's drawing only.
+   - Alternatives looked at (2026-12-01): jsPlumb Community (MIT, Bezier /
+     flowchart connectors) wants to own dragging and endpoints, clashing
+     with NTK's jQuery UI dragging and ports; LeaderLine is unmaintained
+     (~2020) and puts one SVG per line on the body, against pan / zoom;
+     node-editor frameworks (Drawflow, Rete.js, LiteGraph) would replace
+     the whole canvas.
+6. **Zoom** ([infinite canvas](infinite-canvas.md), zoom half). The
    hardest interaction piece: cables, jQuery UI dragging and the on-canvas
    boxes (Text, Image, Knob, Button, Video) all do pixel maths a scale
    factor breaks. After selection and paste, so their maths is settled and
    converted to zoomed coordinates once. With pan in place it's less
    urgent.
-6. **[Macros](macro-widget.md)** - last. Needs selection (what goes in)
+7. **[Macros](macro-widget.md)** - last. Needs selection (what goes in)
    and copy / paste's serialization (a macro is roughly a saved selection
    with outer ports), and leans hardest on the wiring internals, so it
    should follow the wiring rebuild rather than be built on socket.io and
