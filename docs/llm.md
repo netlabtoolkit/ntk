@@ -121,7 +121,7 @@ A PDF that's scanned/image-only (no real text layer) shows "No extractable text 
 
 ## Settings in the more panel
 
-<img src="images/llm-more.png" width="368" alt="The LLM more panel: the prompt box, auto-send with its settle time, the trigger threshold, length, Markdown and temperature, then provider, model and the key row, and the closed personality, document attachment and advanced sections">
+<img src="images/llm-more.png" width="332" alt="The LLM more panel: the prompt box, auto-send with its settle time, the trigger threshold, length, Markdown and temperature, then provider, model and the key row, and the closed personality, document attachment and advanced sections">
 
 - **auto-send prompts from the inlet** (not when something is wired to trigger) and **settle (ms)** — see "How it works" above.
 - **trigger threshold** — the level on the **trigger** port (0–1023) that sends (default 512).
