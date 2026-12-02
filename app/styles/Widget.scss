@@ -1968,6 +1968,19 @@ body.ntk-monitoring .monitorBlockOverlay {
             select { flex: 1 1 auto; min-width: 0; }
             input { flex: 1 1 auto; min-width: 0; }
         }
+        // LLM trait slots: the category on its own line above the term.
+        .documentSourceRow { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+        textarea.documentTypedInput { width: 100%; box-sizing: border-box; margin-bottom: 3px; }
+        .traitRow { flex-wrap: wrap; }
+        // A gap between slots 1-2 and 3-4, so each category reads as
+        // belonging to the term under it, not to the row below.
+        .traitRow:has(.traitCategory[data-slot="3"]),
+        .traitRow:has(.traitCategory[data-slot="4"]) { margin-top: 10px; }
+        // Purpose and audience, set apart from the traits above them.
+        .f:has(.formatSelect), .f:has(.audienceSelect) { margin-top: 12px; }
+        // Narrower than the term below it (the margin keeps the term on its
+        // own line), so it reads as a heading that controls that dropdown.
+        .traitRow select.traitCategory { flex: 0 0 62%; margin-right: 38%; font-size: 0.8em; opacity: 0.85; }
 
         .personalityButtons {
             display: flex;

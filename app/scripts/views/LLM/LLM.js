@@ -24,6 +24,31 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		argue: 'Argue against the following text, making the strongest case for the opposing view. Output only the argument.',
 	};
 
+	// Trait categories (2026-12-01, for the "Things That Care" workshop):
+	// each trait slot has a category dropdown that limits its term
+	// dropdown to that category. Terms may appear in several categories.
+	// A patch saves only the term; its category is found again on load.
+	var TRAIT_CATEGORIES = [
+		['Care', ['gentle', 'compassionate', 'patient', 'reassuring', 'encouraging', 'warm', 'kind', 'attentive', 'nurturing', 'caretaker']],
+		['Community', ['civic-minded', 'communitarian', 'neighborly', 'public-spirited', 'organizer', 'connector', 'unifier', 'fair-minded', 'respectful', 'inclusive', 'welcoming', 'diplomatic']],
+		['Environment', ['environmentalist', 'steward', 'caretaker', 'protective', 'concerned', 'observant', 'hopeful', 'patient', 'urgent', 'honest']],
+		['Mood', ['cheerful', 'grumpy', 'shy', 'nervous', 'bored', 'enthusiastic', 'calm', 'angry', 'playful']],
+		['Character', ['curious', 'wise', 'childlike', 'mischievous', 'mysterious', 'deadpan', 'confident', 'unsure', 'tentative']],
+		['Voice', ['humor', 'sarcasm', 'playfulness', 'poetic', 'eloquence', 'metaphorical', 'conversational', 'conciseness', 'verbosity']],
+		['Thinking', ['scientific', 'speculation', 'creativity', 'originality', 'clarity', 'accuracy', 'fair-minded', 'confident', 'unsure']],
+		['Business', ['professionalism', 'business', 'persuasive', 'sales', 'organizer', 'clarity', 'conciseness', 'confident']],
+		['Politics', ['political', 'liberal', 'centrist', 'conservative', 'civic-minded', 'persuasive']],
+	];
+	var DEFAULT_TRAIT_CATEGORIES = ['Care', 'Community', 'Mood', 'Voice'];
+	function traitCategoryTerms(name) {
+		var c = _.find(TRAIT_CATEGORIES, function(c) { return c[0] === name; });
+		return c ? c[1] : [];
+	}
+	function categoryOfTrait(term) {
+		var c = _.find(TRAIT_CATEGORIES, function(c) { return c[1].indexOf(term) !== -1; });
+		return c ? c[0] : null;
+	}
+
 	// Personality-trait options for each of the 4 trait dropdowns.
 	// 'none' = skip, 'other' = use the adjacent free-text field.
 	var TRAITS = ['none', 'humor', 'sarcasm', 'professionalism', 'scientific',
@@ -40,6 +65,17 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		// "The purpose of the text is ___." ('' = omit the clause entirely.)
 		format: [
 			['', '(none)'],
+			// Community and care purposes first (2026-12-02, "Things That Care").
+			['a spoken reply, short and with no lists or markdown, as it will be read aloud', 'a spoken reply'],
+			['a check-in', 'a check-in'],
+			['a thank-you note', 'a thank-you note'],
+			['a welcome or invitation', 'a welcome or invitation'],
+			['a calm warning', 'a calm warning'],
+			['an announcement', 'an announcement'],
+			['a status update', 'a status update'],
+			['a report', 'a report'],
+			['a summary of what people said', 'a summary of what people said'],
+			['a proposal', 'a proposal'],
 			['an executive summary', 'an executive summary'],
 			['a case study', 'a case study'],
 			['a memoir', 'a memoir'],
@@ -53,6 +89,15 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		// "Write for this audience: ___." ('' = omit the clause entirely.)
 		audience: [
 			['', '(none)'],
+			['the community', 'the community'],
+			['a neighbor', 'a neighbor'],
+			['a committee', 'a committee'],
+			['a newcomer', 'a newcomer'],
+			['a visitor', 'a visitor'],
+			['an elder', 'an elder'],
+			['a child', 'a child'],
+			['a volunteer', 'a volunteer'],
+			['someone who speaks another language', 'someone who speaks another language'],
 			['an executive', 'an executive'],
 			['an engineer', 'an engineer'],
 			['a scientist', 'a scientist'],
@@ -164,6 +209,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			'change .modelSelect': 'onModelSelectChange',
 			'click .setupKey': 'openKeysFile',
 			'change .traitSelect': 'traitSelectChange',
+			'change .traitCategory': 'traitCategoryChange',
 			'change .choiceSelect': 'choiceSelectChange',
 			'input .tempSlider': 'onTempSlider',
 			'change .tempSlider': 'onTempSlider',
@@ -229,10 +275,10 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
 				// 4 trait dropdowns + a free-text field each (used when
 				// the dropdown is set to 'other').
-				trait1: 'none', trait1Custom: '',
-				trait2: 'none', trait2Custom: '',
-				trait3: 'none', trait3Custom: '',
-				trait4: 'none', trait4Custom: '',
+				trait1: 'none', trait1Custom: '', trait1Category: DEFAULT_TRAIT_CATEGORIES[0],
+				trait2: 'none', trait2Custom: '', trait2Category: DEFAULT_TRAIT_CATEGORIES[1],
+				trait3: 'none', trait3Custom: '', trait3Category: DEFAULT_TRAIT_CATEGORIES[2],
+				trait4: 'none', trait4Custom: '', trait4Category: DEFAULT_TRAIT_CATEGORIES[3],
 
 				format: '',        // one of CHOICES.format, or 'other'
 				formatCustom: '',
@@ -275,6 +321,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				// documentPath is kept only for the "Show in Finder" button -
 				// nothing else in the widget depends on the source file
 				// still being there.
+				// documentSource: 'file' (browse) or 'typed' (documentTyped
+				// becomes the document) - 2026-12-02.
+				documentSource: 'file',
+				documentTyped: '',
+				documentIsTyped: false,
 				documentName: '',
 				documentPath: '',
 				documentText: '',
@@ -528,7 +579,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 					&& 'Write in the same voice, tone, and personality as the reference document above - its prose style, attitude, and point of view.',
 				docText && m.get('documentGrounded')
 					&& "Answer using only the information in the reference document above. If the answer isn't there, say the document doesn't cover it rather than guessing or using outside knowledge.",
-				traits.length && ('Write with these qualities: ' + traits.join(', ') + '.'),
+				traits.length && ('Write with these qualities and roles: ' + traits.join(', ') + '.'),
 				format && ('The purpose of the text is ' + format + '.'),
 				audience && ('Write for this audience: ' + audience + '.'),
 				this.lengthClause(mode, parseInt(m.get('length'), 10)),
@@ -667,14 +718,48 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			this.$('.traitSelect').each(function() {
 				var slot = $(this).data('slot');
 				var current = self.model.get('trait' + slot) || 'none';
+				var category = self.model.get('trait' + slot + 'Category') || DEFAULT_TRAIT_CATEGORIES[slot - 1];
+				var terms = traitCategoryTerms(category);
+				// A term from a saved patch shows its own category.
+				if(current !== 'none' && current !== 'other' && terms.indexOf(current) === -1) {
+					var found = categoryOfTrait(current);
+					if(found) { category = found; terms = traitCategoryTerms(found); }
+				}
+				if(self.model.get('trait' + slot + 'Category') !== category) {
+					self.model.set('trait' + slot + 'Category', category, {silent: true});
+				}
+				var cat = self.$('.traitCategory[data-slot="' + slot + '"]').get(0);
+				if(cat) {
+					cat.innerHTML = '';
+					TRAIT_CATEGORIES.forEach(function(c) { cat.appendChild(new Option(c[0], c[0])); });
+					cat.value = category;
+				}
 				this.innerHTML = '';
-				for(var i = 0; i < TRAITS.length; i++) {
-					this.appendChild(new Option(TRAITS[i] === 'none' ? '(none)' : TRAITS[i], TRAITS[i]));
+				this.appendChild(new Option('(none)', 'none'));
+				terms.forEach(function(t) { this.appendChild(new Option(t, t)); }, this);
+				// A term no category has any more (an old patch) still shows.
+				if(current !== 'none' && current !== 'other' && terms.indexOf(current) === -1) {
+					this.appendChild(new Option(current, current));
 				}
 				this.appendChild(new Option('other…', 'other'));
 				this.value = current;
 			});
 			this.updateTraitCustomVisibility();
+		},
+
+		traitCategoryChange: function(e) {
+			var slot = $(e.currentTarget).data('slot');
+			var category = $(e.currentTarget).val();
+			var set = {};
+			set['trait' + slot + 'Category'] = category;
+			// A term not in the new category would be hidden but still in
+			// the prompt, so the slot starts at (none).
+			var current = this.model.get('trait' + slot);
+			if(current !== 'other' && traitCategoryTerms(category).indexOf(current) === -1) {
+				set['trait' + slot] = 'none';
+			}
+			this.model.set(set);
+			this.populateTraitSelects();
 		},
 
 		updateTraitCustomVisibility: function() {
@@ -733,11 +818,15 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		// Randomise only the traits and temperature - purpose and audience
 		// are left alone (they're task-specific, not a "personality").
 		randomPersonality: function() {
-			var shuffled = _.shuffle(_.without(TRAITS, 'none'));
+			// A random term from each slot's own category, so random stays
+			// within the categories chosen (Care, Community... by default).
 			var count = 2 + Math.floor(Math.random() * 3); // 2..4 traits
-			var set = {};
+			var set = {}, used = [];
 			for(var i = 1; i <= 4; i++) {
-				set['trait' + i] = i <= count ? shuffled[i - 1] : 'none';
+				var terms = _.difference(traitCategoryTerms(this.model.get('trait' + i + 'Category')), used);
+				var pick = i <= count && terms.length ? terms[Math.floor(Math.random() * terms.length)] : 'none';
+				if(pick !== 'none') { used.push(pick); }
+				set['trait' + i] = pick;
 				set['trait' + i + 'Custom'] = '';
 			}
 			var max = this.model.get('provider') === 'anthropic' ? 1 : 2;
@@ -755,6 +844,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			for(var i = 1; i <= 4; i++) {
 				set['trait' + i] = 'none';
 				set['trait' + i + 'Custom'] = '';
+				set['trait' + i + 'Category'] = DEFAULT_TRAIT_CATEGORIES[i - 1];
 			}
 			this.model.set(set);
 			this.syncPersonalityUI();
@@ -841,9 +931,21 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			});
 		},
 
+		applyTypedDocument: function() {
+			var text = String(this.model.get('documentTyped') || '');
+			var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+			this.model.set({documentText: text, documentName: words ? 'typed text' : '',
+				documentWordCount: words, documentPath: '', documentTruncated: false});
+		},
+
 		onLiveTextInput: function(e) {
 			var field = e.currentTarget.dataset.field;
+			// Typing a prompt doesn't auto-send (it sent mid-sentence after
+			// a 2 s pause, 2026-12-02): only prompts arriving on the inlet
+			// do. A typed prompt goes with the send button.
+			this._typing = true;
 			if(field) { this.model.set(field, e.currentTarget.value); }
+			this._typing = false;
 		},
 
 		// ---- send ----
@@ -1134,11 +1236,23 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				if(prompt !== restored) { this._restoredPrompt = ''; }
 			}
 
+			// A typed document: the text box is the document. Switching
+			// source clears what was there, so a file and typed text never mix.
+			if(changed.documentSource !== undefined) {
+				var typedMode = this.model.get('documentSource') === 'typed';
+				this.model.set({documentIsTyped: typedMode, documentName: '', documentPath: '', documentText: '',
+					documentWordCount: 0, documentTruncated: false, documentError: ''});
+				if(typedMode) { this.applyTypedDocument(); }
+			}
+			if(changed.documentTyped !== undefined && this.model.get('documentSource') === 'typed') {
+				this.applyTypedDocument();
+			}
+
 			// Auto-send on a new prompt (debounced, on by default) - but
 			// not while start is wired: start says when to send, and a
 			// prompt and its done arriving together (SpeechIn's text and
 			// done) would otherwise send twice.
-			if(changed.in !== undefined && this.model.get('autoSend') && !this._restoring && !this.startWired()) {
+			if(changed.in !== undefined && this.model.get('autoSend') && !this._restoring && !this._typing && !this.startWired()) {
 				var self = this;
 				var delay = parseInt(this.model.get('autoSendDelay'), 10);
 				if(isNaN(delay) || delay < 0) { delay = 2000; }

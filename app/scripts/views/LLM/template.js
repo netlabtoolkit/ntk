@@ -42,7 +42,7 @@
                 <textarea class="promptInput database" data-field="in" rv-value="widget:in" rows="3" placeholder="Type a question or text, or wire something into the 'prompt' inlet."></textarea>
             </div>
             <div class="f wide autoSendRow">
-                <label class="checkRow" title="with something wired to trigger, trigger alone sends"><input type="checkbox" rv-checked="widget:autoSend" /> auto-send on new prompt, when trigger isn't wired</label>
+                <label class="checkRow" title="with something wired to trigger, trigger alone sends"><input type="checkbox" rv-checked="widget:autoSend" /> auto-send prompts from the inlet</label>
                 <span class="inlineMini" rv-show="widget:autoSend">
                     <label>settle (ms)</label>
                     <input class="moreParam autoSendDelay" type="text" pattern="[0-9]*" rv-value="widget:autoSendDelay">
@@ -102,37 +102,6 @@
 
             <hr>
 
-            <div class="f wide moreDisclosureToggle" data-field="documentOpen" rv-class-open="widget:documentOpen">
-                <span class="disclosureArrow">▸</span> document attachment <span class="disclosureHint">(browse, voice/personality, grounded)</span>
-            </div>
-
-            <div class="documentDetails" rv-show="widget:documentOpen">
-                <div class="f wide documentMore">
-                    <div class="documentHeaderRow">
-                        <label>attached document</label>
-                        <span class="documentNameInline" rv-show="widget:documentName">
-                            <span rv-text="widget:documentName"></span>
-                            <span rv-show="widget:documentWordCount" class="documentWordCount">(<span rv-text="widget:documentWordCount"></span> words<span rv-show="widget:documentTruncated">, truncated</span>)</span>
-                        </span>
-                        <span class="documentNameInline" rv-hide="widget:documentName">none</span>
-                    </div>
-                    <div class="documentStatus">
-                        <button class="removeDocument" rv-show="widget:documentName" type="button">remove</button>
-                        <button class="showDocumentInFolder" rv-show="widget:documentName" type="button">Show in Finder</button>
-                        <button class="attachDocument" rv-hide="widget:documentName" type="button">📎 browse</button>
-                    </div>
-                    <div class="documentError" rv-show="widget:documentError" rv-text="widget:documentError"></div>
-                </div>
-                <div class="f wide">
-                    <label class="checkRow"><input type="checkbox" rv-checked="widget:documentMatchStyle" /> match its voice &amp; personality</label>
-                </div>
-                <div class="f wide">
-                    <label class="checkRow"><input type="checkbox" rv-checked="widget:documentGrounded" /> answer only from it (grounded)</label>
-                </div>
-            </div>
-
-            <hr>
-
             <div class="f wide moreDisclosureToggle" data-field="personalityOpen" rv-class-open="widget:personalityOpen">
                 <span class="disclosureArrow">▸</span> personality <span class="disclosureHint">(traits, purpose, audience)</span>
             </div>
@@ -145,18 +114,22 @@
                 </div>
 
                 <div class="traitRow">
+                    <select class="traitCategory" data-slot="1" title="category"></select>
                     <select class="traitSelect" data-slot="1"></select>
                     <input class="traitCustom" data-slot="1" type="text" placeholder="your own" rv-value="widget:trait1Custom">
                 </div>
                 <div class="traitRow">
+                    <select class="traitCategory" data-slot="2" title="category"></select>
                     <select class="traitSelect" data-slot="2"></select>
                     <input class="traitCustom" data-slot="2" type="text" placeholder="your own" rv-value="widget:trait2Custom">
                 </div>
                 <div class="traitRow">
+                    <select class="traitCategory" data-slot="3" title="category"></select>
                     <select class="traitSelect" data-slot="3"></select>
                     <input class="traitCustom" data-slot="3" type="text" placeholder="your own" rv-value="widget:trait3Custom">
                 </div>
                 <div class="traitRow">
+                    <select class="traitCategory" data-slot="4" title="category"></select>
                     <select class="traitSelect" data-slot="4"></select>
                     <input class="traitCustom" data-slot="4" type="text" placeholder="your own" rv-value="widget:trait4Custom">
                 </div>
@@ -174,6 +147,45 @@
                         <select class="choiceSelect audienceSelect" data-field="audience"></select>
                         <input class="audienceCustom" type="text" placeholder="your own" rv-value="widget:audienceCustom">
                     </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="f wide moreDisclosureToggle" data-field="documentOpen" rv-class-open="widget:documentOpen">
+                <span class="disclosureArrow">▸</span> document attachment <span class="disclosureHint">(a file or typed text, voice/personality, grounded)</span>
+            </div>
+
+            <div class="documentDetails" rv-show="widget:documentOpen">
+                <div class="f wide documentMore">
+                    <div class="documentHeaderRow">
+                        <label>attached document</label>
+                        <span class="documentNameInline" rv-show="widget:documentName">
+                            <span rv-text="widget:documentName"></span>
+                            <span rv-show="widget:documentWordCount" class="documentWordCount">(<span rv-text="widget:documentWordCount"></span> words<span rv-show="widget:documentTruncated">, truncated</span>)</span>
+                        </span>
+                        <span class="documentNameInline" rv-hide="widget:documentName">none</span>
+                    </div>
+                    <div class="documentSourceRow">
+                        <label>source</label>
+                        <select class="documentSource" rv-value="widget:documentSource">
+                            <option value="file">file</option>
+                            <option value="typed">typed text</option>
+                        </select>
+                    </div>
+                    <textarea class="database documentTypedInput" data-field="documentTyped" rv-value="widget:documentTyped" rv-show="widget:documentIsTyped" rows="5" placeholder="Type or paste the document here"></textarea>
+                    <div class="documentStatus" rv-hide="widget:documentIsTyped">
+                        <button class="removeDocument" rv-show="widget:documentName" type="button">remove</button>
+                        <button class="showDocumentInFolder" rv-show="widget:documentName" type="button">Show in Finder</button>
+                        <button class="attachDocument" rv-hide="widget:documentName" type="button">📎 browse</button>
+                    </div>
+                    <div class="documentError" rv-show="widget:documentError" rv-text="widget:documentError"></div>
+                </div>
+                <div class="f wide">
+                    <label class="checkRow"><input type="checkbox" rv-checked="widget:documentMatchStyle" /> match its voice &amp; personality</label>
+                </div>
+                <div class="f wide">
+                    <label class="checkRow"><input type="checkbox" rv-checked="widget:documentGrounded" /> answer only from it (grounded)</label>
                 </div>
             </div>
 
