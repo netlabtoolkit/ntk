@@ -524,6 +524,12 @@ module.exports = function(options) {
 						continue;
 					}
 
+					// A Cloud connection (CloudOut) can send text as well as
+					// numbers: text goes through as it is instead of becoming
+					// NaN. Every other device only takes numbers.
+					var rawValue = options.model[field];
+					var textValue = /^Cloud:/.test(hardwareKey) && typeof rawValue === 'string' && (rawValue.trim() === '' || isNaN(rawValue));
+
 					// If there is no model to update, try to instantiate one
 					if(selectedModel == undefined) {
 
@@ -532,7 +538,7 @@ module.exports = function(options) {
 
 						console.log('[Hardware] opening', hardwareKey, '- widget value update');
 						self.bindModelToTransport(self.hardwareModels[hardwareKey]);
-						self.hardwareModels[hardwareKey].set(field, parseInt(options.model[field], 10), options.modeRequested);
+						self.hardwareModels[hardwareKey].set(field, textValue ? rawValue : parseInt(rawValue, 10), options.modeRequested);
 					}
 					else {
 						// Extra throttling for network latency
@@ -541,10 +547,10 @@ module.exports = function(options) {
 								clearTimeout(deviceUpdateThrottleID);
 							}
 
-							self.queueHandler.addToQueue({field: field, value: parseFloat(options.model[field], 10), model: selectedModel, modeRequested: options.modeRequested});
+							self.queueHandler.addToQueue({field: field, value: textValue ? rawValue : parseFloat(rawValue, 10), model: selectedModel, modeRequested: options.modeRequested});
 						}
 						else {
-							selectedModel.set(field, parseFloat(options.model[field], 10), options.modeRequested);
+							selectedModel.set(field, textValue ? rawValue : parseFloat(rawValue, 10), options.modeRequested);
 						}
 					}
 				}

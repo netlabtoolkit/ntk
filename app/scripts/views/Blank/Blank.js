@@ -111,6 +111,9 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			// rv-* binder at that moment. Register after it and the
 			// binding is silently never wired up.
 			rivets.binders.knob = function(el, value) {
+				// Text (a CloudIn/CloudOut message) leaves every dial alone: this
+				// binder is one global that the last widget rendered redefines.
+				if(typeof value === 'string' && value.trim() !== '' && isNaN(value)) { return; }
 				el.value = value;
 				$(el).val(value);
 				$(el).trigger('change');

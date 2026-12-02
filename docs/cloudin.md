@@ -23,6 +23,7 @@ The CloudIn widget subscribes to an [MQTT](https://en.wikipedia.org/wiki/MQTT) t
   - **Bad user/pass**, **Host not found**, **Refused**, **Timed out**, **No host set** - the connection failed, and why. **Connect error** for anything else.
   - **Topic error** - connected, but the broker rejected this topic (on Adafruit IO, usually a topic not in the `USERNAME/feeds/FEEDKEY` form).
 - The raw incoming value is shown in the upper display, scaled to the output range set by the two range fields, and sent out the outlet (shown in the lower display).
+- A **text** message (from a CloudOut sending an LLM reply, say, or any other client publishing words) goes out the outlet as it is, without scaling, so you can wire it into a Text, SpeechOut or LLM widget. Both displays show it, cut off with "…" when it's long.
 - The dial in the widget body lets you **simulate an incoming message** - drag it to send a test value (0-1023) out the outlet without a broker connected at all. Use it to build and verify the rest of your patch before the sender is set up.
 
 ## Settings in the more panel

@@ -4,6 +4,9 @@
 
 	}
 
+	// Text messages fit the number displays, cut off with an ellipsis.
+	.widgetBody .display { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
 	// Wide enough for the AIO key/feed key fields (unconstrained .keys
 	// inputs default to their browser width) without wrapping - matches
 	// CloudOut's panel width so the two look consistent.

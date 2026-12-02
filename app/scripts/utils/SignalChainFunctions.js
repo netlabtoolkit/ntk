@@ -104,7 +104,7 @@ function () {
 		 * @return {number}
 		 */
 		roundToInt: function(input, model) {
-			if(model.valueType === 'int') {
+			if(model.valueType === 'int' && input !== '' && !isNaN(input)) {
 				return Math.round(parseFloat(input, 10));
 			}
 

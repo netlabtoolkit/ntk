@@ -431,6 +431,13 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				}
 			}
             // rivets formatters
+            // Numbers rounded like 'rounded', text shown as it is
+            // (CloudIn/CloudOut carry text as well as numbers, 2026-12-02).
+            rivets.formatters.roundedOrText = function (value){
+                if (value === undefined || value === null || value === '') return '--';
+                if (isNaN(value)) return String(value);
+                return Number(value).toFixed(0);
+            }
             rivets.formatters.rounded = function (value){
                 if (isNaN(value)) return '--';
                 else return Number(value).toFixed(0);

@@ -140,6 +140,9 @@ function (Backbone, App, rivets ) {
 	// its big dial when its small one turned (Phil, 2026-11-30).
 	// Registered here, before any widget renders, it's always in place.
 	rivets.binders.knob = function(el, value) {
+		// Text (a CloudIn/CloudOut message) leaves every dial alone: this
+		// binder is one global that the last widget rendered redefines.
+		if(typeof value === 'string' && value.trim() !== '' && isNaN(value)) { return; }
 		el.value = value;
 		window.jQuery(el).val(value).trigger('change');
 	};

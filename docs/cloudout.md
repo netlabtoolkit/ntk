@@ -15,6 +15,7 @@ The CloudOut widget publishes its incoming value to an [MQTT](https://en.wikiped
 ## How it works
 
 - Wire a widget into CloudOut's inlet (left edge). CloudOut connects to the broker at **host**/**port** and publishes to **topic**.
+- CloudOut sends **text** as well as numbers: wire in an LLM, SpeechIn or Text widget and its words are published as they are, and a CloudIn on the same topic receives them. Both displays show the text, cut off with "…" when it's long. **float / int**, **avg** and the dial only apply to numbers.
 - The checkbox on the right edge turns sending on and off. **It is off by default** - nothing is sent until you check it, and CloudOut never auto-reconnects on its own when a patch loads, even if it was checked when the patch was saved.
 - The upper display shows the incoming value. The lower display shows the last value CloudOut actually sent, and stays on that number until the next real send - it does not continuously track the incoming value the way the upper display does. Each time a value is sent, it **blinks red**, then fades back to black over the **min ms** interval.
 - Under the status line, **send in 1.2s** counts down to the next moment CloudOut is allowed to send (see **min ms** below). It's **red** while counting: a new value arriving then waits until the countdown ends. Grey means the next change goes out straight away.

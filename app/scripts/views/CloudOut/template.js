@@ -13,8 +13,8 @@
 
     <div class="widgetBody">
         <div class="dialwrapper" style="position:relative;">
-           <div class="display invalue" rv-text="widget:in | rounded">100</div>
-            <div class="display outvalue" rv-text="widget:displayOut | rounded">1023</div>
+           <div class="display invalue" rv-text="widget:in | roundedOrText">100</div>
+            <div class="display outvalue" rv-text="widget:displayOut | roundedOrText">1023</div>
             <div style="position:relative;"><input type="text" class="dial" rv-value="widget:in" rv-knob="widget:in"/></div>
         </div>
         <br><div class='timeLeft' rv-class-cloudconnected="widget:cloudConnected" rv-class-clouderror="widget:cloudError" rv-title="widget:cloudErrorDetail" rv-text="widget:cloudStatusLabel"></div>

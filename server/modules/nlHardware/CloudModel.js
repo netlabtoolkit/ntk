@@ -371,6 +371,23 @@ module.exports = function(attributes) {
 				return this;
 			}
 
+			// Nothing to send: an empty text (an LLM clears its output
+			// while it works on the next reply) or a value that isn't a
+			// number or text. Adafruit IO rejects an empty message with
+			// "data missing required value" (2026-12-02).
+			if (value === undefined || value === null || String(value).trim() === '' || (typeof value === 'number' && isNaN(value))) {
+				return this;
+			}
+
+			// The widget side hands each new value over twice; without
+			// this every message went to the broker twice, counting
+			// double against Adafruit IO's 30-a-minute limit
+			// (2026-12-02). The same value again within a second is that
+			// duplicate, not a new message.
+			if (String(value) === this.lastPublishedValue[field] && (Date.now() - (this.lastPublishedAt[field] || 0)) < 1000) {
+				return this;
+			}
+
 			// Feedback-loop guard - see the constructor comment. Skip
 			// entirely (don't even update 'sending' or accumulate into
 			// the averaging state below) if this exact value was JUST
@@ -427,7 +444,8 @@ module.exports = function(attributes) {
 				if (!self.client) {
 					return;
 				}
-				var toSend = self.averageInputs[field]
+				// Text can't be averaged: it's sent as the latest value.
+				var toSend = self.averageInputs[field] && !isNaN(self.pendingSum[field])
 					? Math.round(self.pendingSum[field] / self.pendingCount[field])
 					: self.sending[field];
 				console.log('[CloudOut] publishing', field, '=', toSend, '(averaged over', self.pendingCount[field], 'samples, sum:', self.pendingSum[field], ')');

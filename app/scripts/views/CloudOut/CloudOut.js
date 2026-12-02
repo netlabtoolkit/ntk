@@ -493,6 +493,11 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 			});
 
 			rivets.binders.knob = function(el, value) {
+				// Text (a CloudIn/CloudOut message) leaves every dial alone: this
+				// binder is one global that the last widget rendered redefines.
+				if(typeof value === 'string' && value.trim() !== '' && isNaN(value)) { return; }
+				// Text leaves the dial where it is.
+				if(value === '' || value === null || value === undefined || isNaN(value)) { return; }
 				el.value = value;
 				$(el).val(value);
 				$(el).trigger('change');

@@ -78,11 +78,25 @@ The keys live only in that file — they are never written into the `.ntk` patch
 
 Click **▸ personality** in the "more" panel to open it (closed by default — it's a lot of controls for something you won't always need). It builds part of the system prompt from a set of structured choices; as you change them, the assembled prompt updates live at the bottom of the panel so you can see exactly what the model is being told.
 
-- **random** — set the four traits and the temperature to a random combination (purpose and audience are left as they are). Good for exploring tones you wouldn't have picked.
-- **reset** — clear the personality back to defaults: all traits none, purpose/audience/extra-instructions empty, length 100, temperature 0.7. (The response task is left alone.)
-- **4 trait dropdowns** — qualities to write with (humor, scientific, conciseness, persuasive, conservative, kind…). Set any to **other…** to type your own.
-- **purpose** — what the text is for: "an executive summary", "an essay", "an email", "a social media post", "a bulleted list"… or **other…** for your own. **(none)** adds no purpose instruction.
-- **audience** — "an executive", "an engineer", "a general reader", "a friend"… or **other…**. **(none)** adds no audience instruction.
+- **4 traits** — qualities and roles to write with. Each has a small **category** dropdown above it that sets which terms it offers:
+
+  | Category | Terms |
+  |---|---|
+  | Care | gentle, compassionate, patient, reassuring, encouraging, warm, kind, attentive, nurturing, caretaker |
+  | Community | civic-minded, communitarian, neighborly, public-spirited, organizer, connector, unifier, fair-minded, respectful, inclusive, welcoming, diplomatic |
+  | Environment | environmentalist, steward, caretaker, protective, concerned, observant, hopeful, patient, urgent, honest |
+  | Mood | cheerful, grumpy, shy, nervous, bored, enthusiastic, calm, angry, playful |
+  | Character | curious, wise, childlike, mischievous, mysterious, deadpan, confident, unsure, tentative |
+  | Voice | humor, sarcasm, playfulness, poetic, eloquence, metaphorical, conversational, conciseness, verbosity |
+  | Thinking | scientific, speculation, creativity, originality, clarity, accuracy, fair-minded, confident, unsure |
+  | Business | professionalism, business, persuasive, sales, organizer, clarity, conciseness, confident |
+  | Politics | political, liberal, centrist, conservative, civic-minded, persuasive |
+
+  The four slots start on Care, Community, Mood and Voice. Changing a slot's category resets that slot to **(none)** if its term isn't in the new category. Set any slot to **other…** to type your own. They're added to the prompt as "Write with these qualities and roles: …".
+- **random** — a random term from each slot's own category, in two to four slots, and a random temperature. Purpose and audience are left as they are. Good for exploring tones you wouldn't have picked.
+- **reset** — clear the personality back to defaults: all traits none and the categories back to Care, Community, Mood and Voice, purpose/audience/extra instructions empty, length 100, temperature 0.7. (The response task is left alone.)
+- **purpose** — what the text is for: a spoken reply (short, with no lists or markdown, for SpeechOut), a check-in, a thank-you note, a welcome or invitation, a calm warning, an announcement, a status update, a report, a summary of what people said, a proposal, and more general ones (an essay, an email, a social media post, a bulleted list…), or **other…** for your own. **(none)** adds no purpose instruction.
+- **audience** — the community, a neighbor, a committee, a newcomer, a visitor, an elder, a child, a volunteer, someone who speaks another language, and more general ones (a general reader, a friend…), or **other…**. **(none)** adds no audience instruction.
 - **length** — a target word count, 100 by default. In **Rewrite** mode it's read as a percentage of the original instead (e.g. `50` = half as long; the default 100 keeps it about the same length). Clear the field for no length instruction at all.
 - **temperature** — higher = more varied and creative, lower = more focused and repeatable. The slider goes to **2.0** for Ollama and GreenPT, **1.0** for Anthropic.
 - **Markdown response** (on by default) — ask for the reply formatted as Markdown. Pair with a Text widget set to *Render Markdown* to show it formatted.
@@ -107,7 +121,7 @@ A PDF that's scanned/image-only (no real text layer) shows "No extractable text 
 
 ## Settings in the more panel
 
-<img src="images/llm-more.png" width="368" alt="The LLM more panel: the prompt box, auto-send with its settle time, the trigger threshold, length, Markdown and temperature, then provider, model and the key row, and the closed document attachment, personality and advanced sections">
+<img src="images/llm-more.png" width="368" alt="The LLM more panel: the prompt box, auto-send with its settle time, the trigger threshold, length, Markdown and temperature, then provider, model and the key row, and the closed personality, document attachment and advanced sections">
 
 - **auto-send prompts from the inlet** (not when something is wired to trigger) and **settle (ms)** — see "How it works" above.
 - **trigger threshold** — the level on the **trigger** port (0–1023) that sends (default 512).
