@@ -39,6 +39,9 @@
 	.widget .moreSectionLabel, .widget .moreDisclosureToggle { color: #e4e4e4 !important; }
 	.widget .moreDisclosureToggle:hover { color: #fff !important; }
 	.widget .moreDisclosureToggle .disclosureHint { color: #9aa0aa !important; }
+	// Plain buttons in more panels (LLM's random / reset, set up key...)
+	// kept the light browser background under the light text.
+	.widget .widgetBottom .content button { background-color: #3a3d44; color: #eee; border: 1px solid #5a5d66; border-radius: 3px; }
 	.widget hr { background-color: #444 !important; color: #444 !important; }
 	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
 	.widget a { color: #7fb8ff !important; }
