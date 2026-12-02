@@ -78,6 +78,8 @@ The keys live only in that file — they are never written into the `.ntk` patch
 
 Click **▸ personality** in the "more" panel to open it (closed by default — it's a lot of controls for something you won't always need). It builds part of the system prompt from a set of structured choices; as you change them, the assembled prompt updates live at the bottom of the panel so you can see exactly what the model is being told.
 
+<img src="images/llm-personality.png" width="330" alt="The open personality section: random and reset, four trait slots each with a small category dropdown above its term (Care: gentle, Community: neighborly, Mood: cheerful, Voice: conversational), then purpose a check-in and audience a neighbor">
+
 - **4 traits** — qualities and roles to write with. Each has a small **category** dropdown above it that sets which terms it offers:
 
   | Category | Terms |
