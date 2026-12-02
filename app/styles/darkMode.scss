@@ -34,6 +34,11 @@
 	.widget textarea.sceneScript, .widget .seqEditor textarea { background-color: transparent !important; }
 	.widget .sceneRunBand, .widget .seqRunBand { background-color: #6b5a1a !important; }
 	.widget .seqEditor.playing textarea { border-color: #f0a830 !important; }
+	// More-panel section headings (LLM's "prompt / text", "model",
+	// "document attachment"...) are black in light mode.
+	.widget .moreSectionLabel, .widget .moreDisclosureToggle { color: #e4e4e4 !important; }
+	.widget .moreDisclosureToggle:hover { color: #fff !important; }
+	.widget .moreDisclosureToggle .disclosureHint { color: #9aa0aa !important; }
 	.widget hr { background-color: #444 !important; color: #444 !important; }
 	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
 	.widget a { color: #7fb8ff !important; }
