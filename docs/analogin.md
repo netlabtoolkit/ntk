@@ -65,7 +65,7 @@ The three buttons under the range change how the output behaves. Each one is gre
 - **Device** — **Network** for a board on WiFi, with its address (**ip**) and **port** (3030), or **Serial** for a board on USB. A new widget takes these from the default Device in the left panel.
 - **input range min / max** — the part of the input to use, 0 and 1023 by default. A sensor that only moves between, say, 200 and 800 can be set to `200` and `800`, so that part of its travel fills the whole output range.
 - **ease** — how slowly **eas** glides, 30 by default. Higher is slower.
-- **smooth** — how strongly **smo** steadies the reading, 250 by default. Higher is steadier at rest, but small, slow changes take longer to come through.
+- **smooth** — how strongly **smo** steadies the reading, 500 by default. It sets two things. At rest it averages over a few seconds (about 5 at 500): higher is steadier, but small, slow changes take longer to come through. Above 250 it also ignores small changes: every 50 more ignores one more count, so 500 ignores changes of up to about 5. That stops a reading that slowly wanders by a few counts; the cost is that a very small turn of the knob doesn't show. Lower it (250 or less) if you need every small change.
 
 ## Standalone patches
 
@@ -74,7 +74,7 @@ AnalogIn works in a patch pushed to the board: the board reads the pin itself, w
 ## Notes
 
 - **The dial doesn't move when I turn the sensor.** Check the checkbox is ticked, the pin field has an analog pin (see **Analog pins**), and the board is reachable (the device status in the left panel). Check the sensor's middle leg goes to that pin.
-- **The value jumps around even when nothing is moving.** Turn on **smo**. If it's still jittery, raise **smooth** in the more panel.
+- **The value jumps around even when nothing is moving.** Turn on **smo**. If it still changes by a few counts every few seconds, raise **smooth** in the more panel to 400 or 500.
 - **The value only uses part of the range.** Many sensors never reach 0 or 1023. Set the **input range** in the more panel to the lowest and highest values you actually see in the small number, so the output uses the full range.
 - **The output goes past the output range.** It does if the input goes outside the **input range** in the more panel: the input range isn't a limit. Widen the input range, or set the receiving widget's own range.
 - **inv with an output range that doesn't start at 0.** inv flips the output against the top of the range, so with a range of `100` to `500` it runs from 400 down to 0. To reverse a range like that, type it the other way round (`500` and `100`) and leave inv off.

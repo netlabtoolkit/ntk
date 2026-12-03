@@ -97,5 +97,5 @@ GroveIn works in a patch pushed to the board: the board reads the sensor itself,
 - **The clock is an hour out.** Daylight saving changed. Update `UTC_OFFSET_HOURS` and run the set script again.
 - **A reading is frozen at exactly 511.5.** That is NTK's "never received a value" placeholder, not a sensor fault. It usually means a cable was drawn from this widget's outlet before you switched sensors, and it still points at an outlet that no longer exists. Delete and redraw the cable.
 - **Distance or light sits at its maximum.** The sensor is out of range (nothing in front of the distance sensor, or the light sensor saturated). That is how these sensors report it.
-- **Values jump around.** Switch on **smo** in the widget body and raise **smooth** in the more panel.
+- **Values jump around.** Switch on **smo** in the widget body and raise **smooth** in the more panel. Above 250, smooth also ignores small changes: every 50 more ignores one more unit of the value (400 ignores about 3), so on a small range like temperature stay close to 250.
 - **Two widgets, one sensor.** Several GroveIn widgets can read the same sensor on the same board at once; each gets the same live readings.

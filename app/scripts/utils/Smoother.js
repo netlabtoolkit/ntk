@@ -82,6 +82,24 @@ function () {
 	// value is this far from the current one (0.5 would be plain
 	// rounding; the extra is the hysteresis band).
 	var OUTPUT_HYSTERESIS = 0.75;
+	// Above the default amount of 250, every BAND_PER_COUNT more widens
+	// both the catch-up deadband and the output hysteresis by one count
+	// (400 -> 3, 500 -> 5, 750 -> 10). Added 2026-12-03 for a Grove
+	// rotary sensor on an ESP32-S3 whose reading shifted level by -5..+3
+	// every few seconds: a slow shift looks exactly like a small real
+	// turn, so no amount of low-pass stopped the output following it.
+	// The band does, at the cost the user chooses by raising "smooth":
+	// a small turn (under the band) doesn't show, and after a turn the
+	// output can settle up to the band short of the true value. 250 and
+	// below behave exactly as before.
+	var BAND_START = 250;
+	var BAND_PER_COUNT = 50;
+	// The band is off for this long after the output last changed, so
+	// a real move finishes settling instead of stopping up to the band
+	// short of where the knob ended up ("seems to stick to the first
+	// value when it settles", Phil 2026-12-03). Drift is slow enough
+	// that the band is back on before it gets anywhere.
+	var SETTLE_S = 1.0;
 
 	function lowPassAlpha(dt, cutoff) {
 		var tau = 1 / (2 * Math.PI * cutoff);
@@ -110,6 +128,7 @@ function () {
 			this.output = 0;
 			this.readings = [];
 			this.lastReadingTime = 0;
+			this.lastOutputChange = -1e9;
 		},
         /**
          * setBufferLength - sets the smoothing amount. (Named for the
@@ -170,13 +189,16 @@ function () {
 			var sorted = readings.slice().sort(function(a, b) { return a - b; });
 			var median = sorted[Math.floor(sorted.length / 2)];
 
+			var band = now - this.lastOutputChange < SETTLE_S ? 0 :
+				Math.max(0, amount - BAND_START) / BAND_PER_COUNT;
 			var cutoff = REST_CUTOFF_SCALE / amount +
 				SPEED_GAIN * Math.max(0, Math.abs(this.speed) - SPEED_FLOOR) +
-				CATCHUP_GAIN * Math.max(0, Math.abs(median - this.filtered) - CATCHUP_DEADBAND);
+				CATCHUP_GAIN * Math.max(0, Math.abs(median - this.filtered) - CATCHUP_DEADBAND - band);
 			this.filtered += lowPassAlpha(dt, cutoff) * (input - this.filtered);
 
-			if(Math.abs(this.filtered - this.output) >= OUTPUT_HYSTERESIS) {
+			if(Math.abs(this.filtered - this.output) >= OUTPUT_HYSTERESIS + band) {
 				this.output = Math.round(this.filtered);
+				this.lastOutputChange = now;
 			}
 
 			return this.output;

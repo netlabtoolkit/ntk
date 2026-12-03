@@ -43,7 +43,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				title: 'AnalogIn',
 				easing: false,
 				easingAmount: 30,
-				smoothingAmount: 250,
+				smoothingAmount: 500,
 				active: false,
 				port: this.model.get('port') || 3030,
 			});

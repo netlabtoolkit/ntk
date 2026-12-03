@@ -417,6 +417,9 @@ _SMOOTH_CATCHUP_REPEAT_S = 0.15
 _SMOOTH_SPEED_CUTOFF = 1.0
 _SMOOTH_RESET_AFTER_S = 0.5
 _SMOOTH_OUTPUT_HYSTERESIS = 0.75
+_SMOOTH_BAND_START = 250.0   # see BAND_START in Smoother.js
+_SMOOTH_BAND_PER_COUNT = 50.0
+_SMOOTH_SETTLE_S = 1.0
 
 
 def _round_half_up(value):
@@ -442,6 +445,7 @@ class _Smoother:
         self.output = 0
         self.readings = []
         self.last_reading_time = 0.0
+        self.last_output_change = -1e9
 
     def set_buffer_length(self, size):
         self.amount = max(1.0, float(size))
@@ -474,13 +478,18 @@ class _Smoother:
                 readings.pop(0)
         median = sorted(readings)[len(readings) // 2]
 
+        if now - self.last_output_change < _SMOOTH_SETTLE_S:
+            band = 0.0
+        else:
+            band = max(0.0, self.amount - _SMOOTH_BAND_START) / _SMOOTH_BAND_PER_COUNT
         cutoff = (_SMOOTH_REST_CUTOFF_SCALE / self.amount
                   + _SMOOTH_SPEED_GAIN * max(0.0, abs(self.speed) - _SMOOTH_SPEED_FLOOR)
-                  + _SMOOTH_CATCHUP_GAIN * max(0.0, abs(median - self.filtered) - _SMOOTH_CATCHUP_DEADBAND))
+                  + _SMOOTH_CATCHUP_GAIN * max(0.0, abs(median - self.filtered) - _SMOOTH_CATCHUP_DEADBAND - band))
         self.filtered += _low_pass_alpha(dt, cutoff) * (value - self.filtered)
 
-        if abs(self.filtered - self.output) >= _SMOOTH_OUTPUT_HYSTERESIS:
+        if abs(self.filtered - self.output) >= _SMOOTH_OUTPUT_HYSTERESIS + band:
             self.output = _round_half_up(self.filtered)
+            self.last_output_change = now
         return self.output
 
 
