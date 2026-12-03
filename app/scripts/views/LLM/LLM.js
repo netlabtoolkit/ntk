@@ -1083,9 +1083,9 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 							// A function, so a "$" in the document isn't read as a pattern.
 							shown = shown.replace(docFull, function() { return cut; });
 						}
-						text += '\n\n--- prompt sent: system ' + words(system) + ' words, user ' + words(user) + ' words ---'
-							+ '\n\nSYSTEM:\n' + shown
-							+ '\n\nUSER:\n' + user;
+						text += '\n\n--- prompt sent: user ' + words(user) + ' words, system ' + words(system) + ' words ---'
+							+ '\n\nUSER:\n' + user
+							+ '\n\nSYSTEM:\n' + shown;
 					}
 					self.model.set({
 						output: text,
