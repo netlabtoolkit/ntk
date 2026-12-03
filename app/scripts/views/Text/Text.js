@@ -152,6 +152,9 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
                 displayClassLast: 'displaytext',
                 renderMarkdown: true,
                 displayVisible: true,
+                // Minimized to just its drag bar by the triangle on it
+                // (2026-12-03) - out of the way, still movable.
+                displayCollapsed: false,
                 in: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.",
                 value: '',
 
@@ -203,7 +206,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
                     height: (parseInt(this.model.get('displayHeight'), 10) || 110) + 'px',
                     overflow: 'hidden',  // inner .displayScroll scrolls, not the box
                 });
-                $box.draggable({ handle: '.detachedDrag', cancel: '.ui-resizable-handle' });
+                $box.draggable({ handle: '.detachedDrag', cancel: '.ui-resizable-handle, .displayCollapse' });
                 $box.resizable({
                     handles: 'se, s, e',
                     minWidth: 80,
@@ -217,6 +220,10 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
                 // delegated 'mouseup .detachedEl' widgetEvent can't reach
                 // it - bind the position save directly.
                 $box.on('mouseup', function(e) { self.imgMoved(e); });
+                $box.find('.displayCollapse').on('click', function(e) {
+                    e.stopPropagation();
+                    self.model.set('displayCollapsed', !self.model.get('displayCollapsed'));
+                });
 
                 this.textDiv = $box.find('.displaytext');
                 this.$scroll = $box.find('.displayScroll');
@@ -335,7 +342,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
                 if ((changed.displayWidth !== undefined || changed.displayHeight !== undefined ||
                      changed.displayFont !== undefined || changed.displayFontSize !== undefined ||
                      changed.displayFontColor !== undefined || changed.displayFontItalic !== undefined ||
-                     changed.displayFontBold !== undefined) && this.domReady) {
+                     changed.displayFontBold !== undefined || changed.displayCollapsed !== undefined) && this.domReady) {
                     this.updateDisplay();
                 }
             }
@@ -456,14 +463,25 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
             } else {
                 this.textDiv.text(text);
             }
+            // The start of the text, shown on the bar when minimized.
+            if(this.$box) { this.$box.find('.collapsedLabel').text(text.replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)); }
             // Fresh child elements were just created - re-apply the font.
             this.applyFontStyles();
         },
 
         updateDisplay: function(e) {
             if(app.server || !this.$box) { return; }
-            this.$box.css( 'width', parseInt(this.model.get('displayWidth'), 10) || 260 );
-            this.$box.css( 'height', parseInt(this.model.get('displayHeight'), 10) || 110 );
+            var collapsed = !!this.model.get('displayCollapsed');
+            // Minimized: a short bar the triangle sits on; the text and
+            // resize handles are hidden by the .collapsed CSS.
+            this.$box.toggleClass('collapsed', collapsed);
+            this.$box.find('.displayCollapse').html(collapsed ? '&#9656;' : '&#9662;');
+            if(this.$box.resizable('instance')) { this.$box.resizable(collapsed ? 'disable' : 'enable'); }
+            // jQuery UI shows its handles with an inline style, which the
+            // CSS can't override - the s handle sat over the triangle.
+            this.$box.find('.ui-resizable-handle').css('display', collapsed ? 'none' : '');
+            this.$box.css( 'width', collapsed ? 150 : (parseInt(this.model.get('displayWidth'), 10) || 260) );
+            this.$box.css( 'height', collapsed ? 20 : (parseInt(this.model.get('displayHeight'), 10) || 110) );
             this.applyFontStyles();
         },
 

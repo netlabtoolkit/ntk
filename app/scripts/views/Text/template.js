@@ -75,7 +75,7 @@
 	<div class="detachedEl textDisplay" rv-style-opacity="widget:opacity"
         rv-positionx="widget:left"
         rv-positiony="widget:top">
-        <div class="detachedDrag" title="drag to move"></div>
+        <div class="detachedDrag" title="drag to move"><span class="displayCollapse" title="minimize / expand">&#9662;</span><span class="collapsedLabel"></span></div>
         <div class="displayScroll">
             <div class="displaytext">text</div>
         </div>

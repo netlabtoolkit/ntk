@@ -48,6 +48,7 @@
 	#patcherRegion svg path { stroke: #9aa0aa; }
 	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
 	.detachedEl.textDisplay * { color: inherit !important; }
+	.detachedEl.textDisplay .detachedDrag { background-color: #3a3d44 !important; border-bottom-color: #4a4d55 !important; }
 
 	// ---- Add Widgets panel ----
 	#toolBarRegion .addWidgets { background-color: #24262b !important; }

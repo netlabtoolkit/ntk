@@ -238,8 +238,9 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, DccLoco){
 
 		setFromModel: function(model) {
 			this.dccSetFromModel(model);
-			// A patch saved before the rename brings back 'DCC Throt'.
-			this.model.set('title', TITLE);
+			// A patch saved before the rename brings back 'DCC Throt'
+			// (a name the user gave it stays).
+			if(!this.model.get('title') || this.model.get('title') === 'DCC Throt') { this.model.set('title', TITLE); }
 			this.model.set({address: parseInt(this.model.get('loco'), 10) || 0, reverse: this.model.get('direction') !== 1});
 			this.speedExact = toNumber(this.model.get('speed'), 0);
 			return this;

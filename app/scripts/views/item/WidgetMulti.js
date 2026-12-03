@@ -118,6 +118,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			// Bind/rebind rivets to the models
 			rivets.bind(this.$el, {widget: this.model, sources: this.sources});
 
+			// The widget's own name, before any rename. A loaded patch's
+			// saved title arrives after this first render (setFromModel),
+			// so this is always the type's default.
+			if(this.defaultTitle === undefined) { this.defaultTitle = this.model.get('title'); }
+			this.setupTitleRename();
+
 			// Serial-free build (Windows/Linux, or --no-serial): drop the
 			// "Serial" option from any Device dropdown and hide the serial
 			// port picker. New widgets already default to Network (see
@@ -933,6 +939,57 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			}
 		},
 
+
+		// Double-click a widget's header to rename it (2026-12-03). The
+		// name is the model's own title, so it's saved with the patch;
+		// clearing it brings back the widget's own name. A renamed header
+		// shows the widget type on hover.
+		setupTitleRename: function() {
+			var self = this,
+				$title = this.$('.widgetTop .title').first();
+			if(!$title.length) { return; }
+			$title.off('dblclick.rename').on('dblclick.rename', function(e) {
+				if($(e.target).closest('.remove, input').length) { return; }
+				self.startTitleRename($title);
+			});
+			this.stopListening(this.model, 'change:title', this.updateTitleRenamed);
+			this.listenTo(this.model, 'change:title', this.updateTitleRenamed);
+			this.updateTitleRenamed();
+		},
+
+		updateTitleRenamed: function() {
+			var $title = this.$('.widgetTop .title').first(),
+				renamed = this.defaultTitle !== undefined && this.model.get('title') !== this.defaultTitle;
+			$title.toggleClass('renamed', renamed);
+			// Renamed: the full name (the header may cut it off), then the
+			// widget type and how to rename. NTK's tooltips keep the \n.
+			$title.attr('title', renamed
+				? this.model.get('title') + '\n' + (this.defaultTitle || this.typeID) + ' widget - double-click to rename'
+				: 'double-click to rename');
+		},
+
+		startTitleRename: function($title) {
+			var self = this;
+			if($title.find('input.titleRename').length) { return; }
+			var $input = $('<input type="text" class="titleRename">').val(this.model.get('title'));
+			var done = false;
+			var finish = function(save) {
+				if(done) { return; }
+				done = true;
+				var name = $.trim($input.val());
+				$input.remove();
+				if(save) { self.model.set('title', name || self.defaultTitle); }
+			};
+			$input.on('keydown', function(e) {
+				e.stopPropagation();
+				if(e.key === 'Enter') { finish(true); }
+				else if(e.key === 'Escape') { finish(false); }
+			});
+			$input.on('blur', function() { finish(true); });
+			$input.on('mousedown dblclick', function(e) { e.stopPropagation(); });
+			$title.append($input);
+			$input.focus().select();
+		},
 
 		/**
 		 * Set the attributes of a model based on a passed model
