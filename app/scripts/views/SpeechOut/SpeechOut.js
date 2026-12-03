@@ -34,6 +34,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
 		widgetEvents: {
 			'click .playButton': 'playButtonClick',
+			'click .muteToggle': 'muteToggleClick',
 			'change .voice': 'voiceChange',
 		},
 		sources: [],
@@ -63,6 +64,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				language: 6,
 				threshold: 512,
 				autoPlay: true,
+				// Muted: shows the text but doesn't speak it, and still
+				// pulses next so a chain carries on - for testing a patch
+				// (e.g. with an LLM) without hearing every reply. Saved
+				// with the patch (2026-12-03).
+				muted: false,
 				autoCancel: false,
 				lastIn: -1,
 				domReady: false,
@@ -207,6 +213,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			if(app.server) { return; }
 			var text = String(this.model.get('in2') || '');
 			if(!text.trim()) { return; }
+			if(this.model.get('muted') === true) { this.pulseDone(); return; }
 
 			if(this.engine === 'apple') {
 				window.ntkElectron.ttsSpeak(this.model.get('wid'), {
@@ -236,6 +243,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		},
 
 		// ---- UI + inlets ----
+
+		muteToggleClick: function() {
+			var muted = this.model.get('muted') !== true;
+			this.model.set('muted', muted);
+			if(muted && this.model.get('speaking')) { this.stop(); }
+		},
 
 		playButtonClick: function() {
 			if(this.model.get('speaking')) { this.stop(); }

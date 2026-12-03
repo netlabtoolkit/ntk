@@ -1732,6 +1732,24 @@ body.ntk-monitoring .monitorBlockOverlay {
 .speechout {
     .widgetBody {
         text-align: center;
+        position: relative;
+    }
+
+    // Speaker toggle, top-right of the body. Muted: crossed-out speaker
+    // on a red tint, so a silent SpeechOut doesn't look broken.
+    .muteToggle {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 20px;
+        height: 18px;
+        line-height: 18px;
+        font-size: 13px;
+        border-radius: 3px;
+        cursor: pointer;
+        opacity: 0.6;
+        &:hover { opacity: 1; }
+        &.muted { opacity: 1; background-color: rgba(201, 74, 74, 0.25); }
     }
 
     // Play triangle -> stop square (when .speaking)

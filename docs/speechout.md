@@ -41,6 +41,7 @@ Once downloaded, they appear in SpeechOut's **voice** menu under a **Premium** /
 - **Click the play triangle** to speak it. The triangle becomes a pulsing red square while speaking — click again to stop.
 - Or start it from another widget or from hardware: a value rising past the **threshold** on the **trigger** port (the small ▸ on the left of the title bar) starts playback.
 - With **autoplay** on (the default), SpeechOut speaks automatically whenever the text inlet changes — so `SpeechIn → SpeechOut` just works with nothing to click. Once something is wired to **trigger**, autoplay is off and trigger alone says when to speak.
+- The **speaker** button at the top right of the widget mutes it: SpeechOut still shows each new text, but doesn't speak it. **next** still pulses, so anything chained after it carries on. Handy while you test a patch, for example an LLM, without hearing every reply. A muted SpeechOut shows a crossed-out speaker on a red tint, and the setting is saved with the patch.
 - While it speaks, the title bar glows amber.
 
 ## Trigger and next
