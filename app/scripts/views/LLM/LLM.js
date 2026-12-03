@@ -295,6 +295,10 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				// Off: the tag reached Text/SpeechOut/IfThen wired to the
 				// outlet (Phil, 2026-11-28).
 				tagReply: false,
+				// Adds the whole prompt that was sent (system + user) after
+				// the reply, with word counts - for seeing what the
+				// settings actually tell the model (2026-12-03).
+				showPrompt: false,
 
 				assembledSystem: '',
 				// On by default so a wired source (e.g. SpeechIn) sends as
@@ -1065,6 +1069,23 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 					// compares the reply to a word needs it off.
 					if(self.model.get('tagReply') !== false && text) {
 						text += '\n\n— ' + model + ', ' + self.formatElapsed(performance.now() - self._elapsedStart);
+					}
+					if(self.model.get('showPrompt') === true && text) {
+						var words = function(s) { s = String(s || '').trim(); return s ? s.split(/\s+/).length : 0; };
+						// A long document shows only its first 150 words here;
+						// the whole of it was sent (and is in the counts).
+						var shown = system || '(none)';
+						var docFull = String(self.model.get('documentText') || '');
+						var docWords = docFull.trim() ? docFull.trim().split(/\s+/) : [];
+						if(docWords.length > 150 && shown.indexOf(docFull) !== -1) {
+							var cut = docWords.slice(0, 150).join(' ')
+								+ ' … [' + (docWords.length - 150) + ' more words of the document were sent, not shown here]';
+							// A function, so a "$" in the document isn't read as a pattern.
+							shown = shown.replace(docFull, function() { return cut; });
+						}
+						text += '\n\n--- prompt sent: system ' + words(system) + ' words, user ' + words(user) + ' words ---'
+							+ '\n\nSYSTEM:\n' + shown
+							+ '\n\nUSER:\n' + user;
 					}
 					self.model.set({
 						output: text,

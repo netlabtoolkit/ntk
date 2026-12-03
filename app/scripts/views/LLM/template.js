@@ -91,6 +91,9 @@
                 <label class="checkRow" title="Adds the model and how long the reply took after the reply, e.g. '— gemma4:12b, 0.8s'. It's part of the outlet's text, so untick it when another widget compares the reply to a word."><input type="checkbox" rv-checked="widget:tagReply" /> add model and time to the reply</label>
             </div>
             <div class="f wide">
+                <label class="checkRow" title="Adds the whole prompt that was sent - the system prompt your settings build, and the user prompt - after the reply, with word counts. For seeing what the model is told; leave it off when the reply goes on to another widget."><input type="checkbox" rv-checked="widget:showPrompt" /> add the full prompt sent to the reply</label>
+            </div>
+            <div class="f wide">
                 <div class="tempNote" rv-show="widget:tempNote" rv-text="widget:tempNote"></div>
             </div>
             <div class="f wide">
