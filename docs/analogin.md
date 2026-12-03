@@ -60,7 +60,7 @@ The three buttons under the range change how the output behaves. Each one is gre
 
 ## Settings in the more panel
 
-<img src="images/analogin-more.png" width="192" alt="The AnalogIn more panel: Device set to Network, ip ntk-device.local, port 3030, input range min 0 and max 1023, ease 30 and smooth 250">
+<img src="images/analogin-more.png" width="190" alt="The AnalogIn more panel: Device set to Network, ip ntk-device.local, port 3030, input range min 0 and max 1023, ease 30 and smooth 500">
 
 - **Device** — **Network** for a board on WiFi, with its address (**ip**) and **port** (3030), or **Serial** for a board on USB. A new widget takes these from the default Device in the left panel.
 - **input range min / max** — the part of the input to use, 0 and 1023 by default. A sensor that only moves between, say, 200 and 800 can be set to `200` and `800`, so that part of its travel fills the whole output range.
