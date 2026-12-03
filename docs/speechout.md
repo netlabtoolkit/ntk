@@ -35,7 +35,7 @@ Once downloaded, they appear in SpeechOut's **voice** menu under a **Premium** /
 
 ## How it works
 
-<img src="images/speechout-body.png" width="156" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text inlet, the play triangle, the text to speak and the engine name">
+<img src="images/speechout-body.png" width="152" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text inlet, the play triangle, the speaker (mute) button at the top right, the text to speak and the engine name">
 
 - Type text into the field in the "more" panel, or wire a string into the **text** inlet.
 - **Click the play triangle** to speak it. The triangle becomes a pulsing red square while speaking — click again to stop.
@@ -55,7 +55,7 @@ Wire **next** into the **trigger** of the following step, and that step begins e
 
 ## Settings in the more panel
 
-<img src="images/speechout-more.png" width="228" alt="The SpeechOut more panel: the voice menu, the rate slider, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
+<img src="images/speechout-more.png" width="224" alt="The SpeechOut more panel: the voice menu, the rate slider, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
 
 - **voice** — grouped **Premium → Enhanced → Default**. English voices are listed first. On Windows/Linux this lists the system's voices instead.
 - **rate** — how fast it talks. Middle is normal.
