@@ -100,6 +100,8 @@ _line_labels = None     # lines 4-6: Display widget's three lines
 # combined text without the caller having to already know the other one.
 _last_mode = None
 _last_rssi = None
+_hostname_text = ""  # line 1's real text, kept so it can come back
+                     # after "connecting..." (see _rebuild_mode_line)
 
 # Valid set_mode() values, in the order they're documented above -
 # purely for a friendlier fallback if something passes a typo/unknown
@@ -205,14 +207,15 @@ def set_status(ip=None, rssi=None, hostname=None):
     None - None here means "no new value to apply", same as every
     other kwarg in this function) if mDNS is disabled/unavailable so
     the line stays blank rather than showing a stale/wrong value."""
-    global _last_rssi
+    global _last_rssi, _hostname_text
     if _display is None:
         return
 
     if ip is not None:
         _status_label.text = ip
     if hostname is not None:
-        _hostname_label.text = hostname
+        _hostname_text = hostname
+        _rebuild_mode_line()
     if rssi is not None:
         _last_rssi = rssi
         _rebuild_mode_line()
@@ -239,9 +242,19 @@ def _rebuild_mode_line():
     # connect/disconnect/monitor transition, at unrelated times) - both
     # land on line 2 together, so either one changing has to redraw the
     # whole line from whatever the other piece's last-known value was.
+    #
+    # While connecting, "connecting..." goes on line 1 instead (the
+    # yellow band of a two-colour panel, where it's seen at a glance -
+    # Phil, 2026-12-03) and line 3 shows only the RSSI; line 1 goes
+    # back to the hostname on the first mode change after that.
     rssi_text = ("RSSI %d, " % _last_rssi) if _last_rssi is not None else ""
     mode_text = _last_mode if _last_mode is not None else ""
-    _mode_label.text = "%s%s" % (rssi_text, mode_text)
+    if _last_mode == "connecting":
+        _hostname_label.text = "connecting..."
+        _mode_label.text = rssi_text.rstrip(", ")
+    else:
+        _hostname_label.text = _hostname_text
+        _mode_label.text = "%s%s" % (rssi_text, mode_text)
 
 
 def set_lines(lines):
