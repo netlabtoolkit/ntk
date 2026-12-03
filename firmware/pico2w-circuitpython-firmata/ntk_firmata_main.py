@@ -224,6 +224,9 @@ _MAX_WDT_RESETS = 3
 
 _NVM_WIFI_RECONNECT_COUNT = 1  # separate nvm byte - see _check_wifi_still_connected()
 _MAX_WIFI_RECONNECT_RESETS = 5
+# Set once _check_wifi_still_connected() stops checking for good (no
+# WiFi name set, or it gave up) - see that function.
+_wifi_check_off = False
 
 _wdt = None
 
@@ -254,6 +257,12 @@ def _reset_loop_guard():
             # Only write on a real change - nvm is flash, and this runs
             # every boot.
             microcontroller.nvm[_NVM_WDT_COUNT] = 0
+        # A WiFi-drop reset is a SOFTWARE reset; anything else (RESET
+        # button, power-on, a fresh plug-in) starts the WiFi retries
+        # over, which is what "press reset to try again" means.
+        if (microcontroller.cpu.reset_reason is not microcontroller.ResetReason.SOFTWARE
+                and microcontroller.nvm[_NVM_WIFI_RECONNECT_COUNT] != 0):
+            microcontroller.nvm[_NVM_WIFI_RECONNECT_COUNT] = 0
     except Exception:
         pass
 
@@ -348,16 +357,29 @@ def _check_wifi_still_connected():
     from the idle accept-wait loop. Left unguarded again; the ap_info
     hang this was modeled on remains fixed (that one's cosmetic-only,
     so it was safe to just remove outright instead)."""
-    if _ap_mode_active or wifi.radio.connected:
+    global _wifi_check_off
+    if _ap_mode_active or _wifi_check_off or wifi.radio.connected:
+        return
+    # 2026-12-03: two endless reset loops fixed here (each reset pops
+    # "Disk Not Ejected Properly" on the Mac it's plugged into):
+    # - no WiFi name in settings.toml: there's nothing to reconnect to,
+    #   so a reset can never help - it reset every 5 s, forever.
+    # - giving up used to set the counter back to 0 and return, so the
+    #   next check 5 s later started a new round of 5 resets. Now the
+    #   counter stays at the limit (cleared by a RESET-button press or
+    #   power-on, see _reset_loop_guard) and checking stops.
+    if not os.getenv("NTK_WIFI_SSID"):
+        _wifi_check_off = True
+        print("No WiFi name (NTK_WIFI_SSID) in settings.toml - not resetting to reconnect.")
         return
     try:
         count = microcontroller.nvm[_NVM_WIFI_RECONNECT_COUNT] + 1
-        if count >= _MAX_WIFI_RECONNECT_RESETS:
-            microcontroller.nvm[_NVM_WIFI_RECONNECT_COUNT] = 0
+        if count > _MAX_WIFI_RECONNECT_RESETS:
+            _wifi_check_off = True
             print(
                 "\n*** WiFi dropped %d times in a row with no healthy run "
                 "in between - giving up on auto-reconnect.\n"
-                "*** Staying disconnected; power-cycle to try again.\n"
+                "*** Staying disconnected; press RESET to try again.\n"
                 % _MAX_WIFI_RECONNECT_RESETS
             )
             return
