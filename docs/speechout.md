@@ -1,6 +1,6 @@
 # SpeechOut
 
-Speak text out loud through the computer's speakers.
+Speak text out loud through the computer's audio outputs.
 
 <img src="images/speechout-patch.png" width="640" alt="A patch: AnalogIn wired to SpeechIn's trigger port; SpeechIn has heard thank you, and its text goes to an IfThen set to Text Input, contains thank you, whose output starts SpeechOut through its trigger port; SpeechOut's more panel is open, with the Zoe Premium voice and the text You are welcome!">
 
