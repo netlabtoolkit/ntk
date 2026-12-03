@@ -762,6 +762,13 @@ body.ntk-monitoring .monitorBlockOverlay {
 // them, but buildScripts/buildSCSS.sh compiles each one and appends it
 // to main.css - this comment used to claim they were never built.)
 .groveSensor {
+    // inv/smo/eas lit state - AnalogIn/DigitalIn/Process have this in
+    // their own styles.scss; GroveIn had none, so a switched-on button
+    // looked switched off (found 2026-12-03).
+    li.active {
+        color: #fff;
+        background-color: #666;
+    }
     .widgetBody {
         // Mostly fits the standard 110px, but the live value readout can
         // wrap to a second line for a 3-reading sensor (accelerometer) -
@@ -833,6 +840,24 @@ body.ntk-monitoring .monitorBlockOverlay {
         .outletLabels {
             margin-top: 2px;
             line-height: 1.25;
+            font-variant-numeric: tabular-nums; // digits all one width - see formatReading()
+
+            // One column per reading: label left, number right-aligned,
+            // a gap between columns (see formatReading()).
+            .readings {
+                display: flex;
+                flex-wrap: wrap;   // long labels (Clock's Minute/Second) go onto the 2nd line
+                column-gap: 5px;
+            }
+            .reading {
+                flex: 1 0 auto;
+                display: flex;
+                justify-content: space-between;
+            }
+            .readingValue {
+                margin-left: 2px;
+                text-align: right;  // min-width (in digits) is set inline - see updateReadingReadout()
+            }
             max-height: 2.6em;
             overflow: hidden;
             word-spacing: -1px;

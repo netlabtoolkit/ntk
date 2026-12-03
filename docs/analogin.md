@@ -65,7 +65,7 @@ The three buttons under the range change how the output behaves. Each one is gre
 - **Device** — **Network** for a board on WiFi, with its address (**ip**) and **port** (3030), or **Serial** for a board on USB. A new widget takes these from the default Device in the left panel.
 - **input range min / max** — the part of the input to use, 0 and 1023 by default. A sensor that only moves between, say, 200 and 800 can be set to `200` and `800`, so that part of its travel fills the whole output range.
 - **ease** — how slowly **eas** glides, 30 by default. Higher is slower.
-- **smooth** — how strongly **smo** steadies the reading, 500 by default. It sets two things. At rest it averages over a few seconds (about 5 at 500): higher is steadier, but small, slow changes take longer to come through. Above 250 it also ignores small changes: every 50 more ignores one more count, so 500 ignores changes of up to about 5. That stops a reading that slowly wanders by a few counts; the cost is that a very small turn of the knob doesn't show. Lower it (250 or less) if you need every small change.
+- **smooth** — how strongly **smo** steadies the reading, 500 by default. It sets two things. At rest it averages over a few seconds (about 5 at 500): higher is steadier, but small, slow changes take longer to come through. Above 250 it also ignores small changes: every 50 more ignores about 0.1% more of the output range, so 500 ignores changes of up to about 5 on the usual 0–1023. That stops a reading that slowly wanders by a few counts; the cost is that a very small turn of the knob doesn't show. Lower it (250 or less) if you need every small change.
 
 ## Standalone patches
 

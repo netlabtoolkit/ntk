@@ -419,6 +419,7 @@ _SMOOTH_RESET_AFTER_S = 0.5
 _SMOOTH_OUTPUT_HYSTERESIS = 0.75
 _SMOOTH_BAND_START = 250.0   # see BAND_START in Smoother.js
 _SMOOTH_BAND_PER_COUNT = 50.0
+_SMOOTH_BAND_FULL_RANGE = 1023.0
 _SMOOTH_SETTLE_S = 1.0
 
 
@@ -435,6 +436,7 @@ def _low_pass_alpha(dt, cutoff):
 class _Smoother:
     def __init__(self, amount):
         self.amount = max(1.0, float(amount))
+        self.range = _SMOOTH_BAND_FULL_RANGE
         self.reset()
 
     def reset(self):
@@ -455,9 +457,14 @@ class _Smoother:
         if now is None:
             now = time.monotonic()
         dt = None if self.last_time is None else now - self.last_time
+
+        # No time since the last call: keep the current output - see
+        # Smoother.js (a same-millisecond call used to reset the filter).
+        if dt is not None and dt <= 0:
+            return self.output
         self.last_time = now
 
-        if dt is None or dt <= 0 or dt > _SMOOTH_RESET_AFTER_S:
+        if dt is None or dt > _SMOOTH_RESET_AFTER_S:
             self.last_input = value
             self.filtered = value
             self.speed = 0.0
@@ -481,7 +488,8 @@ class _Smoother:
         if now - self.last_output_change < _SMOOTH_SETTLE_S:
             band = 0.0
         else:
-            band = max(0.0, self.amount - _SMOOTH_BAND_START) / _SMOOTH_BAND_PER_COUNT
+            band = (max(0.0, self.amount - _SMOOTH_BAND_START) / _SMOOTH_BAND_PER_COUNT
+                    * (self.range / _SMOOTH_BAND_FULL_RANGE))
         cutoff = (_SMOOTH_REST_CUTOFF_SCALE / self.amount
                   + _SMOOTH_SPEED_GAIN * max(0.0, abs(self.speed) - _SMOOTH_SPEED_FLOOR)
                   + _SMOOTH_CATCHUP_GAIN * max(0.0, abs(median - self.filtered) - _SMOOTH_CATCHUP_DEADBAND - band))
@@ -707,11 +715,24 @@ def _chain_easing(value, values, state):
     return state.get('easing_last', value)
 
 
+def _smooth_range(values):
+    # Smoother.js's setRangeFrom() - the band scales with the output range.
+    try:
+        floor = float(values.get('outputFloor'))
+        ceiling = float(values.get('outputCeiling'))
+    except (TypeError, ValueError):
+        return _SMOOTH_BAND_FULL_RANGE
+    if floor != floor or ceiling != ceiling or ceiling == floor:  # NaN check
+        return _SMOOTH_BAND_FULL_RANGE
+    return abs(ceiling - floor)
+
+
 def _chain_smoother(value, values, state):
     smoother = state.get('smoother')
     if smoother is None:
         smoother = _Smoother(_num(values.get('smoothingAmount'), 250.0))
         state['smoother'] = smoother
+    smoother.range = _smooth_range(values)
     if values.get('smoothing'):
         return int(smoother.smooth(value))
     return value

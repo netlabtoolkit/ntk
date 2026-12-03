@@ -23,10 +23,19 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 	// Compact display of one scaled reading: whole number when it's
 	// effectively an integer (the usual 0-1023 case), one decimal
 	// otherwise (real-unit readings like DHT11 °C).
+	// Whole numbers only, so the readout doesn't jump between "21" and
+	// "21.3" (asked for 2026-12-03, accelerometer). Only the readout -
+	// the outlet values themselves are unchanged. Each reading is its
+	// own column (.reading: label left, number right-aligned in
+	// tabular digits, see Widget.scss), so the numbers hold still and
+	// can't run into the next label - plain spaced text did, in the
+	// 94px body.
 	function formatReading(v) {
 		if(typeof v !== 'number' || isNaN(v)) { return '–'; }
-		var r = Math.round(v);
-		return (Math.abs(v - r) < 0.05) ? String(r) : v.toFixed(1);
+		return String(Math.round(v));
+	}
+	function escapeHtml(s) {
+		return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 	}
 
 	return WidgetView.extend({
@@ -95,7 +104,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				readingReadout: '',
 				easing: false,
 				easingAmount: 30,
-				smoothingAmount: 250,
+				smoothingAmount: 500,
 				// deviceType/server/port are deliberately NOT defaulted
 				// here, matching AnalogIn - getDeviceModelType()/
 				// getDeviceServerName()/getDeviceServerPort() below supply
@@ -272,6 +281,22 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 					value = state.easingLast;
 				}
 
+				// Follow the model's smo/smooth on every reading, not only
+				// on the toggle/field handlers: a patch's readings can
+				// start before its saved smoothing:true is applied, and a
+				// smoother created then stayed off for good while the
+				// button showed on (found 2026-12-03). AnalogIn does the
+				// same through syncSmootherWithModel.
+				var smoothOn = !!this.model.get('smoothing');
+				if(state.smoother.active !== smoothOn) {
+					state.smoother.active = smoothOn;
+					state.smoother.reset();
+				}
+				var smoothAmount = this.model.get('smoothingAmount');
+				if(String(state.smoother.amount) !== String(smoothAmount)) {
+					state.smoother.setBufferLength(smoothAmount);
+				}
+				state.smoother.setRangeFrom(this.model.attributes);
 				value = state.smoother.smoothInput(value);
 
 				this.model.set(output.to, value);
@@ -294,14 +319,23 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		updateReadingReadout: function() {
 			var outs = this.model.get('outs') || [];
 			var withValues = this.model.get('sensorStatus') === 'ok';
+			// Each number's space is reserved for the widest value the
+			// output range can give (1023 -> 4 digits, -512 -> 4), so a
+			// value gaining or losing a digit can't shift the columns -
+			// the columns are sized by their contents (see Widget.scss).
+			var digits = Math.max(
+				String(Math.round(parseFloat(this.model.get('outputFloor')) || 0)).length,
+				String(Math.round(parseFloat(this.model.get('outputCeiling')) || 0)).length);
 
 			var parts = _.map(outs, function(out) {
 				return withValues
-					? out.title + ' ' + formatReading(this.model.get(out.to))
-					: out.title;
+					? '<span class="reading"><span class="readingLabel">' + escapeHtml(out.title) +
+						'</span><span class="readingValue" style="min-width:' + digits + 'ch">' + formatReading(this.model.get(out.to)) + '</span></span>'
+					: escapeHtml(out.title);
 			}, this);
 
-			var text = parts.join(withValues ? '   ' : ', ');
+			// HTML - shown with rv-html (see the template).
+			var text = withValues ? '<span class="readings">' + parts.join('') + '</span>' : parts.join(', ');
 			// Two lines at most fit (see styles.scss's .outletLabels) - the
 			// whole story is in the tooltip.
 			var title = '';

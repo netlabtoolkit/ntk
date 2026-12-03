@@ -92,8 +92,15 @@ function () {
 	// a small turn (under the band) doesn't show, and after a turn the
 	// output can settle up to the band short of the true value. 250 and
 	// below behave exactly as before.
+	//
+	// The band is sized for NTK's 0-1023 scale and scaled to the
+	// widget's own output range (outputFloor..outputCeiling, 1023 when
+	// it has none), so 500 ignores about 0.5% of the range on any
+	// sensor: 5 counts on 0-1023, half a degree on GroveIn's 0-100
+	// temperature, 50 on its 0-10000 light (2026-12-03).
 	var BAND_START = 250;
 	var BAND_PER_COUNT = 50;
+	var BAND_FULL_RANGE = 1023;
 	// The band is off for this long after the output last changed, so
 	// a real move finishes settling instead of stopping up to the band
 	// short of where the knob ended up ("seems to stick to the first
@@ -109,6 +116,7 @@ function () {
 	var Smoother = function(options) {
 
 		this.amount = (options && options.tolerance) || 1;
+		this.range = BAND_FULL_RANGE;
 		if(options && options.active) {
 			this.active = options.active;
 		}
@@ -161,9 +169,20 @@ function () {
 			}
 
 			var dt = this.lastTime === null ? null : now - this.lastTime;
+
+			// No time since the last call: keep the current output.
+			// GroveIn re-runs every axis when any one of X/Y/Z arrives,
+			// so the smoother is often called again within the same
+			// millisecond - treating that as a reset (as dt <= 0 used
+			// to) threw the filter's history away on nearly every
+			// reading, and smo did nothing on the accelerometer
+			// (found 2026-12-03).
+			if(dt !== null && dt <= 0) {
+				return this.output;
+			}
 			this.lastTime = now;
 
-			if(dt === null || dt <= 0 || dt > RESET_AFTER_S) {
+			if(dt === null || dt > RESET_AFTER_S) {
 				this.lastInput = input;
 				this.filtered = input;
 				this.speed = 0;
@@ -190,7 +209,7 @@ function () {
 			var median = sorted[Math.floor(sorted.length / 2)];
 
 			var band = now - this.lastOutputChange < SETTLE_S ? 0 :
-				Math.max(0, amount - BAND_START) / BAND_PER_COUNT;
+				Math.max(0, amount - BAND_START) / BAND_PER_COUNT * (this.range / BAND_FULL_RANGE);
 			var cutoff = REST_CUTOFF_SCALE / amount +
 				SPEED_GAIN * Math.max(0, Math.abs(this.speed) - SPEED_FLOOR) +
 				CATCHUP_GAIN * Math.max(0, Math.abs(median - this.filtered) - CATCHUP_DEADBAND - band);
@@ -204,6 +223,20 @@ function () {
 			return this.output;
 		},
 		/**
+		 * setRangeFrom - take the band's range from a widget's model
+		 * attributes (see BAND_FULL_RANGE). Must match
+		 * standalone_interpreter.py's _smooth_range().
+		 *
+		 * @param {object} attrs
+		 * @return {undefined}
+		 */
+		setRangeFrom: function(attrs) {
+			var floor = attrs ? parseFloat(attrs.outputFloor) : NaN,
+				ceiling = attrs ? parseFloat(attrs.outputCeiling) : NaN;
+			this.range = (isNaN(floor) || isNaN(ceiling) || ceiling === floor) ?
+				BAND_FULL_RANGE : Math.abs(ceiling - floor);
+		},
+		/**
 		 * Returns a function suitable for being part of the signal processing chain
 		 *
 		 * @return {function}
@@ -213,7 +246,8 @@ function () {
 			// function with extra arguments, and the second one here
 			// is reserved for a test clock.
 			var self = this;
-			return function(input) {
+			return function(input, attrs) {
+				self.setRangeFrom(attrs);
 				return self.smoothInput(input);
 			};
 		},
