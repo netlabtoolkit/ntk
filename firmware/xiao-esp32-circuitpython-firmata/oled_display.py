@@ -160,6 +160,12 @@ def init():
         # first line (not lower) is deliberate - see module docstring
         # for a reverted attempt at y=2 that clipped this line's
         # glyphs.
+        # 2026-12-03: lines 2-6 moved down 6px (16,25,34,43,52 ->
+        # 22,31,40,49,58) for the common yellow/blue panels, whose top
+        # 16 rows are yellow: line 1 now sits wholly in the yellow band
+        # and line 2 starts below it - at y=16 the IP line was cut in
+        # half by the colour boundary. Label's y is the text's vertical
+        # middle, so 58 still fits inside the 64px panel.
         _hostname_label = label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=6)
         # Starts blank, not "Connecting..." - the mode line right below
         # already shows that (set_mode("connecting"), called right
@@ -168,12 +174,12 @@ def init():
         # on real hardware - this line's whole purpose is the IP once
         # it's actually known, so there's nothing useful to show here
         # before then.
-        _status_label = label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=16)
-        _mode_label = label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=25)
+        _status_label = label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=22)
+        _mode_label = label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=31)
         _line_labels = [
-            label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=34),
-            label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=43),
-            label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=52),
+            label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=40),
+            label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=49),
+            label.Label(terminalio.FONT, text="", color=0xFFFFFF, x=0, y=58),
         ]
         main_group.append(_hostname_label)
         main_group.append(_status_label)
