@@ -192,13 +192,25 @@ def ask_wifi(args):
     is typed hidden: on the command line it would end up in the shell's
     history and be visible to other programs while the script runs."""
     if not sys.stdin.isatty():
+        say('')
+        say('WiFi:         CAN\'T ASK - this isn\'t a terminal window, so the WiFi name and')
+        say('              password can\'t be typed in. The board gets no WiFi. Run this in')
+        say('              Terminal to be asked, or add --ssid NAME (you\'re then asked only')
+        say('              for the password, which also needs Terminal).')
         return
     try:
         if args.ssid is None:
             say('')
             args.ssid = input('WiFi network name for the board(s): ').strip() or None
         if args.ssid and args.password is None:
-            args.password = getpass.getpass('WiFi password for "%s" (hidden, Enter for none): ' % args.ssid)
+            # CircuitPython refuses a password outside 8-64 characters
+            # with a ValueError at startup (a 103-character paste did that,
+            # 2026-12-03) - check here and ask again instead.
+            while True:
+                args.password = getpass.getpass('WiFi password for "%s" (hidden, Enter for none): ' % args.ssid)
+                if args.password == '' or 8 <= len(args.password) <= 64:
+                    break
+                say('That was %d characters - a WiFi password is 8 to 63 (or 64 hex). Try again.' % len(args.password))
     except (EOFError, KeyboardInterrupt):
         sys.exit('\nStopped - nothing written to this board.')
     say('')
@@ -208,7 +220,24 @@ def plan_settings(board_root, src_folder, args, hostname):
     """Returns (new_text or None, description)."""
     path = os.path.join(board_root, 'settings.toml')
     exists = os.path.isfile(path)
-    needs_wifi = (not exists or args.replace_wifi) and not args.no_wifi
+    if args.settings:
+        # Every board gets this whole file (e.g. two networks, one
+        # commented out), with only its own network name changed.
+        with open(args.settings, encoding='utf-8') as f:
+            text = f.read()
+        notes = ['copied from %s' % os.path.basename(os.path.dirname(os.path.abspath(args.settings))) + '/' + os.path.basename(args.settings)]
+        if hostname:
+            text = toml_set(text, 'NTK_MDNS_HOSTNAME', hostname)
+            notes.append('network name %s.local' % hostname)
+        return text, ('replaced settings.toml: ' if exists else 'created settings.toml: ') + ', '.join(notes)
+    # A fresh CircuitPython makes its own settings.toml, so its existence
+    # doesn't mean WiFi is set: ask unless it already has an NTK WiFi name.
+    has_wifi = False
+    if exists:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            m = re.search(r'^\s*NTK_WIFI_SSID\s*=\s*"([^"]*)"', f.read(), re.M)
+            has_wifi = bool(m and m.group(1).strip() and m.group(1) != 'your-wifi-name')
+    needs_wifi = (not has_wifi or args.replace_wifi) and not args.no_wifi
     if needs_wifi and (args.ssid is None or args.password is None):
         if args.dry_run:
             pass        # a dry run doesn't ask; it says below what would happen
@@ -229,8 +258,10 @@ def plan_settings(board_root, src_folder, args, hostname):
         text = toml_set(text, 'NTK_WIFI_SSID', args.ssid)
         text = toml_set(text, 'NTK_WIFI_PASSWORD', args.password or '')
         notes.append('WiFi set to "%s"' % args.ssid)
-    elif args.ssid and exists:
+    elif args.ssid and has_wifi:
         notes.append('kept the WiFi already in settings.toml (use --replace-wifi to change it)')
+    elif needs_wifi and not args.ssid and not args.dry_run:
+        notes.append('NO WiFi set')
     if hostname:
         text = toml_set(text, 'NTK_MDNS_HOSTNAME', hostname)
         notes.append('network name %s.local' % hostname)
@@ -306,7 +337,7 @@ def load(board_root, args, hostname=None):
     legacy = [name for name in LEGACY_FILES if os.path.isfile(os.path.join(board_root, name))]
     settings_text, settings_note = plan_settings(board_root, src_folder, args, hostname)
 
-    say('Copy:         %d files (settings.toml never overwritten)' % len(files))
+    say('Copy:         %d files%s' % (len(files), '' if args.settings else ' (settings.toml never overwritten)'))
     if shadows:
         say('Remove:       %s (would shadow the .mpy)' % ', '.join(shadows))
     for name in legacy:
@@ -455,6 +486,8 @@ def main():
     ap.add_argument('--board', choices=['XIAO', 'Pico 2 W'], help='override the board folder')
     ap.add_argument('--ssid', help='WiFi network name for settings.toml')
     ap.add_argument('--password', help='WiFi password (better left out: you are asked, with hidden typing)')
+    ap.add_argument('--settings', help='use this settings.toml for every board (only the hostname is changed); '
+                    'replaces the one on the board, nothing is asked')
     ap.add_argument('--no-wifi', action='store_true', help='don\'t write or ask for WiFi details')
     ap.add_argument('--replace-wifi', action='store_true', help='replace WiFi details already in settings.toml')
     ap.add_argument('--hostname', help='the board\'s network name, e.g. ntk-01 (becomes ntk-01.local)')
