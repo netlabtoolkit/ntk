@@ -293,7 +293,7 @@ def _connect_station():
     # there's no battery-life reason to keep power-save enabled.
     wifi.radio.power_management = wifi.PowerManagement.NONE
 
-    # On by default - "ntk-device" unless overridden by settings.toml's
+    # On by default - "ntk-01" unless overridden by settings.toml's
     # NTK_MDNS_HOSTNAME (only needed to disambiguate more than one board
     # on the same network). Single fixed hostname, station mode only -
     # so a user can point NTK at "<hostname>.local" instead of having to
@@ -309,7 +309,7 @@ def _connect_station():
     # so a successful hostname setup can be folded into that same line
     # instead of printed as a separate line afterward - keeps the
     # console output to one line for the common case.
-    mdns_hostname = os.getenv("NTK_MDNS_HOSTNAME") or "ntk-device"
+    mdns_hostname = os.getenv("NTK_MDNS_HOSTNAME") or "ntk-01"
     mdns_suffix = ""
     # NTK_MDNS_HOSTNAME = "none" is the explicit opt-out - anything else
     # (including it being absent entirely) leaves mDNS on by default.
@@ -443,7 +443,7 @@ if wifi_mode == "ap":
         # start_ap(). Best effort: a failure here (or a build whose
         # responder only answers on the station interface) leaves the
         # fixed IP working exactly as before.
-        ap_hostname = os.getenv("NTK_MDNS_HOSTNAME") or "ntk-device"
+        ap_hostname = os.getenv("NTK_MDNS_HOSTNAME") or "ntk-01"
         ap_mdns_suffix = ""
         if ap_hostname.lower() != "none":
             try:

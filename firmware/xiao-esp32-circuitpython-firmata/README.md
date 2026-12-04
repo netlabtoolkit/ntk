@@ -87,8 +87,8 @@ mounted `CIRCUITPY` drive works too.
 
 ## mDNS hostname (works on some networks, not others)
 
-Set `NTK_MDNS_HOSTNAME = "ntk-device"` (or any name you like) in
-`settings.toml` and the board advertises itself as `ntk-device.local`
+Set `NTK_MDNS_HOSTNAME = "ntk-01"` (or any name you like) in
+`settings.toml` and the board advertises itself as `ntk-01.local`
 on your network - point NTK's Device field at that name and port
 `3030` instead of an IP address, and it keeps working even if the
 router hands out a different IP later. The same name is advertised in
@@ -155,7 +155,7 @@ which is why you have to read the IP off the serial console.
 Set `NTK_WIFI_MODE = "ap"` in `settings.toml` to instead have the board
 run **its own WiFi network**. It's then always reachable at a fixed
 **`192.168.4.1`, port `3030`** - nothing to discover - and also at the
-same **`ntk-device.local`** name it uses in station mode (whatever
+same **`ntk-01.local`** name it uses in station mode (whatever
 `NTK_MDNS_HOSTNAME` is set to; `"none"` turns the name off), so NTK's
 Device field doesn't have to change when you switch modes. Good for
 workshops, demos, or any place with no usable/locked-down WiFi. The
@@ -174,7 +174,7 @@ NTK_AP_PASSWORD = "netlabtoolkit"   # 8-63 chars; "" for an open network
 ```
 
 Then join the WiFi network `NTK-Firmata` from your computer and point
-NTK's **Device** picker at `ntk-device.local` (or `192.168.4.1`) / port
+NTK's **Device** picker at `ntk-01.local` (or `192.168.4.1`) / port
 `3030`.
 
 Trade-offs: while your computer is on the board's network it has **no

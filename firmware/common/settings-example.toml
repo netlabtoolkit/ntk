@@ -10,7 +10,7 @@ NTK_WIFI_PASSWORD="your-wifi-password"
 
 # --- Optional: override (or disable) the mDNS hostname ---
 # mDNS is ON BY DEFAULT (code.py), even with this key absent entirely -
-# the board advertises itself as "ntk-device.local", matching NTK's own
+# the board advertises itself as "ntk-01.local", matching NTK's own
 # default device address (see application.js's App.defaultDevice), so
 # a freshly-set-up board and a fresh NTK install just find each other
 # with nothing to configure here. Only set this key if you need a
@@ -31,7 +31,7 @@ NTK_WIFI_PASSWORD="your-wifi-password"
 # timeout - Node's DNS resolution of a ".local" name reliably takes
 # ~5s on macOS, longer than the 5s connect timeout NTK used - fixed in
 # server/modules/nlHardware/NetworkModel.js.
-# NTK_MDNS_HOSTNAME = "ntk-device"
+# NTK_MDNS_HOSTNAME = "ntk-01"
 
 # --- Optional: SoftAP mode (board makes its own WiFi, fixed IP 192.168.4.1) ---
 # Also reachable at the same <NTK_MDNS_HOSTNAME>.local name as in station
