@@ -137,9 +137,11 @@ serial console first, then:
 python3 load_board.py --serial
 \`\`\`
 
-It stops the firmware, copies the files over the serial connection (a
-minute or two), writes \`settings.toml\`, restarts the board and shows
-what it prints as it joins WiFi. **A new C6, or one without CircuitPython
+It stops the firmware, copies the files over the serial connection the
+way Thonny does, checking each one, writes \`settings.toml\`, restarts
+the board and shows what it prints as it joins WiFi. If a copy is
+interrupted, run the same command again: files already on the board are
+checked and skipped. **A new C6, or one without CircuitPython
 10:** add \`--circuitpython\`, which first installs CircuitPython 10.3.1
 with esptool - this **erases the board**, and asks first. If esptool
 can't reach the board, hold BOOT while plugging it in. Several C6 boards:

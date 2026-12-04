@@ -84,6 +84,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -258,6 +259,10 @@ class RemoteError(Exception):
 # Run once on the board after entering the raw REPL: helpers the later
 # commands use. Feeding NTK's watchdog on every command keeps a watchdog
 # that code.py started from resetting the board halfway through a copy.
+# _W writes like Thonny's __W: write, flush, sync, and count the bytes the
+# board actually wrote. _sum is a CRC-32 of a file on the board (a simple
+# byte sum if this CircuitPython has no binascii.crc32), compared with the
+# same sum of the file on the computer.
 _BOARD_HELPERS = """
 import os, binascii
 try:
@@ -283,46 +288,121 @@ def _size(p):
         return os.stat(p)[6]
     except OSError:
         return -1
+def _W(b):
+    global _n
+    _feed()
+    _n += _f.write(binascii.a2b_base64(b))
+    _f.flush()
+    if hasattr(os, 'sync'):
+        os.sync()
+def _sum(p):
+    _feed()
+    try:
+        f = open(p, 'rb')
+    except OSError:
+        return 'none'
+    crc = hasattr(binascii, 'crc32')
+    s = 0
+    while True:
+        b = f.read(1024)
+        if not b:
+            break
+        if crc:
+            s = binascii.crc32(b, s)
+        else:
+            for x in b:
+                s += x
+    f.close()
+    return ('crc:%d' if crc else 'sum:%d') % (s & 0xffffffff)
 _feed()
 """
 
 
+def local_sum(path, kind):
+    """The same checksum as _sum on the board, for a file on the computer."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    if kind == 'crc':
+        return 'crc:%d' % (zlib.crc32(data) & 0xffffffff)
+    return 'sum:%d' % (sum(data) & 0xffffffff)
+
+
 class SerialBoard:
     """A board reached over its serial port, through CircuitPython's raw
-    REPL (Ctrl-A): each command is sent, then Ctrl-D; the board answers
-    OK, its output, Ctrl-D, any error, Ctrl-D, '>'."""
+    REPL, done the way Thonny does it (its bare_metal_backend.py): each
+    command goes in raw-paste mode, where the board sets a window size and
+    asks for more with \\x01, so nothing is sent faster than it can take;
+    if the board doesn't offer raw paste, plain raw mode in 127-byte blocks
+    with 10 ms between them. Files go in 1 KB blocks, each flushed and
+    synced, with the bytes written counted on the board.
 
-    CHUNK = 1536            # bytes of a file per command (2 KB as base64)
+    On top of Thonny: each file is written to a temporary name and renamed
+    when complete (a reset mid-file leaves the old file, not half a new
+    one), checked by checksum, retried up to 3 times (re-entering the REPL
+    after a timeout), and skipped if the board already has it exactly."""
+
+    FILE_BLOCK = 1024           # bytes of a file per command, as Thonny
+    RAW_BLOCK = 127             # plain raw mode: bytes per write, as Thonny
+    RAW_DELAY = 0.01            # ... and the pause between them
+    TRIES = 3
 
     def __init__(self, port):
         serial = need_pyserial()
         self.label = port
         self.ser = serial.Serial(port, 115200, timeout=0.1)
+        self.raw_paste = True
+        self.sum_kind = None
+        self.buf = b''
+        self._start()
+
+    def _start(self):
         self._enter_raw()
         self.run(_BOARD_HELPERS)
+        self.sum_kind = self.run('print(_sum("/boot_out.txt"))').strip().split(':')[0]
+
+    # -- talking to the board
+
+    # Reads go through self.buf, so bytes that arrive after the ones asked
+    # for (the next reply) are kept for the next read, never lost.
+    def _fill(self, deadline):
+        chunk = self.ser.read(max(1, self.ser.in_waiting))
+        if chunk:
+            self.buf += chunk
+            return True
+        return time.time() < deadline
 
     def _read_until(self, ending, timeout):
-        data = b''
-        end = time.time() + timeout
-        while time.time() < end:
-            chunk = self.ser.read(512)
-            if chunk:
-                data += chunk
-                if data.endswith(ending):
-                    return data
-        raise TimeoutError('no answer from the board (waited %ds); got %r' % (timeout, data[-80:]))
+        deadline = time.time() + timeout
+        while True:
+            i = self.buf.find(ending)
+            if i >= 0:
+                data, self.buf = self.buf[:i + len(ending)], self.buf[i + len(ending):]
+                return data
+            if not self._fill(deadline):
+                raise TimeoutError('no answer from the board (waited %ds); got %r' % (timeout, self.buf[-80:]))
+
+    def _read_exact(self, n, timeout):
+        deadline = time.time() + timeout
+        while len(self.buf) < n:
+            if not self._fill(deadline):
+                raise TimeoutError('no answer from the board; got %r' % self.buf)
+        data, self.buf = self.buf[:n], self.buf[n:]
+        return data
 
     def _enter_raw(self):
-        # Ctrl-C stops code.py (twice: once may land in its startup); then
-        # Ctrl-A for the raw REPL. Retried, since NTK's code.py may be busy
-        # starting WiFi when the first Ctrl-C arrives.
+        """Stop whatever is running and get the raw REPL prompt. Ctrl-C at
+        0, 0.1 and 0.2 s, as Thonny; CircuitPython then says "Press any key
+        to enter the REPL", so a key; then Ctrl-A."""
         for _ in range(6):
-            self.ser.write(b'\r\x03')
-            time.sleep(0.2)
-            self.ser.write(b'\x03')
-            time.sleep(0.5)
+            for delay in (0, 0.1, 0.1):
+                time.sleep(delay)
+                self.ser.write(b'\x03')
+            time.sleep(0.3)
+            self.ser.write(b'\r')
+            time.sleep(0.3)
             self.ser.reset_input_buffer()
-            self.ser.write(b'\r\x01')
+            self.buf = b''
+            self.ser.write(b'\x01')
             try:
                 self._read_until(b'raw REPL; CTRL-B to exit\r\n>', 2)
                 return
@@ -331,20 +411,57 @@ class SerialBoard:
         raise RuntimeError('no CircuitPython REPL on %s - is CircuitPython installed, and nothing else '
                            '(Thonny, screen) using the port?' % self.label)
 
-    def run(self, code, timeout=20):
+    def _send_raw_paste(self, data):
+        """Raw-paste mode. Returns False if the board doesn't offer it."""
+        self.ser.write(b'\x05A\x01')
+        resp = self._read_exact(2, 3)
+        if resp != b'R\x01':
+            # R\x00 (not allowed) or an old board answering as plain raw
+            # mode: it is then still waiting at the raw prompt.
+            if resp != b'R\x00':
+                self._read_until(b'>', 1)
+            return False
+        hdr = self._read_exact(2, 3)
+        window = hdr[0] | hdr[1] << 8
+        remain = window
+        i = 0
+        while i < len(data):
+            while remain == 0 or self.buf or self.ser.in_waiting:
+                c = self._read_exact(1, 10)
+                if c == b'\x01':
+                    remain += window
+                elif c == b'\x04':            # the board stopped early (syntax error)
+                    self.ser.write(b'\x04')
+                    return True
+                else:
+                    raise RemoteError('unexpected %r from the board during raw paste' % c)
+            piece = data[i:i + remain]
+            self.ser.write(piece)
+            remain -= len(piece)
+            i += len(piece)
+        self.ser.write(b'\x04')
+        self._read_until(b'\x04', 10)          # the board has all of it
+        return True
+
+    def run(self, code, timeout=30):
         """Run code on the board; returns what it printed."""
         data = code.encode('utf-8')
-        for i in range(0, len(data), 256):
-            self.ser.write(data[i:i + 256])
-            time.sleep(0.01)
-        self.ser.write(b'\x04')
+        pasted = self.raw_paste and self._send_raw_paste(data)
+        if not pasted:
+            self.raw_paste = False
+            for i in range(0, len(data), self.RAW_BLOCK):
+                self.ser.write(data[i:i + self.RAW_BLOCK])
+                time.sleep(self.RAW_DELAY)
+            self.ser.write(b'\x04')
+            if self._read_exact(2, 5) != b'OK':
+                raise RemoteError('the board didn\'t accept the command')
         resp = self._read_until(b'\x04>', timeout)
-        if not resp.startswith(b'OK'):
-            raise RemoteError('the board didn\'t accept the command: %r' % resp[:80])
-        out, _, err = resp[2:-2].partition(b'\x04')
+        out, _, err = resp[:-2].partition(b'\x04')
         if err.strip():
             raise RemoteError(err.decode('utf-8', 'replace').strip())
         return out.decode('utf-8', 'replace')
+
+    # -- files
 
     @staticmethod
     def _abs(rel):
@@ -363,19 +480,53 @@ class SerialBoard:
     def size(self, rel):
         return int(self.run('print(_size(%r))' % self._abs(rel)).strip())
 
-    def _write_bytes(self, rel, data):
-        path = self._abs(rel)
-        self.run('_feed()\n_mkdirs(%r)\n_f = open(%r, "wb")' % (path, path))
+    def checksum(self, rel):
+        return self.run('print(_sum(%r))' % self._abs(rel)).strip()
+
+    def _write_once(self, path, data):
+        tmp = path + '.tmp'
+        self.run('_feed()\n_mkdirs(%r)\n_f = open(%r, "wb")\n_n = 0' % (path, tmp))
         try:
-            for i in range(0, len(data), self.CHUNK):
-                b64 = base64.b64encode(data[i:i + self.CHUNK]).decode('ascii')
-                self.run('_feed()\n_f.write(binascii.a2b_base64(%r))' % b64)
+            for i in range(0, len(data), self.FILE_BLOCK):
+                self.run('_W(%r)' % base64.b64encode(data[i:i + self.FILE_BLOCK]).decode('ascii'))
         finally:
             self.run('_f.close()')
+        written = int(self.run('print(_n)').strip())
+        if written != len(data):
+            raise RemoteError('the board wrote %d of %d bytes' % (written, len(data)))
+        self.run('try:\n    os.remove(%r)\nexcept OSError:\n    pass\nos.rename(%r, %r)\n'
+                 'if hasattr(os, "sync"):\n    os.sync()' % (path, tmp, path))
+
+    def _write_bytes(self, rel, data, local_path=None):
+        path = self._abs(rel)
+        last = None
+        for attempt in range(1, self.TRIES + 1):
+            try:
+                self._write_once(path, data)
+                if local_path and self.checksum(rel) != local_sum(local_path, self.sum_kind):
+                    raise RemoteError('checksum differs after copying')
+                return
+            except RemoteError as e:
+                if 'Errno 30' in str(e) or 'Read-only' in str(e) or 'Errno 28' in str(e):
+                    raise                           # read-only or full: retrying won't help
+                last = e
+            except (TimeoutError, OSError) as e:
+                last = e
+            say('    retrying %s (%s)' % (rel, last))
+            try:
+                self._start()                       # get the REPL back
+            except Exception as e:
+                last = e
+        raise RemoteError('%s failed %d times: %s' % (rel, self.TRIES, last))
 
     def write_file(self, rel, src):
+        """Copy src to the board, unless it already has exactly this file.
+        Returns False when skipped."""
+        if self.checksum(rel) == local_sum(src, self.sum_kind):
+            return False
         with open(src, 'rb') as f:
-            self._write_bytes(rel, f.read())
+            self._write_bytes(rel, f.read(), local_path=src)
+        return True
 
     def write_text(self, rel, text):
         self._write_bytes(rel, text.encode('utf-8'))
@@ -390,7 +541,7 @@ class SerialBoard:
         time.sleep(0.2)
         self.ser.write(b'\x04')
         say('Restarted.    Watching the board start (up to 40 s) ...')
-        end, buf, shown = time.time() + 40, b'', 0
+        end, buf, shown = time.time() + 40, self.buf, 0
         keys = ('Firmware build', 'IP address', 'Connected', 'listening', 'Error', 'error', 'WiFi', 'AP')
         while time.time() < end:
             buf += self.ser.read(512)
@@ -607,30 +758,39 @@ def load(board, args, hostname=None):
         return None
 
     serial_route = isinstance(board, SerialBoard)
+    skipped = 0
     try:
         for n, rel in enumerate(files, 1):
+            copied = board.write_file(rel, os.path.join(src_folder, *rel.split('/')))
+            if copied is False:
+                skipped += 1
             if serial_route:
-                say('  %3d/%d  %s' % (n, len(files), rel))
-            board.write_file(rel, os.path.join(src_folder, *rel.split('/')))
+                say('  %3d/%d  %s%s' % (n, len(files), rel, '' if copied is not False else '  (already there)'))
         for rel in shadows + legacy:
             board.remove(rel)
         if settings_text is not None:
             board.write_text('settings.toml', settings_text)
-    except RemoteError as e:
+    except (RemoteError, RuntimeError) as e:
         if 'Errno 30' in str(e) or 'Read-only' in str(e):
             say('!! The board won\'t let the serial REPL write files: it has a USB drive, which owns its files'
                 ' while connected. Load it through the drive instead (without --serial).')
         else:
-            say('!! The board reported an error while copying: %s' % e)
+            say('!! Copying stopped: %s' % e)
+            say('   Run the same command again - files already on the board are checked and skipped.')
         return None
 
-    # Verify sizes.
-    bad = [rel for rel in files
-           if board.size(rel) != os.path.getsize(os.path.join(src_folder, *rel.split('/')))]
-    if bad:
-        say('!! Size mismatch after copying: %s - the board may be full or failing. Copy again.' % ', '.join(bad))
-        return None
-    say('Verified:     all %d files match in size' % len(files))
+    # Verify. Over serial each file was already checked by checksum as it
+    # was copied (or found identical); on a drive, compare sizes.
+    if serial_route:
+        say('Verified:     all %d files match by checksum (%d copied, %d already there)'
+            % (len(files), len(files) - skipped, skipped))
+    else:
+        bad = [rel for rel in files
+               if board.size(rel) != os.path.getsize(os.path.join(src_folder, *rel.split('/')))]
+        if bad:
+            say('!! Size mismatch after copying: %s - the board may be full or failing. Copy again.' % ', '.join(bad))
+            return None
+        say('Verified:     all %d files match in size' % len(files))
     board.finish(args, new)
     return {'time': datetime.datetime.now().isoformat(timespec='seconds'), 'hostname': hostname or '',
             'board_id': board_id, 'circuitpython': cp_version, 'firmware': new or '', 'volume': board.label}
