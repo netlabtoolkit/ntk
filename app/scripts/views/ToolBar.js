@@ -25,6 +25,7 @@ function( app, Backbone, Template, Widgets ) {
             'change .defaultDeviceAddress': 'defaultDeviceServerChange',
             'change .defaultDevicePortInput': 'defaultDevicePortChange',
             'change .defaultSerialPortSelect': 'defaultDeviceServerChange',
+            'click .applyDeviceToWidgets': 'applyDeviceToWidgets',
             'mousedown .defaultDeviceSerialPortPicker': 'requestDefaultSerialPorts',
 		},
 		subViews: [],
@@ -266,7 +267,7 @@ function( app, Backbone, Template, Widgets ) {
 		updateDefaultDeviceVisibility: function() {
 			var isNetwork = window.app.defaultDevice.deviceType === 'network';
 
-			this.$('.defaultDeviceIp, .defaultDevicePort').toggle(isNetwork);
+			this.$('.defaultDeviceIp, .defaultDevicePort, .defaultDeviceApply').toggle(isNetwork);
 			this.$('.defaultDeviceSerialPortPicker').toggle(!isNetwork);
 		},
 		// 192.168.4.1 matches the CircuitPython Firmata firmware's SoftAP
@@ -311,6 +312,44 @@ function( app, Backbone, Template, Widgets ) {
 			window.app.defaultDevice.port = parseInt(this.$('.defaultDevicePortInput').val(), 10) || 3030;
 			this.persistDefaultDevice();
 			this.pollDeviceStatus();
+		},
+		// Widgets that talk to a board over Firmata and take their ip/port
+		// from the Device default when placed (see Patcher.js's
+		// applyDefaultDeviceToModel). OSC/Cloud widgets also have a
+		// server field, but it points somewhere else, so they're left out.
+		BOARD_WIDGET_TYPES: ['AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Display', 'Encoder', 'GroveSensor', 'NeoPixel', 'Servo'],
+		/**
+		 * applyDeviceToWidgets - set every Network board widget already on
+		 * the canvas to the Device default's ip and port, for widgets
+		 * placed before the right address was entered. Each widget turns
+		 * itself off when its address changes (its own onModelChange), so
+		 * the user switches them back on against the new board.
+		 *
+		 * @return {void}
+		 */
+		applyDeviceToWidgets: function() {
+			var self = this,
+				defaultDevice = window.app.defaultDevice,
+				port = parseInt(defaultDevice.port, 10) || 3030,
+				count = 0;
+
+			if(defaultDevice.deviceType !== 'network' || !defaultDevice.server) { return; }
+
+			window.app.Patcher.Controller.widgetModels.each(function(model) {
+				if(self.BOARD_WIDGET_TYPES.indexOf(model.get('typeID')) === -1) { return; }
+				if(model.get('deviceType') !== 'network') { return; }
+				if(model.get('server') === defaultDevice.server && parseInt(model.get('port'), 10) === port) { return; }
+				model.set({server: defaultDevice.server, port: port});
+				count++;
+			});
+
+			var $button = this.$('.applyDeviceToWidgets');
+			$button.text(count === 0 ? 'All widgets already use this ip' :
+				(count === 1 ? '1 widget changed - switch it on' : count + ' widgets changed - switch them on'));
+			clearTimeout(this.applyDeviceLabelTimer);
+			this.applyDeviceLabelTimer = setTimeout(function() {
+				$button.text('Set widgets to this ip');
+			}, 3000);
 		},
 		/**
 		 * persistDefaultDevice - save window.app.defaultDevice to

@@ -202,8 +202,25 @@
 			margin-top: 4px;
 		}
 
-		.defaultDeviceIp, .defaultDevicePort {
+		.defaultDeviceIp, .defaultDevicePort, .defaultDeviceApply {
 			display: none;
+		}
+
+		.defaultDeviceApply {
+			margin-top: 6px;
+		}
+
+		.applyDeviceToWidgets {
+			display: inline-block;
+			margin-left: 39px;
+			padding: 2px 8px;
+			border: 1px solid #666;
+			border-radius: 3px;
+			background-color: #eee;
+			color: #333;
+			cursor: pointer;
+
+			&:active { background-color: #ccc; }
 		}
 	}
 

@@ -33,6 +33,9 @@
 		<label class="narrowLabel">port</label>
 		<input class="defaultDevicePortInput" type="text" pattern="[0-9]*">
 	</div>
+	<div class="defaultDeviceApply">
+		<div class="applyDeviceToWidgets" title="Change every board widget already on the canvas to this ip and port">Set widgets to this ip</div>
+	</div>
 	<div class="defaultDeviceSerialPortPicker">
 		<label class="narrowLabel">port</label>
 		<select class="defaultSerialPortSelect">
