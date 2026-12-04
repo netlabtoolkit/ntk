@@ -58,8 +58,9 @@ matches before resetting") are exactly the steps it would do.
 3. **Show versions.** Read the board's `code.py` stamp
    (`Firmware build: 2026.18.0 (packaged ...)`) and NTK's, and say whether
    the board is up to date, older, or newer. Warn if the board's
-   CircuitPython major version doesn't match the one the `.mpy` files
-   were compiled for (10.x as of 2026-12-01; see mpy-cross).
+   CircuitPython can't read the `.mpy` files: they are compiled for 10.x
+   (see mpy-cross), and 11.x reads the same format (Adafruit; Phil's S3
+   on 11 alpha, 2026-12-04), so 10.x and 11.x are both fine.
 4. **Copy.** Everything in the board's folder except `settings.toml`
    (never overwritten - it holds the WiFi name and password) and the
    readme: `code.py`, `boot.py`, the `.py` modules, the `.mpy` modules,
@@ -92,7 +93,7 @@ several boards in a row, each checked and updated the same way.
 **Prototype:** `firmware/tools/load_board.py` (2026-12-01) does these steps
 from the command line, plus naming each board (`NTK_MDNS_HOSTNAME`,
 `ntk-01`, `ntk-02`, ...) so several boards on one network don't all
-answer to `ntk-device.local`, a `--watch` mode for a stack of boards, and
+answer to the same name, a `--watch` mode for a stack of boards, and
 a CSV log. Tested against folders set up as fake boards; the real
 `Board ID` strings still need checking on hardware. The menu item can
 reuse its logic and wording. It has since grown CircuitPython install
@@ -113,7 +114,12 @@ bootloader drive (`--circuitpython`, pinned to the version the `.mpy`
 files are compiled for, 10.3.1 as of 2026-12-04), installs TinyUF2 once
 on a XIAO ESP32-S3 that lacks it (`--install-tinyuf2`, via esptool -
 erases the board), asks for WiFi details, names boards, watches for a
-stack of them, and logs to CSV.
+stack of them, and logs to CSV. Since 2026-12-04 it also: installs
+whenever the board's CircuitPython differs from the requested version
+(not only a different major version), keeping the board's files; finds a
+C6 by itself (no drive, but an Espressif serial port); and accepts
+CircuitPython 11. Tested on a real C6 (ntk-07): a new board, and two
+version changes that kept every file and `settings.toml`.
 
 ### The flow (one window, steps shown as they happen)
 
@@ -125,8 +131,10 @@ stack of them, and logs to CSV.
    by itself when the drive appears - no "next" button to guess at.
 2. **Install CircuitPython if needed.** Bootloader drive found: copy the
    pinned `.uf2` onto it, show "installing, the board will restart", wait
-   for CIRCUITPY. CIRCUITPY found with the wrong CircuitPython major
-   version: offer to reinstall (same route, via the bootloader).
+   for CIRCUITPY. CIRCUITPY found running a different CircuitPython
+   than the pinned one: offer to install it (same route: ask for the BOOT
+   drive). A `.uf2` replaces only CircuitPython, so the board's files and
+   `settings.toml` stay - say so, it's the question people will have.
 3. **XIAO with no UF2 bootloader** (double-tap gives no BOOT drive): the
    one-time TinyUF2 flash, with a clear "this erases the board" step.
    In-app this needs an ESP flasher in JavaScript - esptool-js over Web
@@ -155,16 +163,38 @@ USB is a serial port only - no CIRCUITPY drive and no UF2 bootloader
 drive - so both halves go over that serial port instead:
 
 1. **Detect it** as a serial port: Espressif's USB serial/JTAG
-   (vendor ID 0x303A). If CircuitPython is running, the REPL answers and
-   `import board; board.board_id` says which board it is; if not (new
-   board, or other firmware), ask which board it is.
+   (vendor ID 0x303A, "USB JTAG/serial debug unit"). That USB is in the
+   chip itself, so it shows up whatever is on the board - a new C6 with
+   no firmware included (seen 2026-12-04). If CircuitPython is running,
+   the REPL answers and `import board; board.board_id` says which board
+   it is; if not, ask the flasher (`chip-id`). A XIAO S3 in its ROM
+   bootloader shows the same vendor ID, so check the chip before writing
+   anything. esptool reports the chip with its package suffix
+   (`ESP32-C6FH4`): match on the start, but not `ESP32-C61` (another
+   chip). If nothing shows at all, the usual cause is a charge-only
+   cable.
 2. **Install CircuitPython with an ESP flasher.** CircuitPython for the
    C6 is a `.bin` (no `.uf2`), written at offset 0 with esptool. In-app:
    esptool-js - the same flasher section 3 needs for the S3's one-time
-   TinyUF2 step, so one piece of work covers both. The C6's USB
-   serial/JTAG can usually be put into its ROM bootloader by the flasher
-   itself; if not, show "hold BOOT while plugging in". Bundle the pinned
-   `.bin` like the `.uf2` files.
+   TinyUF2 step, so one piece of work covers both. The flasher puts a C6
+   running CircuitPython into its ROM bootloader by itself (two version
+   changes on ntk-07, 2026-12-04, no button). For a new board, show the
+   steps first, with a picture: unplug it, hold the BOOT button - a very
+   small button labeled **B** next to the USB-C connector - and keep
+   holding it while plugging in. A board started that way stays in the
+   bootloader after the write, so then ask for one replug **without** B,
+   and keep watching for the port (its name can change). Bundle the
+   pinned `.bin` like the `.uf2` files.
+   - **Erase only a new board** (or on request). The image goes at offset
+     0 and ends before the file area (10.3.1: image up to 0x1f2990,
+     `user_fs` partition from 0x210000), and writing only erases the
+     sectors it writes - so on a board already running CircuitPython,
+     write without erasing and its files and `settings.toml` stay, like
+     Adafruit's web installer with its erase box unticked. Tested both
+     ways on ntk-07.
+   - **Read the version from the REPL** (`sys.implementation.version`),
+     not `boot_out.txt`: after the write, `boot_out.txt` still named the
+     old version.
 3. **Copy NTK's files over the serial REPL**, the way Thonny and
    `mpremote` do: Ctrl-C to stop `code.py`, Ctrl-A for the raw REPL,
    then send each file in chunks (base64 for the `.mpy` files and
@@ -176,7 +206,11 @@ drive - so both halves go over that serial port instead:
    files.
 4. **Write `settings.toml`** the same way, then soft-reset (Ctrl-D) and
    carry on with the connection check (step 6 above) on the same serial
-   port.
+   port. Leaving the raw REPL (Ctrl-B) then sending Ctrl-D at once can
+   lose the Ctrl-D, leaving the board at `>>>` instead of running NTK:
+   wait for the `>>>` prompt, send Ctrl-D, and check for "soft reboot".
+   The first byte written after opening a C6's port can arrive as 0xFF,
+   so don't make it a control character.
 
 Things to check when it's built:
 
@@ -225,10 +259,16 @@ per board printed or written down.
 - **Show what's happening** (the CLAUDE.md principle): every wait - for
   a drive, for the restart, for WiFi - is visible, with a time limit and
   a "what to try" message, never a silent spinner.
-- **Nothing destructive without asking**: the TinyUF2 erase and
-  reinstalling CircuitPython on a board that has files both confirm
-  first, and say that `settings.toml` and any of the user's own files
-  will go.
+- **Nothing destructive without asking**: the TinyUF2 erase, a new
+  C6's erase, and an "erase everything" option for a clean start all
+  confirm first, and say that `settings.toml` and any of the user's own
+  files will go. Changing CircuitPython version is not destructive on
+  any board (above) - say that too.
+- **CircuitPython 11:** when 11.0.0 is released, move the pinned version
+  to it. It fixes `rotaryio` on the C6 (adafruit/circuitpython#11917,
+  closed as fixed in 11.0.0-alpha.3; Adafruit isn't fixing 10.3.x), so
+  the C6 could drop NTK's software encoder decoding. Workshops stay on
+  10.3.1 until then.
 - **Later:** NTK noticing, when it connects, that a board's firmware is
   older than its own (if the board reports its version over Firmata) and
   offering **Update**.
@@ -243,17 +283,29 @@ per board printed or written down.
 - The exact `Board ID` strings and BOOT drive names on real boards
   (`load_board.py` matches loosely and says "CHECK").
 - Pico 2 W: does CircuitPython 10.3.1 run all of NTK's firmware on it,
-  and the RP2350 input erratum (E9) - see the Pico 2 W readme.
+  and the RP2350 input erratum (E9) - see the Pico 2 W readme. The
+  loader itself works on one (2026-12-04, ntk-08): `RP2350` BOOT drive
+  recognised, CircuitPython 10.3.1 installed, Board ID
+  `raspberry_pi_pico2_w` matched, files and `settings.toml` copied, joined
+  WiFi, and AnalogIn works live (Phil). Under CircuitPython its USB has Adafruit's vendor ID (0x239A),
+  not Raspberry Pi's. It has no reset button, and after setup it must get
+  a real restart (unplug/replug, or `microcontroller.reset()` over the
+  REPL): a soft reload (Ctrl-D) left its WiFi chip stuck ("Unknown
+  failure 1" on every connect) - so the app's restart step for a Pico
+  should be a hard reset.
 - Windows: drive detection works in the CLI; the bootloader drives and
   Web Serial need checking on a real PC (so far only VMs).
-- C6: the exact CircuitPython `.bin` and offset for the pinned version,
-  and whether the flasher can always enter the ROM bootloader without
-  the BOOT button.
+- ~~C6: the exact CircuitPython `.bin` and offset~~ Answered
+  2026-12-04: the combined `.bin` at offset 0 (see above). Still open:
+  whether a brand-new C6 always needs the B button, or the flasher can
+  reach its bootloader alone - ours was started with B held.
 - ~~Should `load_board.py` gain the serial route too?~~ Done 2026-12-04:
   `--serial` (raw-REPL copy, any board, needs pyserial) and `--serial
   --circuitpython` (esptool `.bin` for the C6), `--serial --watch`.
-  Tested against a simulated board on a pty; not yet on a real C6, and
-  the esptool step not at all. The app's version can follow its code.
+  Tested on a real C6: a new board (ntk-07) and two version changes. Not
+  yet tested end to end: the new-C6 B-button prompt and replug wait, and
+  the S3 / Pico 2 W "different version" install through the BOOT drive.
+  The app's version can follow its code.
 
 ## Order
 
