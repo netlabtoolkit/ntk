@@ -96,10 +96,12 @@ Python that comes with macOS.
    python3 load_board.py --circuitpython
    \`\`\`
 
-3. Plug in the XIAO. If it already runs CircuitPython 10 it shows up as
-   a \`CIRCUITPY\` drive and is loaded straight away. If not, **double-tap
+3. Plug in the XIAO. If it already runs CircuitPython 10.3.1 it shows up
+   as a \`CIRCUITPY\` drive and is loaded straight away. If not, **double-tap
    its reset button**: a BOOT drive appears and the loader installs
-   CircuitPython 10.3.1 first, then the firmware.
+   CircuitPython 10.3.1 first, then the firmware. Changing a board's
+   CircuitPython version this way keeps the files already on it,
+   including \`settings.toml\`.
 4. If the board has no WiFi set up yet, the loader asks for your WiFi
    network name and password (typed hidden) and writes \`settings.toml\`.
    An existing \`settings.toml\` is never overwritten.
@@ -107,7 +109,7 @@ Python that comes with macOS.
    WiFi (see below).
 
 **Several boards** (a class or workshop): give each its own network name,
-so they don't all answer to \`ntk-device.local\`, and load them one after
+so they don't all answer to \`ntk-01.local\`, and load them one after
 another:
 
 \`\`\`
@@ -129,24 +131,32 @@ python3 load_board.py --install-tinyuf2
 ### The easy way: XIAO ESP32-C6 (no drive)
 
 The C6 has no \`CIRCUITPY\` drive - its USB is a serial port - so the
-loader works over that instead. It needs two extra Python packages, once:
-\`pip3 install esptool\` (which brings pyserial too). Close Thonny or any
-serial console first, then:
+loader works over that instead, and finds the C6 by itself: the same
+command as for the S3. It needs two extra Python packages, once:
+\`pip3 install esptool\` (which brings pyserial too). Use a USB cable
+that carries data (a charge-only cable shows nothing at all), close
+Thonny or any serial console, then:
 
 \`\`\`
-python3 load_board.py --serial
+python3 load_board.py --circuitpython
 \`\`\`
 
 It stops the firmware, copies the files over the serial connection the
 way Thonny does, checking each one, writes \`settings.toml\`, restarts
 the board and shows what it prints as it joins WiFi. If a copy is
 interrupted, run the same command again: files already on the board are
-checked and skipped. **A new C6, or one without CircuitPython
-10:** add \`--circuitpython\`, which first installs CircuitPython 10.3.1
-with esptool - this **erases the board**, and asks first. If esptool
-can't reach the board, hold BOOT while plugging it in. Several C6 boards:
-\`python3 load_board.py --serial --watch --circuitpython --hostname-base ntk
---log boards.csv\`.
+checked and skipped.
+
+**A new C6** (no CircuitPython yet): the loader shows how to start it in
+download mode first - unplug it, **hold its BOOT button** (a very small
+button labeled **B**, next to the USB-C connector), and keep holding it
+while you plug the cable in. It then installs CircuitPython 10.3.1 with
+esptool - a new board is **erased** first, and it asks - and asks you to
+unplug and replug once more **without** holding B. **A C6 already
+running CircuitPython** keeps its files and \`settings.toml\` when its
+CircuitPython version is changed (\`--erase\` starts clean instead).
+Several C6 boards: \`python3 load_board.py --serial --watch --circuitpython
+--hostname-base ntk --log boards.csv\`.
 
 \`python3 load_board.py --help\` lists everything else, e.g. \`--dry-run\`
 to see what it would do, \`--replace-wifi\` to change the WiFi on a board
@@ -154,7 +164,7 @@ that has it.
 
 ### By hand: XIAO ESP32-S3
 
-1. Install CircuitPython 10 if it isn't already
+1. Install CircuitPython 10 (or 11) if it isn't already
    (https://circuitpython.org/board/seeed_xiao_esp32s3/ - the build is
    named "seeed_xiao_esp32_s3_sense" and is right for the plain S3 too).
 2. The board shows up as a \`CIRCUITPY\` drive. Copy **everything** in
@@ -170,9 +180,8 @@ that has it.
 
 ### By hand: XIAO ESP32-C6
 
-The C6 doesn't show up as a \`CIRCUITPY\` drive, so the loader can't load
-it. Install CircuitPython (https://circuitpython.org/board/seeed_xiao_esp32c6/),
-then use [Thonny](https://thonny.org/) (Tools > Options > Interpreter >
+Without the loader: install CircuitPython
+(https://circuitpython.org/board/seeed_xiao_esp32c6/), then use [Thonny](https://thonny.org/) (Tools > Options > Interpreter >
 CircuitPython, pick the board's serial port) to copy the same files as
 for the S3 onto the board, and create \`settings.toml\` the same way.
 
@@ -183,19 +192,20 @@ macOS) shows:
 
 \`\`\`
 Firmware build: ...
-Connected. IP address: 192.168.1.42 (also reachable at ntk-device.local port 3030)
+Connected. IP address: 192.168.1.42 (also reachable at ntk-01.local port 3030)
 Firmata server listening on port 3030
 \`\`\`
 
 In NTK, open the **Add Widgets** panel and set its **Device** picker to
-**Network**, with \`ntk-device.local\` (or the board's own name, or its IP
+**Network**, with \`ntk-01.local\` (or the board's own name, or its IP
 address) and port \`3030\`. Every hardware widget you add from then on
-uses this board. A widget already on the canvas keeps its own Device
-settings - change them in its "more" panel.
+uses this board. Widgets already on the canvas keep their own Device
+settings: **Set widgets to this ip**, under the port, moves them all to
+this board (or change one in its "more" panel).
 
 ## Network name (mDNS)
 
-The board advertises itself as \`ntk-device.local\` by default, so NTK
+The board advertises itself as \`ntk-01.local\` by default, so NTK
 finds it by name and keeps finding it if the router gives it a different
 IP address. With more than one board on the same network, give each its
 own name with \`NTK_MDNS_HOSTNAME\` in \`settings.toml\` (the loader's
@@ -353,12 +363,44 @@ const PICO2W_README = `# CircuitPython firmware for the Raspberry Pi Pico 2 W
 Turns a Raspberry Pi Pico 2 W into an NTK "Network" device over WiFi -
 no Arduino IDE, no C++, just these files copied onto the board. Written
 for the Pico 2 W on a Seeed Grove Shield for Pi Pico, with an optional
-SSD1306 OLED on the shield's I2C socket. (The original Pico W is not
-supported.)
+SSD1306 OLED on the shield's I2C socket.
+
+**The original Pico W** (RP2040) is no longer supported, but this
+firmware will probably still work on it: it was first written and tested
+on a Pico W, and only moved to the Pico 2 W later. Install CircuitPython
+for the **Pico W** by hand (https://circuitpython.org/board/raspberry_pi_pico_w/;
+its bootloader drive is called \`RPI-RP2\`), then load this folder with
+\`python3 load_board.py --board "Pico 2 W"\` (the loader doesn't
+recognise a Pico W by itself) or copy the files by hand. Untested since
+the move; the Pico 2 W notes below (no reset button, unplug rather than
+soft-reload) apply to it too.
 
 ## Install
 
-1. Install CircuitPython for the **Pico 2 W** (not the Pico W - see
+### The easy way: the board loader
+
+\`load_board.py\`, in the \`CircuitPython\` folder one level up, does the
+whole install, as for the XIAO (see its readme for more): it installs
+CircuitPython, copies these files, sets up WiFi and the board's network
+name, and checks every file.
+
+1. In Terminal, go to the \`CircuitPython\` folder of this download and
+   run \`python3 load_board.py --circuitpython\`.
+2. A new Pico 2 W: **hold BOOTSEL while plugging it in** - an \`RP2350\`
+   drive appears, and the loader installs CircuitPython 10.3.1, then the
+   firmware. A Pico already running CircuitPython shows up as
+   \`CIRCUITPY\` and is loaded straight away (changing its CircuitPython
+   version keeps its files and \`settings.toml\`).
+3. If the board has no WiFi set up yet, the loader asks for it.
+4. **Unplug the Pico and plug it back in** - it has no reset button. Use
+   a real restart like this, not a soft reload (Ctrl-D in a serial
+   console): a soft reload can leave its WiFi chip stuck, failing every
+   connect with "Unknown failure 1" until the next unplug.
+
+### By hand
+
+1. Install CircuitPython for the **Pico 2 W** (a Pico W needs its own
+   build - see above; for the Pico 2 W see
    https://circuitpython.org/board/raspberry_pi_pico2_w/): hold BOOTSEL
    while plugging it in, then drag the \`.uf2\` file onto the
    \`RP2350\` drive. The board restarts as a \`CIRCUITPY\` drive.
@@ -366,7 +408,7 @@ supported.)
    \`lib/\` folder, replacing any existing \`code.py\`.
 3. Rename \`settings-example.toml\` on the board to \`settings.toml\` and
    fill in your WiFi network name and password.
-4. The board restarts and runs by itself. Watch its serial console (e.g.
+4. Unplug and replug the board. Watch its serial console (e.g.
    \`screen /dev/tty.usbmodem* 115200\` on macOS, or Thonny) for the IP
    address it was given, and port 3030. With an OLED attached, it's
    shown there too.
@@ -441,10 +483,12 @@ One folder per board - open the one for yours and follow its readme.md.
 
 **load_board.py** puts the firmware on a board for you - a XIAO ESP32-S3
 or Pico 2 W through its \`CIRCUITPY\` drive, a XIAO ESP32-C6 over its
-serial port (\`--serial\`): it can install CircuitPython too, asks for your WiFi, and can load a stack of
-boards for a class one after another. See the XIAO readme's **Install**
-section, or run \`python3 load_board.py --help\` in Terminal from this
-folder.
+serial port (found by itself - the same command for every board). It can
+install or change CircuitPython too (keeping the board's files), asks for
+your WiFi, and can load a stack of boards for a class one after another.
+Start with \`python3 load_board.py --circuitpython\` in Terminal from
+this folder; each board's readme has the details, and
+\`python3 load_board.py --help\` lists everything.
 `;
 
 // A version-named marker file (e.g. "NTK-2026.6.1"), not a file whose
