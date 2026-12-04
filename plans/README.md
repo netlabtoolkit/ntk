@@ -348,9 +348,14 @@ and shipped. Its historical step-by-step plan is at
   Board Firmware...**: finds the CIRCUITPY drive, identifies the board
   from `boot_out.txt`, compares versions, copies the right firmware
   without touching `settings.toml`, removes `.py` files that would shadow
-  `.mpy` ones, verifies sizes. The firmware update is the bigger payoff;
-  loading boards for a workshop is a natural first test. Independent of
-  the canvas and wiring work.
+  `.mpy` ones, verifies sizes. Extended 2026-12-04 into **Device > Set
+  Up Board...**: also installs CircuitPython (from the board's UF2
+  bootloader drive, plus TinyUF2 once on a XIAO), takes the WiFi details
+  and board name, and checks the board joins WiFi and connects - from a
+  new board to a working NTK device without a terminal. Builds on
+  `firmware/tools/load_board.py`, ported to JavaScript. The bigger
+  payoff; loading boards for a workshop is a natural first test.
+  Independent of the canvas and wiring work.
 
 ## Website + docs
 

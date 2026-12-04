@@ -1,7 +1,8 @@
 # Mac installer and in-app board firmware update
 
-**Status:** plan only, written 2026-12-01. Nothing built. Part of the
-[NTK plans](README.md).
+**Status:** plan only, written 2026-12-01; section 3 (Set Up Board,
+installing CircuitPython too) added 2026-12-04. Nothing built in the app.
+Part of the [NTK plans](README.md).
 
 Two separate pieces, asked for together ("a standard Mac installer that
 puts the app in Applications, and if the device is hooked up and has
@@ -95,11 +96,113 @@ from the command line, plus naming each board (`NTK_MDNS_HOSTNAME`,
 answer to `ntk-device.local`, a `--watch` mode for a stack of boards, and
 a CSV log. Tested against folders set up as fake boards; the real
 `Board ID` strings still need checking on hardware. The menu item can
-reuse its logic and wording.
+reuse its logic and wording. It has since grown CircuitPython install
+too - see section 3, which this menu item becomes part of.
+
+## 3. Device > Set Up Board... - CircuitPython and NTK, from NTK
+
+Section 2 assumes the board already runs CircuitPython. A new board, or
+one running something else, needs CircuitPython installed first - today
+a separate trip to circuitpython.org, a bootloader dance and a `.uf2`
+drag. The goal: **from a board in its packaging to a working NTK device
+without leaving NTK or opening a terminal.** Section 2's update becomes
+one path through it.
+
+**Builds on `firmware/tools/load_board.py`**, which now does all of it
+from the command line: installs CircuitPython from a board's UF2
+bootloader drive (`--circuitpython`, pinned to the version the `.mpy`
+files are compiled for, 10.3.1 as of 2026-12-04), installs TinyUF2 once
+on a XIAO ESP32-S3 that lacks it (`--install-tinyuf2`, via esptool -
+erases the board), asks for WiFi details, names boards, watches for a
+stack of them, and logs to CSV.
+
+### The flow (one window, steps shown as they happen)
+
+1. **Pick or detect the board.** Watch for a CircuitPython drive
+   (`boot_out.txt`) or a UF2 bootloader drive (`INFO_UF2.TXT`). If
+   neither appears, ask which board it is and show how to get it into
+   its bootloader, with a picture: double-tap reset on a XIAO ESP32-S3,
+   hold BOOTSEL while plugging in a Pico 2 W. Keep watching, and move on
+   by itself when the drive appears - no "next" button to guess at.
+2. **Install CircuitPython if needed.** Bootloader drive found: copy the
+   pinned `.uf2` onto it, show "installing, the board will restart", wait
+   for CIRCUITPY. CIRCUITPY found with the wrong CircuitPython major
+   version: offer to reinstall (same route, via the bootloader).
+3. **XIAO with no UF2 bootloader** (double-tap gives no BOOT drive): the
+   one-time TinyUF2 flash, with a clear "this erases the board" step.
+   In-app this needs an ESP flasher in JavaScript - esptool-js over Web
+   Serial (Electron supports it with a port-selection handler) or over
+   the serialport package NTK already has - since a Python esptool can't
+   be assumed on the user's machine.
+4. **Copy NTK's files** - section 2's steps 4-5 (never overwrite
+   `settings.toml`, remove shadowing `.py` files and replaced files,
+   check sizes, flush).
+5. **Configure.** A small form: WiFi network and password (or SoftAP
+   mode), and the board's name (`ntk-01`, ...; the default since
+   3f8ac91). Written to `settings.toml`. Remember the WiFi details for
+   the next board (Electron `safeStorage`, not a plain file), never log
+   the password.
+6. **Check it works** - the step the CLI can't do. Read the board's
+   serial console until it prints its IP (or an error: wrong password,
+   network not found), try a connection, and offer **Use this board**,
+   which sets the Add Widgets panel's Device to its name/IP. A failure
+   says which step failed and what to try.
+
+**Workshop mode:** the CLI's `--watch`: plug boards in one after another;
+each is set up, named with the next number, listed with its name, IP and
+firmware version, and ejected. The list can be saved (CSV), and a label
+per board printed or written down.
+
+### Design notes
+
+- **Port the logic to JavaScript** in the main process (e.g.
+  `server/boardSetup.js`), exposed through `preload.js`. Python can't be
+  assumed on users' Macs (only with the Xcode tools) or Windows. Keep
+  `load_board.py` as the CLI for developers and workshops.
+- **One source of board facts.** Board IDs, bundle folder names,
+  CircuitPython builds and version, TinyUF2 file: move them from
+  `load_board.py`'s constants into a manifest (e.g.
+  `CircuitPython/boards.json`) that the script, the app and the packager
+  all read, so they can't disagree.
+- **Bundle the `.uf2` files** (and the TinyUF2 image) in the release
+  rather than downloading them at setup time: classrooms often have poor
+  or filtered internet, and the version must match the `.mpy` files
+  anyway. A few MB per board. CircuitPython and TinyUF2 are MIT
+  licensed; keep their licence files beside them.
+- **Show what's happening** (the CLAUDE.md principle): every wait - for
+  a drive, for the restart, for WiFi - is visible, with a time limit and
+  a "what to try" message, never a silent spinner.
+- **Nothing destructive without asking**: the TinyUF2 erase and
+  reinstalling CircuitPython on a board that has files both confirm
+  first, and say that `settings.toml` and any of the user's own files
+  will go.
+- **Later:** NTK noticing, when it connects, that a board's firmware is
+  older than its own (if the board reports its version over Firmata) and
+  offering **Update**.
+
+### Not covered
+
+- **XIAO ESP32-C6**: no USB drive, so no UF2 route. Thonny for now;
+  later CircuitPython's web workflow or esptool for both CircuitPython
+  and files.
+- **Classic Arduino over USB**: StandardFirmata, a different route
+  (avrdude); out of scope here.
+
+### Open questions
+
+- The exact `Board ID` strings and BOOT drive names on real boards
+  (`load_board.py` matches loosely and says "CHECK").
+- Pico 2 W: does CircuitPython 10.3.1 run all of NTK's firmware on it,
+  and the RP2350 input erratum (E9) - see the Pico 2 W readme.
+- Windows: drive detection works in the CLI; the bootloader drives and
+  Web Serial need checking on a real PC (so far only VMs).
 
 ## Order
 
-The firmware update is the one with the bigger payoff (every board
-update, every workshop); the DMG is a small build-script change that can
+Set Up Board (sections 2 and 3 together) has the bigger payoff: every
+new board, every update, every workshop. Build it in that order: the
+update path first (CIRCUITPY already there), then CircuitPython install
+from the bootloader drive, then the TinyUF2 flash, then the connection
+check and workshop mode. The DMG is a small build-script change that can
 come any time. Both are independent of the canvas and wiring work in the
 [overall order](README.md#overall-order-revised-2026-12-01).
