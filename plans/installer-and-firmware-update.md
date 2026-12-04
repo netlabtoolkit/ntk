@@ -287,7 +287,7 @@ per board printed or written down.
   loader itself works on one (2026-12-04, ntk-08): `RP2350` BOOT drive
   recognised, CircuitPython 10.3.1 installed, Board ID
   `raspberry_pi_pico2_w` matched, files and `settings.toml` copied, joined
-  WiFi, and AnalogIn works live (Phil). Under CircuitPython its USB has Adafruit's vendor ID (0x239A),
+  WiFi; AnalogIn and the Display widget (OLED on the Grove shield's I2C port, GP8/GP9) work live (Phil). Under CircuitPython its USB has Adafruit's vendor ID (0x239A),
   not Raspberry Pi's. It has no reset button, and after setup it must get
   a real restart (unplug/replug, or `microcontroller.reset()` over the
   REPL): a soft reload (Ctrl-D) left its WiFi chip stuck ("Unknown
