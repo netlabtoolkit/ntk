@@ -762,16 +762,18 @@ def load(board, args, hostname=None):
         say('!! No "%s" folder in %s' % (folder, args.source))
         return None
     if cp_major is not None and cp_major not in EXPECTED_CP_MAJORS:
-        say('!! CircuitPython %s on the board, but the .mpy files are for %s - update CircuitPython first,'
-            ' or the board will report "Incompatible .mpy file".'
-            % (cp_version, ' or '.join('%d.x' % v for v in EXPECTED_CP_MAJORS)))
+        # A warning, not a stop (Phil, 2026-12-04): new CircuitPython
+        # versions usually still read these .mpy files. Only the .mpy
+        # parts (standalone patches, scenes, DCC) are at risk.
+        say('NOTE: CircuitPython %s on the board; NTK was tested with %s. Loading anyway - it usually works.'
+            % (cp_version, ' and '.join('%d.x' % v for v in EXPECTED_CP_MAJORS)))
+        say('      If standalone patches, scenes or DCC report "Incompatible .mpy file", install %s:'
+            % args.cp_version)
         if isinstance(board, SerialBoard):
-            say('   To update: run with --serial --circuitpython (the board\'s files are kept).')
+            say('      run again with --circuitpython (the board\'s files are kept).')
         else:
-            say('   To update: run with --circuitpython and double-tap reset (XIAO) or hold BOOTSEL while'
+            say('      run again with --circuitpython and double-tap reset (XIAO) or hold BOOTSEL while'
                 ' plugging in (Pico 2 W) to bring up its BOOT drive.')
-        if not args.force:
-            return None
     old = firmware_stamp(board.read_text('code.py'))
     new = firmware_stamp(read_local(os.path.join(src_folder, 'code.py')))
     say('Firmware:     on board %s -> installing %s  (%s folder)' % (old or 'none / unknown', new or '?', folder))
@@ -1189,7 +1191,7 @@ def main():
     ap.add_argument('--log', help='append a line per board to this CSV file')
     ap.add_argument('--no-eject', dest='eject', action='store_false', help='leave the drive mounted afterwards')
     ap.add_argument('--dry-run', action='store_true', help='show what would happen, write nothing')
-    ap.add_argument('--force', action='store_true', help='load even if the CircuitPython version looks wrong')
+    ap.add_argument('--force', action='store_true', help='(no longer needed: an unknown CircuitPython version only warns)')
     ap.add_argument('--circuitpython', action='store_true',
                     help='install CircuitPython (default %s) if the board has another version, then load it.'
                     ' The board\'s files are kept; a new C6 is erased first' % CP_VERSION)

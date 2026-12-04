@@ -254,8 +254,36 @@ per board printed or written down.
 - **Bundle the `.uf2` files** (and the TinyUF2 image) in the release
   rather than downloading them at setup time: classrooms often have poor
   or filtered internet, and the version must match the `.mpy` files
-  anyway. A few MB per board. CircuitPython and TinyUF2 are MIT
-  licensed; keep their licence files beside them.
+  anyway. CircuitPython and TinyUF2 are MIT licensed; keep their
+  licence files beside them. Sizes at 10.3.1 (measured 2026-12-04):
+
+  | File | Size | Compressed |
+  |---|---|---|
+  | C6 CircuitPython `.bin` | 1.9 MB | 1.2 MB |
+  | S3 CircuitPython `.uf2` | 3.7 MB | 1.4 MB |
+  | Pico 2 W CircuitPython `.uf2` | 2.9 MB | 1.0 MB |
+  | S3 TinyUF2 bootloader `.bin` | 4.2 MB | 0.1 MB (mostly empty) |
+  | **Total** | **12.7 MB** | **about 3.7 MB** |
+
+  About 3.7 MB more in the download zip (about 200 MB today), under 2%.
+  `load_board.py` downloads the same files on first use instead and
+  keeps them in `~/Library/Caches/ntk-load-board/`.
+- **Newer CircuitPython than the bundle** (Phil, 2026-12-04): the
+  bundled version stays the default - it works offline and is the one
+  the firmware was tested with. When online, NTK checks Adafruit's
+  release list (circuitpython.org's `files.json` or the GitHub releases)
+  for the board and offers a newer **stable** release (no alphas or
+  betas) - offered, never installed silently, so a workshop's boards all
+  match unless someone chooses otherwise. Wording along the lines of
+  "CircuitPython 10.4.0 is available (bundled: 10.3.1, tested with NTK).
+  Use the newer one?" Downloads go into a cache, so the next board
+  doesn't fetch it again. Going back to the bundled version is always
+  possible and keeps the board's files. A newer **major** version than
+  NTK knows (e.g. 12 while NTK knows 10 and 11) is offered too, with a
+  warning that NTK's compiled `.mpy` files (standalone patches, scenes,
+  DCC) may not load on it - they usually do, so a warning is enough, not
+  a block. `load_board.py` already takes any version with
+  `--cp-version`; it could gain the same check (`--latest`).
 - **Show what's happening** (the CLAUDE.md principle): every wait - for
   a drive, for the restart, for WiFi - is visible, with a time limit and
   a "what to try" message, never a silent spinner.
