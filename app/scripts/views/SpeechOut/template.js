@@ -14,6 +14,7 @@
     </div>
 
     <div class="widgetBody">
+        <div class="muteToggle" rv-class-muted="widget:muted" title="mute: show the text without speaking it (next still pulses)"><span rv-hide="widget:muted">&#128264;</span><span rv-show="widget:muted">&#128263;</span></div>
         <div class="playButton" rv-class-speaking="widget:speaking" title="Play / stop"></div>
         <div class="speechTranscript" rv-text="widget:in2"></div>
         <div class="ttsEngine" rv-text="widget:engine"></div>

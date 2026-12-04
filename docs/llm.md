@@ -35,7 +35,7 @@ All model calls go through NTK's background process, so your API key never touch
   - **Argue with** — make the strongest case against the incoming text.
 - **Click send**, or send a pulse to the **trigger** port (see below). The button pulses while the request is in flight, and the title bar glows amber. The reply appears (truncated) in the widget body, and the full text goes out the **text** outlet.
 - **Click stop** to abandon a request. While a request is in flight the send button reads **stop**; clicking it cancels the request, leaves the previous reply and the outlet as they were, and shows `stopped` with the time it had been running. A local Ollama model stops generating as well.
-- **Auto-send on new prompt** (right under the prompt box in "more") is on by default: the widget fires automatically whenever the prompt changes — typed or wired in — so `SpeechIn → LLM → SpeechOut` runs with nothing to click. Untick it to send only when you click send. With something wired to **trigger**, auto-send is off and trigger alone says when to send. The **settle (ms)** field next to the checkbox sets how long the widget waits that long after the last change before sending, so a source that updates in bursts (a few words at a time from SpeechIn, or your own typing) doesn't fire off a separate request for every partial update. Defaults to 2000ms, longer than a Text widget's fixed 400ms, since firing mid-utterance is more costly to get wrong than a local display update.
+- **Auto-send prompts from the inlet** (right under the prompt box in "more") is on by default: the widget fires automatically whenever a new prompt arrives through the inlet — a prompt you type into the box waits for the send button — so `SpeechIn → LLM → SpeechOut` runs with nothing to click. Untick it to send only when you click send. With something wired to **trigger**, auto-send is off and trigger alone says when to send. The **settle (ms)** field next to the checkbox sets how long the widget waits that long after the last change before sending, so a source that updates in bursts (a few words at a time from SpeechIn, or your own typing) doesn't fire off a separate request for every partial update. Defaults to 2000ms, longer than a Text widget's fixed 400ms, since firing mid-utterance is more costly to get wrong than a local display update.
 
 With Ollama, the widget asks Ollama to load the chosen model into memory when a saved patch containing the widget opens, and whenever you pick a provider or model, so the first prompt doesn't also wait for the model to load. A widget you have only just placed doesn't load anything until you pick a model or send a prompt. The status line shows `loading` while that happens, and the model is kept in memory for 30 minutes after its last use.
 
@@ -78,11 +78,27 @@ The keys live only in that file — they are never written into the `.ntk` patch
 
 Click **▸ personality** in the "more" panel to open it (closed by default — it's a lot of controls for something you won't always need). It builds part of the system prompt from a set of structured choices; as you change them, the assembled prompt updates live at the bottom of the panel so you can see exactly what the model is being told.
 
-- **random** — set the four traits and the temperature to a random combination (purpose and audience are left as they are). Good for exploring tones you wouldn't have picked.
-- **reset** — clear the personality back to defaults: all traits none, purpose/audience/extra-instructions empty, length 100, temperature 0.7. (The response task is left alone.)
-- **4 trait dropdowns** — qualities to write with (humor, scientific, conciseness, persuasive, conservative, kind…). Set any to **other…** to type your own.
-- **purpose** — what the text is for: "an executive summary", "an essay", "an email", "a social media post", "a bulleted list"… or **other…** for your own. **(none)** adds no purpose instruction.
-- **audience** — "an executive", "an engineer", "a general reader", "a friend"… or **other…**. **(none)** adds no audience instruction.
+<img src="images/llm-personality.png" width="330" alt="The open personality section: random and reset, four trait slots each with a small category dropdown above its term (Care: gentle, Community: neighborly, Mood: cheerful, Voice: conversational), then purpose a check-in and audience a neighbor">
+
+- **4 traits** — qualities and roles to write with. Each has a small **category** dropdown above it that sets which terms it offers:
+
+  | Category | Terms |
+  |---|---|
+  | Care | gentle, compassionate, patient, reassuring, encouraging, warm, kind, attentive, nurturing, caretaker |
+  | Community | civic-minded, communitarian, neighborly, public-spirited, organizer, connector, unifier, fair-minded, respectful, inclusive, welcoming, diplomatic |
+  | Environment | environmentalist, steward, caretaker, protective, concerned, observant, hopeful, patient, urgent, honest |
+  | Mood | cheerful, grumpy, shy, nervous, bored, enthusiastic, calm, angry, playful |
+  | Character | curious, wise, childlike, mischievous, mysterious, deadpan, confident, unsure, tentative |
+  | Voice | humor, sarcasm, playfulness, poetic, eloquence, metaphorical, conversational, conciseness, verbosity |
+  | Thinking | scientific, speculation, creativity, originality, clarity, accuracy, fair-minded, confident, unsure |
+  | Business | professionalism, business, persuasive, sales, organizer, clarity, conciseness, confident |
+  | Politics | political, liberal, centrist, conservative, civic-minded, persuasive |
+
+  The four slots start on Care, Community, Mood and Voice. Changing a slot's category resets that slot to **(none)** if its term isn't in the new category. Set any slot to **other…** to type your own. They're added to the prompt as "Write with these qualities and roles: …".
+- **random** — a random term from each slot's own category, in two to four slots, and a random temperature. Purpose and audience are left as they are. Good for exploring tones you wouldn't have picked.
+- **reset** — clear the personality back to defaults: all traits none and the categories back to Care, Community, Mood and Voice, purpose/audience/extra instructions empty, length 100, temperature 0.7. (The response task is left alone.)
+- **purpose** — what the text is for: a spoken reply (short, with no lists or markdown, for SpeechOut), a check-in, a thank-you note, a welcome or invitation, a calm warning, an announcement, a status update, a report, a summary of what people said, a proposal, and more general ones (an essay, an email, a social media post, a bulleted list…), or **other…** for your own. **(none)** adds no purpose instruction.
+- **audience** — the community, a neighbor, a committee, a newcomer, a visitor, an elder, a child, a volunteer, someone who speaks another language, and more general ones (a general reader, a friend…), or **other…**. **(none)** adds no audience instruction.
 - **length** — a target word count, 100 by default. In **Rewrite** mode it's read as a percentage of the original instead (e.g. `50` = half as long; the default 100 keeps it about the same length). Clear the field for no length instruction at all.
 - **temperature** — higher = more varied and creative, lower = more focused and repeatable. The slider goes to **2.0** for Ollama and GreenPT, **1.0** for Anthropic.
 - **Markdown response** (on by default) — ask for the reply formatted as Markdown. Pair with a Text widget set to *Render Markdown* to show it formatted.
@@ -91,6 +107,8 @@ Click **▸ personality** in the "more" panel to open it (closed by default — 
 ## Attaching a PDF or text file
 
 In "more" → **▸ document attachment**, click **browse** to attach a PDF, `.txt`, or `.md` file. Its text is pulled out once, right when you attach it, and rides along with every send from then on — not RAG (no search, no chunking), the whole document goes to the model every time, the same way typed text already would. Once attached, its filename appears there with **remove** and **Show in Finder** buttons next to it.
+
+Or set **source** to **typed text** and type or paste the document into the box that appears instead: a set of house rules, a short description of a place, notes from a meeting. It works the same way as a file, with the same two options below. Switching **source** clears whichever document was there before.
 
 With a document attached, picking **Summarize** in the widget body summarizes *the document* — you don't need to type or wire in anything separately, just click send. If you do type something while Summarize is selected, it's treated as extra guidance for the summary (e.g. "focus on the budget numbers") rather than a second piece of text to summarize.
 
@@ -105,14 +123,15 @@ A PDF that's scanned/image-only (no real text layer) shows "No extractable text 
 
 ## Settings in the more panel
 
-<img src="images/llm-more.png" width="368" alt="The LLM more panel: the prompt box, auto-send with its settle time, the trigger threshold, length, Markdown and temperature, then provider, model and the key row, and the closed document attachment, personality and advanced sections">
+<img src="images/llm-more.png" width="332" alt="The LLM more panel: the prompt box, auto-send with its settle time, the trigger threshold, length, Markdown and temperature, then provider, model and the key row, and the closed personality, document attachment and advanced sections">
 
-- **auto-send on new prompt, when trigger isn't wired** and **settle (ms)** — see "How it works" above.
+- **auto-send prompts from the inlet** (not when something is wired to trigger) and **settle (ms)** — see "How it works" above.
 - **trigger threshold** — the level on the **trigger** port (0–1023) that sends (default 512).
 - **provider** — Ollama (local), GreenPT or Anthropic.
 - **model** — populated from the provider automatically (on render, and whenever you switch provider). For Ollama it lists the models you've pulled, sorted alphabetically; for Anthropic, the current Claude models in their normal (current-flagship-first) order. Once the provider's own list has arrived, a selected model it doesn't offer (one saved in a patch, or left over from another provider) is dropped in favour of the provider's default or first model. Switching provider and back restores whichever model you last picked for that provider, instead of resetting to a default each time.
 - **think before answering (slower)** — Ollama only, off by default. Thinking models (gemma4, qwen3, deepseek-r1) reason before they answer when it's on, which often adds 10–40 seconds per reply and rarely improves a short answer. Off, they answer straight away. deepseek-r1 reasons anyway; its reasoning is left out of the reply either way.
 - **add model and time to the reply** — off by default. Adds a line after each reply naming the model and how long it took, e.g. `— gemma4:12b, 0.8s`, handy for comparing models. It's part of the text the outlet sends, so leave it off when the reply goes on to another widget: SpeechOut would read it out, and an IfThen checking for `angry` wouldn't match.
+- **add the full prompt sent to the reply** — off by default. Adds everything the model was sent after each reply: the user prompt, then the system prompt your settings build (personality, purpose, audience, length, an attached document), with a word count for each. Useful for seeing what the settings actually say, and how long the prompt is. Like the line above, it's part of the outlet's text, so leave it off when the reply goes on to another widget. A long document shows only its first 150 words there, though the whole of it was sent and is in the word count.
 - **max tokens** — hard cap on the reply length (default 1024). Raise it for long outputs.
 - **base URL** — override the provider endpoint. Defaults to `http://localhost:11434` for Ollama, blank (the provider's own) for Anthropic and GreenPT. A GreenPT override must include the `/v1` (its US endpoint is `https://api.us.greenpt.ai/v1`). Point it at a remote Ollama box to offload the work.
 - **system prompt (assembled)** — read-only preview of what the personality settings produce.

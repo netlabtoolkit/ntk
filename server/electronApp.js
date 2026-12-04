@@ -736,6 +736,21 @@ app.on('ready', function() {
 				  }
 			  }},
 			  { type: "separator" },
+			  // Same as the toolbar's Import and Export buttons - these
+			  // click them, so monitoring blocks, the file dialog and the
+			  // download all behave the same. userGesture (the second
+			  // argument) lets the click open the file picker.
+			  { label: "Import…", accelerator: "CmdOrCtrl+O", click: function() {
+				  if(mainWindow) {
+					  mainWindow.webContents.executeJavaScript("(function(){ var b = document.querySelector('.loadPatch'); if(b) { b.click(); } return true; })()", true).catch(function() {});
+				  }
+			  }},
+			  { label: "Export…", accelerator: "CmdOrCtrl+E", click: function() {
+				  if(mainWindow) {
+					  mainWindow.webContents.executeJavaScript("(function(){ var b = document.querySelector('.downloadPatch'); if(b) { b.click(); } return true; })()", true).catch(function() {});
+				  }
+			  }},
+			  { type: "separator" },
 			  { label: "Open Example", submenu: exampleMenuItems }
 		  ]}, {
 		  label: "Edit",

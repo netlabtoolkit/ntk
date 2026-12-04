@@ -340,6 +340,25 @@ The Apple Silicon modernization (2026-08, based on upstream `dev`, not
 and shipped. Its historical step-by-step plan is at
 `~/.claude/plans/glittery-drifting-plum.md` (outside the repo).
 
+## Installing and board setup
+
+- **[Mac installer and in-app board firmware update](installer-and-firmware-update.md)**
+  (2026-12-01, plan only) - a signed, notarized DMG (drag NTK.app to
+  Applications, CircuitPython folder beside it), and **Device > Update
+  Board Firmware...**: finds the CIRCUITPY drive, identifies the board
+  from `boot_out.txt`, compares versions, copies the right firmware
+  without touching `settings.toml`, removes `.py` files that would shadow
+  `.mpy` ones, verifies sizes. Extended 2026-12-04 into **Device > Set
+  Up Board...**: also installs CircuitPython (from the board's UF2
+  bootloader drive, plus TinyUF2 once on a XIAO), takes the WiFi details
+  and board name, and checks the board joins WiFi and connects - from a
+  new board to a working NTK device without a terminal. Builds on
+  `firmware/tools/load_board.py`, ported to JavaScript. Boards with no
+  USB drive (XIAO ESP32-C6) included: CircuitPython via an ESP flasher
+  (esptool-js), files over the serial REPL - no Thonny. The bigger
+  payoff; loading boards for a workshop is a natural first test.
+  Independent of the canvas and wiring work.
+
 ## Website + docs
 
 - **[Website + widget docs](website-docs.md)** — keeping the WordPress

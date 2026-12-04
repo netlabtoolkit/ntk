@@ -13,8 +13,8 @@
 
     <div class="widgetBody">
         <div class="dialwrapper" style="position:relative;">
-            <div class="display invalue" rv-text="widget:in | rounded">100</div>
-            <div class="display outvalue" rv-text="widget:out | rounded">1023</div>
+            <div class="display invalue" rv-text="widget:in | roundedOrText">100</div>
+            <div class="display outvalue" rv-text="widget:out | roundedOrText">1023</div>
             <div style="position:relative;"><input type="text" class="dial" rv-value="widget:in" rv-knob="widget:in"/></div>
         </div>
         <table class="rangeTable" border="0" cellspacing="3" cellpadding="0">
@@ -39,7 +39,7 @@
         <div class="content">
             <label>host</label> <input name="host" type="text" placeholder="broker host" rv-value="widget:host"><br>
             <label>port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port"><br>
-            <label>topic</label> <input name="topic" type="text" rv-value="widget:topic"><br>
+            <label>topic</label> <input name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic"><br>
             <label>TLS</label> <input name="tls" type="checkbox" rv-checked="widget:tls">
             <hr>
             <label>user</label> <input name="username" type="text" rv-value="widget:username"><br>

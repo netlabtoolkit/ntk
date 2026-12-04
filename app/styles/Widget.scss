@@ -55,6 +55,37 @@ body.ntk-monitoring .monitorBlockOverlay {
         padding: 0px;
         width: 68px;
     }
+    // Renaming (double-click the header): the field covers the name,
+    // leaving the x clear. A renamed header keeps one line, cut off with
+    // an ellipsis, with the x pinned top-right as ObjectRecog's is.
+    .widgetTop .title { position: relative; }
+    .widgetTop .title input.titleRename {
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: calc(100% - 18px);
+        height: 20px;
+        font-size: 14px;
+        padding: 0 3px;
+        border: 1px solid #888;
+        border-radius: 2px;
+        box-sizing: border-box;
+        color: #000;
+        background: #fff;
+    }
+    .widgetTop .title.renamed {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding-right: 15px;
+        .remove {
+            position: absolute;
+            top: 1px;
+            right: 2px;
+            float: none;
+            width: auto;
+        }
+    }
 
 	input[type='range'] {
 		width: 80px;
@@ -731,6 +762,13 @@ body.ntk-monitoring .monitorBlockOverlay {
 // them, but buildScripts/buildSCSS.sh compiles each one and appends it
 // to main.css - this comment used to claim they were never built.)
 .groveSensor {
+    // inv/smo/eas lit state - AnalogIn/DigitalIn/Process have this in
+    // their own styles.scss; GroveIn had none, so a switched-on button
+    // looked switched off (found 2026-12-03).
+    li.active {
+        color: #fff;
+        background-color: #666;
+    }
     .widgetBody {
         // Mostly fits the standard 110px, but the live value readout can
         // wrap to a second line for a 3-reading sensor (accelerometer) -
@@ -802,6 +840,24 @@ body.ntk-monitoring .monitorBlockOverlay {
         .outletLabels {
             margin-top: 2px;
             line-height: 1.25;
+            font-variant-numeric: tabular-nums; // digits all one width - see formatReading()
+
+            // One column per reading: label left, number right-aligned,
+            // a gap between columns (see formatReading()).
+            .readings {
+                display: flex;
+                flex-wrap: wrap;   // long labels (Clock's Minute/Second) go onto the 2nd line
+                column-gap: 5px;
+            }
+            .reading {
+                flex: 1 0 auto;
+                display: flex;
+                justify-content: space-between;
+            }
+            .readingValue {
+                margin-left: 2px;
+                text-align: right;  // min-width (in digits) is set inline - see updateReadingReadout()
+            }
             max-height: 2.6em;
             overflow: hidden;
             word-spacing: -1px;
@@ -1701,6 +1757,24 @@ body.ntk-monitoring .monitorBlockOverlay {
 .speechout {
     .widgetBody {
         text-align: center;
+        position: relative;
+    }
+
+    // Speaker toggle, top-right of the body. Muted: crossed-out speaker
+    // on a red tint, so a silent SpeechOut doesn't look broken.
+    .muteToggle {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 20px;
+        height: 18px;
+        line-height: 18px;
+        font-size: 13px;
+        border-radius: 3px;
+        cursor: pointer;
+        opacity: 0.6;
+        &:hover { opacity: 1; }
+        &.muted { opacity: 1; background-color: rgba(201, 74, 74, 0.25); }
     }
 
     // Play triangle -> stop square (when .speaking)
@@ -1968,6 +2042,19 @@ body.ntk-monitoring .monitorBlockOverlay {
             select { flex: 1 1 auto; min-width: 0; }
             input { flex: 1 1 auto; min-width: 0; }
         }
+        // LLM trait slots: the category on its own line above the term.
+        .documentSourceRow { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+        textarea.documentTypedInput { width: 100%; box-sizing: border-box; margin-bottom: 3px; }
+        .traitRow { flex-wrap: wrap; }
+        // A gap between slots 1-2 and 3-4, so each category reads as
+        // belonging to the term under it, not to the row below.
+        .traitRow:has(.traitCategory[data-slot="3"]),
+        .traitRow:has(.traitCategory[data-slot="4"]) { margin-top: 10px; }
+        // Purpose and audience, set apart from the traits above them.
+        .f:has(.formatSelect), .f:has(.audienceSelect) { margin-top: 12px; }
+        // Narrower than the term below it (the margin keeps the term on its
+        // own line), so it reads as a heading that controls that dropdown.
+        .traitRow select.traitCategory { flex: 0 0 62%; margin-right: 38%; font-size: 0.8em; opacity: 0.85; }
 
         .personalityButtons {
             display: flex;
@@ -2189,7 +2276,7 @@ body.ntk-monitoring .monitorBlockOverlay {
         top: 0;
         left: 0;
         right: 0;
-        height: 11px;
+        height: 13px;
         cursor: move;
         background:
             repeating-linear-gradient(90deg,
@@ -2199,9 +2286,46 @@ body.ntk-monitoring .monitorBlockOverlay {
         border-bottom: 1px solid #d0d0d0;
     }
 
+    // The minimize triangle at the left end of the drag bar.
+    .displayCollapse {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 14px;
+        height: 13px;
+        line-height: 13px;
+        font-size: 10px;
+        text-align: center;
+        color: #555;
+        cursor: pointer;
+        pointer-events: auto;
+        &:hover { color: #000; }
+    }
+    .collapsedLabel { display: none; }
+    // Minimized: a 150x20 bar (Text.js sets the size) - triangle, then
+    // the start of the text so you can tell boxes apart.
+    &.collapsed {
+        .displayScroll, .ui-resizable-handle { display: none; }
+        .detachedDrag { height: 100%; border-bottom: none; background: #ececec; }
+        .displayCollapse { width: 18px; height: 18px; line-height: 18px; font-size: 13px; }
+        .collapsedLabel {
+            display: block;
+            position: absolute;
+            left: 18px;
+            right: 4px;
+            top: 0;
+            line-height: 18px;
+            font-size: 11px;
+            color: #444;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
     .displayScroll {
         position: absolute;
-        top: 11px;      // clear the drag bar
+        top: 13px;      // clear the drag bar
         left: 0;
         right: 0;
         bottom: 0;

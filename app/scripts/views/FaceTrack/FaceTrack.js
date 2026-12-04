@@ -165,6 +165,9 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 				// Gesture, Knob, Servo, etc.) - identical everywhere it's
 				// defined, so redefining it again here is harmless.
 				rivets.binders.knob = function(el, value) {
+					// Text (a CloudIn/CloudOut message) leaves every dial alone: this
+					// binder is one global that the last widget rendered redefines.
+					if(typeof value === 'string' && value.trim() !== '' && isNaN(value)) { return; }
 					el.value = value;
 					$(el).val(parseInt(value, 10));
 					$(el).trigger('change');

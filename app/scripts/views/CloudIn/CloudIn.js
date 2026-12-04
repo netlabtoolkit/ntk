@@ -60,7 +60,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				cloudErrorDetail: '',
 			});
 
-            this.signalChainFunctions.push(SignalChainFunctions.scale);
+            // Scale numbers; a text message (e.g. from an LLM via
+            // CloudOut) passes through as it is - scale made it NaN.
+            this.signalChainFunctions.push(function(input, model) {
+                if(input === '' || input === null || input === undefined || isNaN(input)) { return input; }
+                return SignalChainFunctions.scale(input, model);
+            });
 
 			window.app.timingController.registerFrameCallback(this.processSignalChain, this);
 
@@ -144,7 +149,13 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				if (data.modelType === this.getHardwareKey()) {
 					this.lastStatusInfo = data.info;
 					this.lastCloudError = cloudStatus.nextError(this.lastCloudError, data.info);
-					this.lastTopicError = cloudStatus.topicErrorFor(this.lastTopicError, data.info, this.model.get('topic'));
+					// Adafruit's "error saving data on <feed>" is about a
+					// publish (CloudOut), not about receiving - CloudIn on
+					// the same feed doesn't show it (2026-12-02).
+					var topicError = cloudStatus.topicErrorFor(this.lastTopicError, data.info, this.model.get('topic'));
+					if (!/saving data/i.test(String(topicError || ''))) {
+						this.lastTopicError = topicError;
+					}
 					if (data.info && data.info.topicData === this.model.get('topic')) {
 						this.topicHasData = true;
 					}
@@ -184,6 +195,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			});
 
 			rivets.binders.knob = function(el, value) {
+				// Text (a CloudIn/CloudOut message) leaves every dial alone: this
+				// binder is one global that the last widget rendered redefines.
+				if(typeof value === 'string' && value.trim() !== '' && isNaN(value)) { return; }
+				// Text leaves the dial where it is.
+				if(value === '' || value === null || value === undefined || isNaN(value)) { return; }
 				el.value = value;
 				$(el).val(value);
 				$(el).trigger('change');

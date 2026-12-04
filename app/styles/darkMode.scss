@@ -23,7 +23,7 @@
 	.widget .widgetBody * { color: inherit; }
 	.widget .widgetBottom .content { background-color: #2a2c31 !important; color: #e4e4e4 !important; }
 	.widget .widgetBottom .tab { background-color: #3a3d44 !important; color: #ccc !important; }
-	.widget input[type=text], .widget input:not([type]), .widget textarea, .widget select {
+	.widget input[type=text], .widget input[type=password], .widget input:not([type]), .widget textarea, .widget select {
 		background-color: #1c1d20 !important;
 		color: #f0f0f0 !important;
 		border: 1px solid #4a4d55 !important;
@@ -34,12 +34,21 @@
 	.widget textarea.sceneScript, .widget .seqEditor textarea { background-color: transparent !important; }
 	.widget .sceneRunBand, .widget .seqRunBand { background-color: #6b5a1a !important; }
 	.widget .seqEditor.playing textarea { border-color: #f0a830 !important; }
+	// More-panel section headings (LLM's "prompt / text", "model",
+	// "document attachment"...) are black in light mode.
+	.widget .moreSectionLabel, .widget .moreDisclosureToggle { color: #e4e4e4 !important; }
+	.widget .moreDisclosureToggle:hover { color: #fff !important; }
+	.widget .moreDisclosureToggle .disclosureHint { color: #9aa0aa !important; }
+	// Plain buttons in more panels (LLM's random / reset, set up key...)
+	// kept the light browser background under the light text.
+	.widget .widgetBottom .content button { background-color: #3a3d44; color: #eee; border: 1px solid #5a5d66; border-radius: 3px; }
 	.widget hr { background-color: #444 !important; color: #444 !important; }
 	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
 	.widget a { color: #7fb8ff !important; }
 	#patcherRegion svg path { stroke: #9aa0aa; }
 	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
 	.detachedEl.textDisplay * { color: inherit !important; }
+	.detachedEl.textDisplay .detachedDrag { background-color: #3a3d44 !important; border-bottom-color: #4a4d55 !important; }
 
 	// ---- Add Widgets panel ----
 	#toolBarRegion .addWidgets { background-color: #24262b !important; }
@@ -50,6 +59,7 @@
 		color: #ccc !important;
 	}
 	#toolBarRegion .addWidgets .defaultDevice label { color: #ccc !important; }
+	#toolBarRegion .addWidgets .defaultDevice .applyDeviceToWidgets { background-color: #3a3d44 !important; color: #f0f0f0 !important; border-color: #5a5d65 !important; }
 	#toolBarRegion .addWidgets .defaultDevice select, #toolBarRegion .addWidgets .defaultDevice input {
 		background-color: #1c1d20 !important;
 		color: #f0f0f0 !important;
@@ -58,6 +68,7 @@
 	#toolBarRegion .addWidgets .networkInfo a { color: #7fb8ff !important; }
 	#toolBarRegion .addWidgets .category { background-color: #2e3036 !important; color: #e4e4e4 !important; border-bottom-color: #3a3d44 !important; }
 	#toolBarRegion .addWidgets .addWidget { background-color: #24262b !important; border-bottom-color: #33363d !important; }
+	#toolBarRegion .addWidgets .allWidgetsHelp { color: #7fb8ff !important; }
 	#toolBarRegion .addWidgets .addWidget:hover, #toolBarRegion .addWidgets .category:hover { background-color: #383b42 !important; }
 	// Category text colors, brightened to read on dark (the light-mode
 	// teal and blue are too dark).

@@ -82,7 +82,7 @@ Line 1 then shows `14:05:09`.
 - **mode** - only shown for the Light sensor. Which of its readings to use.
 - **input range** (min/max) - the expected range of the sensor's own reading. Pre-filled per sensor.
 - **output range** (min/max) - the range sent out the outlet. `0`-`1023` for Accelerometer and Distance; for the others it matches the input range, so the outlet carries the real-world value. Change it to rescale.
-- **ease** / **smooth** - how much easing or smoothing is applied when those are switched on in the widget body.
+- **ease** / **smooth** - how much easing or smoothing is applied when those are switched on in the widget body. smooth is 500 by default; see AnalogIn's page for what it sets.
 
 A sensor with more than one reading (X/Y/Z, Temp and Humidity, Hour/Minute/Second) shares **one** input range and one output range across all of them.
 
@@ -97,5 +97,5 @@ GroveIn works in a patch pushed to the board: the board reads the sensor itself,
 - **The clock is an hour out.** Daylight saving changed. Update `UTC_OFFSET_HOURS` and run the set script again.
 - **A reading is frozen at exactly 511.5.** That is NTK's "never received a value" placeholder, not a sensor fault. It usually means a cable was drawn from this widget's outlet before you switched sensors, and it still points at an outlet that no longer exists. Delete and redraw the cable.
 - **Distance or light sits at its maximum.** The sensor is out of range (nothing in front of the distance sensor, or the light sensor saturated). That is how these sensors report it.
-- **Values jump around.** Switch on **smo** in the widget body and raise **smooth** in the more panel.
+- **Values jump around.** Switch on **smo** in the widget body and raise **smooth** in the more panel. **smooth** is 500 by default. Above 250 it also ignores small changes, sized to the output range: 500 ignores about 0.5% of it (5 on 0–1023, half a degree on 0–100). Raise it if the value still wanders; lower it if small changes matter.
 - **Two widgets, one sensor.** Several GroveIn widgets can read the same sensor on the same board at once; each gets the same live readings.

@@ -43,7 +43,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				title: 'AnalogIn',
 				easing: false,
 				easingAmount: 30,
-				smoothingAmount: 250,
+				smoothingAmount: 500,
 				active: false,
 				port: this.model.get('port') || 3030,
 			});
@@ -232,6 +232,9 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 
 
 			rivets.binders.knob = function(el, value) {
+				// Text (a CloudIn/CloudOut message) leaves every dial alone: this
+				// binder is one global that the last widget rendered redefines.
+				if(typeof value === 'string' && value.trim() !== '' && isNaN(value)) { return; }
 				el.value = value;
 				$(el).val(value);
 				$(el).trigger('change');

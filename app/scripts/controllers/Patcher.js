@@ -114,6 +114,15 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 				var hardwareModel = this.hardwareModelInstances[data.modelType];
 
+				// A CloudOut in this patch already wrote this value into the
+				// shared Cloud model (flagged noRetrigger, so a CloudIn on
+				// the same topic skipped it). When the broker sends it back
+				// the value hasn't changed, so set() fires nothing and the
+				// CloudIn never updated (2026-12-02). Every message from
+				// the broker is news, so pass it on regardless.
+				if(hardwareModel && /^Cloud:/.test(data.modelType) && hardwareModel.model.get(data.field) === data.value) {
+					hardwareModel.model.trigger('change', hardwareModel.model, {});
+				}
 				hardwareModel && hardwareModel.model.set(data.field, data.value);
 				hardwareModel && (hardwareModel.model.active = true);
 			}, this);

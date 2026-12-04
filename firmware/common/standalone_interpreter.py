@@ -417,6 +417,10 @@ _SMOOTH_CATCHUP_REPEAT_S = 0.15
 _SMOOTH_SPEED_CUTOFF = 1.0
 _SMOOTH_RESET_AFTER_S = 0.5
 _SMOOTH_OUTPUT_HYSTERESIS = 0.75
+_SMOOTH_BAND_START = 250.0   # see BAND_START in Smoother.js
+_SMOOTH_BAND_PER_COUNT = 50.0
+_SMOOTH_BAND_FULL_RANGE = 1023.0
+_SMOOTH_SETTLE_S = 1.0
 
 
 def _round_half_up(value):
@@ -432,6 +436,7 @@ def _low_pass_alpha(dt, cutoff):
 class _Smoother:
     def __init__(self, amount):
         self.amount = max(1.0, float(amount))
+        self.range = _SMOOTH_BAND_FULL_RANGE
         self.reset()
 
     def reset(self):
@@ -442,6 +447,7 @@ class _Smoother:
         self.output = 0
         self.readings = []
         self.last_reading_time = 0.0
+        self.last_output_change = -1e9
 
     def set_buffer_length(self, size):
         self.amount = max(1.0, float(size))
@@ -451,9 +457,14 @@ class _Smoother:
         if now is None:
             now = time.monotonic()
         dt = None if self.last_time is None else now - self.last_time
+
+        # No time since the last call: keep the current output - see
+        # Smoother.js (a same-millisecond call used to reset the filter).
+        if dt is not None and dt <= 0:
+            return self.output
         self.last_time = now
 
-        if dt is None or dt <= 0 or dt > _SMOOTH_RESET_AFTER_S:
+        if dt is None or dt > _SMOOTH_RESET_AFTER_S:
             self.last_input = value
             self.filtered = value
             self.speed = 0.0
@@ -474,13 +485,19 @@ class _Smoother:
                 readings.pop(0)
         median = sorted(readings)[len(readings) // 2]
 
+        if now - self.last_output_change < _SMOOTH_SETTLE_S:
+            band = 0.0
+        else:
+            band = (max(0.0, self.amount - _SMOOTH_BAND_START) / _SMOOTH_BAND_PER_COUNT
+                    * (self.range / _SMOOTH_BAND_FULL_RANGE))
         cutoff = (_SMOOTH_REST_CUTOFF_SCALE / self.amount
                   + _SMOOTH_SPEED_GAIN * max(0.0, abs(self.speed) - _SMOOTH_SPEED_FLOOR)
-                  + _SMOOTH_CATCHUP_GAIN * max(0.0, abs(median - self.filtered) - _SMOOTH_CATCHUP_DEADBAND))
+                  + _SMOOTH_CATCHUP_GAIN * max(0.0, abs(median - self.filtered) - _SMOOTH_CATCHUP_DEADBAND - band))
         self.filtered += _low_pass_alpha(dt, cutoff) * (value - self.filtered)
 
-        if abs(self.filtered - self.output) >= _SMOOTH_OUTPUT_HYSTERESIS:
+        if abs(self.filtered - self.output) >= _SMOOTH_OUTPUT_HYSTERESIS + band:
             self.output = _round_half_up(self.filtered)
+            self.last_output_change = now
         return self.output
 
 
@@ -698,11 +715,24 @@ def _chain_easing(value, values, state):
     return state.get('easing_last', value)
 
 
+def _smooth_range(values):
+    # Smoother.js's setRangeFrom() - the band scales with the output range.
+    try:
+        floor = float(values.get('outputFloor'))
+        ceiling = float(values.get('outputCeiling'))
+    except (TypeError, ValueError):
+        return _SMOOTH_BAND_FULL_RANGE
+    if floor != floor or ceiling != ceiling or ceiling == floor:  # NaN check
+        return _SMOOTH_BAND_FULL_RANGE
+    return abs(ceiling - floor)
+
+
 def _chain_smoother(value, values, state):
     smoother = state.get('smoother')
     if smoother is None:
         smoother = _Smoother(_num(values.get('smoothingAmount'), 250.0))
         state['smoother'] = smoother
+    smoother.range = _smooth_range(values)
     if values.get('smoothing'):
         return int(smoother.smooth(value))
     return value
@@ -3314,10 +3344,14 @@ class StandaloneInterpreter:
                 client = self._cloud_clients.get(key)
                 if client is None or not client.is_connected():
                     continue
-                # CloudOut.js's signal chain always applies roundToInt
-                # (no float/int toggle unlike OSCOut) - matches that
-                # here rather than sending a raw float string.
-                payload = str(int(round(out_value)))
+                # CloudOut's float / int setting (2026-12-01), as in NTK:
+                # int rounds to a whole number, float sends the value as
+                # it is. A patch saved before the setting has none and is
+                # float, as NTK sends it (this used to always round).
+                if values.get('valueType') == 'int':
+                    payload = str(int(round(out_value)))
+                else:
+                    payload = str(out_value)
                 # Feedback-loop guard, same rule as CloudModel.js's
                 # set(): don't publish a value that has just arrived on
                 # this same topic. Without it a CloudIn wired (directly

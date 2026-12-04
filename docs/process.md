@@ -60,7 +60,7 @@ Math happens first, before the range and the buttons, so it works on the value a
 - **math** — an operation and a number to apply to the input (see **Math**).
 - **input range min / max** — the part of the input to use, 0 and 1023 by default. If what's feeding Process only moves between, say, 200 and 800, set `200` and `800` so that part fills the whole output range. For a widget that sends something other than 0-1023, set its real range, e.g. `0` and `5` for FaceTrack's **faces**.
 - **ease** — how slowly **eas** glides, 30 by default. Higher is slower.
-- **smooth** — how strongly **smo** steadies the value, 250 by default. Higher is steadier, but small, slow changes take longer to come through.
+- **smooth** — how strongly **smo** steadies the value, 250 by default. Higher is steadier, but small, slow changes take longer to come through. Above 250 it also ignores small changes altogether: every 50 more ignores about 0.1% more of the output range (400 ignores changes of about 3 on 0–1023).
 
 ## Notes
 

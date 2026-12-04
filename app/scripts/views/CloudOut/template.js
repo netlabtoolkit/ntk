@@ -13,8 +13,8 @@
 
     <div class="widgetBody">
         <div class="dialwrapper" style="position:relative;">
-           <div class="display invalue" rv-text="widget:in | rounded">100</div>
-            <div class="display outvalue" rv-text="widget:displayOut | rounded">1023</div>
+           <div class="display invalue" rv-text="widget:in | roundedOrText">100</div>
+            <div class="display outvalue" rv-text="widget:displayOut | roundedOrText">1023</div>
             <div style="position:relative;"><input type="text" class="dial" rv-value="widget:in" rv-knob="widget:in"/></div>
         </div>
         <br><div class='timeLeft' rv-class-cloudconnected="widget:cloudConnected" rv-class-clouderror="widget:cloudError" rv-title="widget:cloudErrorDetail" rv-text="widget:cloudStatusLabel"></div>
@@ -32,12 +32,14 @@
         <div class="content">
             <label>host</label> <input name="host" type="text" placeholder="broker host" rv-value="widget:host"><br>
             <label>port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port"><br>
-            <label>topic</label> <input name="topic" type="text" rv-value="widget:topic"><br>
+            <label>topic</label> <input name="topic" type="text" placeholder="e.g. ThingsCon/feeds/thingscon6" rv-value="widget:topic"><br>
             <label>TLS</label> <input name="tls" type="checkbox" rv-checked="widget:tls">
             <hr>
             <label>user</label> <input name="username" type="text" rv-value="widget:username"><br>
             <label>pass</label> <input name="password" type="password" rv-value="widget:password">
             <hr>
+            <label>float</label> <input type="radio" value="float" rv-checked="widget:valueType">
+            <label class="narrowLabel">int</label> <input type="radio" value="int" rv-checked="widget:valueType"><br>
             <label>min ms</label> <input class="moreParam" style="margin-right:8px" name="sendInterval" type="text" pattern="[0-9]*" rv-value="widget:sendInterval">
             <label class="narrowLabel">avg</label> <input name="averageInputs" type="checkbox" rv-checked="widget:averageInputs">
             <hr>

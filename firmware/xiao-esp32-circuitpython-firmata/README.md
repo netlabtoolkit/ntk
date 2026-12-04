@@ -24,7 +24,41 @@ string messages. None of NTK's widgets need them.
 
 ## Setup
 
-The XIAO ESP32-C6 doesn't mount a `CIRCUITPY` USB drive like most
+**The quick way (XIAO ESP32-S3): `firmware/tools/load_board.py`.** It
+loads the last `npm run package` build onto a mounted `CIRCUITPY` drive:
+identifies the board from `boot_out.txt` (the S3's Board ID is
+`seeed_xiao_esp32_s3_sense`), shows the firmware version on the board
+and the one being installed, copies everything (never overwriting
+`settings.toml`), removes `.py` files that would shadow the `.mpy`
+modules and the old `settings.toml.example`, asks for WiFi if the board
+has none, sets the board's network name (`--hostname ntk-01`), verifies
+sizes and ejects. `--circuitpython` also installs CircuitPython 10.3.1
+on a board in its BOOT drive (double-tap reset); `--install-tinyuf2`
+writes the TinyUF2 bootloader once with esptool; `--watch
+--hostname-base ntk` loads a stack of boards one after another, naming
+them `ntk-01`, `ntk-02`, ...; `--dry-run` shows what it would do. The
+release zip bundles it in its `CircuitPython` folder, where it uses the
+board folders next to it. The manual steps below are what it does.
+
+**XIAO ESP32-C6: `load_board.py --serial`.** The C6 has no `CIRCUITPY`
+drive, so the loader copies the same files over its serial port, the way
+Thonny does (raw-paste mode with the board's own flow control, falling
+back to 127-byte blocks; 1 KB file blocks, each flushed and synced, bytes
+counted on the board). On top of that, each file goes to a temporary name
+and is renamed when complete, is checked by CRC-32 against the original,
+is retried up to 3 times (getting the REPL back after a timeout), and is
+skipped if the board already has it - so re-running after a failure only
+copies what's missing. Then it writes `settings.toml`, soft-resets and
+shows what the board prints as it starts. `--serial --circuitpython` first installs CircuitPython on a C6
+with esptool (`.bin` at 0x0, erases the board); `--serial --watch` loads
+C6 boards one after another. Needs `pip3 install esptool` (brings
+pyserial). Tested 2026-12-04 against a simulated CircuitPython board on
+a pty: raw paste, the plain-raw fallback, a board that hangs mid-file
+(retried and finished), a re-run (everything skipped), dry run - files
+byte-identical each time. Not yet on a real C6, and the esptool step not
+at all.
+
+By hand, the XIAO ESP32-C6 doesn't mount a `CIRCUITPY` USB drive like most
 CircuitPython boards (the S3 Sense does) - use [Thonny](https://thonny.org/)
 (Tools > Options > Interpreter > CircuitPython, pick the board's serial
 port) to browse and transfer files on the device over its serial/REPL
@@ -71,8 +105,8 @@ mounted `CIRCUITPY` drive works too.
 
 ## mDNS hostname (works on some networks, not others)
 
-Set `NTK_MDNS_HOSTNAME = "ntk-device"` (or any name you like) in
-`settings.toml` and the board advertises itself as `ntk-device.local`
+Set `NTK_MDNS_HOSTNAME = "ntk-01"` (or any name you like) in
+`settings.toml` and the board advertises itself as `ntk-01.local`
 on your network - point NTK's Device field at that name and port
 `3030` instead of an IP address, and it keeps working even if the
 router hands out a different IP later. The same name is advertised in
@@ -139,7 +173,7 @@ which is why you have to read the IP off the serial console.
 Set `NTK_WIFI_MODE = "ap"` in `settings.toml` to instead have the board
 run **its own WiFi network**. It's then always reachable at a fixed
 **`192.168.4.1`, port `3030`** - nothing to discover - and also at the
-same **`ntk-device.local`** name it uses in station mode (whatever
+same **`ntk-01.local`** name it uses in station mode (whatever
 `NTK_MDNS_HOSTNAME` is set to; `"none"` turns the name off), so NTK's
 Device field doesn't have to change when you switch modes. Good for
 workshops, demos, or any place with no usable/locked-down WiFi. The
@@ -158,7 +192,7 @@ NTK_AP_PASSWORD = "netlabtoolkit"   # 8-63 chars; "" for an open network
 ```
 
 Then join the WiFi network `NTK-Firmata` from your computer and point
-NTK's **Device** picker at `ntk-device.local` (or `192.168.4.1`) / port
+NTK's **Device** picker at `ntk-01.local` (or `192.168.4.1`) / port
 `3030`.
 
 Trade-offs: while your computer is on the board's network it has **no

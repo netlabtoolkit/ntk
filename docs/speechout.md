@@ -1,6 +1,6 @@
 # SpeechOut
 
-Speak text out loud through the computer's speakers.
+Speak text out loud through the computer's audio outputs.
 
 <img src="images/speechout-patch.png" width="640" alt="A patch: AnalogIn wired to SpeechIn's trigger port; SpeechIn has heard thank you, and its text goes to an IfThen set to Text Input, contains thank you, whose output starts SpeechOut through its trigger port; SpeechOut's more panel is open, with the Zoe Premium voice and the text You are welcome!">
 
@@ -35,12 +35,13 @@ Once downloaded, they appear in SpeechOut's **voice** menu under a **Premium** /
 
 ## How it works
 
-<img src="images/speechout-body.png" width="156" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text inlet, the play triangle, the text to speak and the engine name">
+<img src="images/speechout-body.png" width="152" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text inlet, the play triangle, the speaker (mute) button at the top right, the text to speak and the engine name">
 
 - Type text into the field in the "more" panel, or wire a string into the **text** inlet.
 - **Click the play triangle** to speak it. The triangle becomes a pulsing red square while speaking — click again to stop.
 - Or start it from another widget or from hardware: a value rising past the **threshold** on the **trigger** port (the small ▸ on the left of the title bar) starts playback.
 - With **autoplay** on (the default), SpeechOut speaks automatically whenever the text inlet changes — so `SpeechIn → SpeechOut` just works with nothing to click. Once something is wired to **trigger**, autoplay is off and trigger alone says when to speak.
+- The **speaker** button at the top right of the widget mutes it: SpeechOut still shows each new text, but doesn't speak it. **next** still pulses, so anything chained after it carries on. Handy while you test a patch, for example an LLM, without hearing every reply. A muted SpeechOut shows a crossed-out speaker on a red tint, and the setting is saved with the patch.
 - While it speaks, the title bar glows amber.
 
 ## Trigger and next
@@ -54,7 +55,7 @@ Wire **next** into the **trigger** of the following step, and that step begins e
 
 ## Settings in the more panel
 
-<img src="images/speechout-more.png" width="228" alt="The SpeechOut more panel: the voice menu, the rate slider, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
+<img src="images/speechout-more.png" width="224" alt="The SpeechOut more panel: the voice menu, the rate slider, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
 
 - **voice** — grouped **Premium → Enhanced → Default**. English voices are listed first. On Windows/Linux this lists the system's voices instead.
 - **rate** — how fast it talks. Middle is normal.
