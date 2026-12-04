@@ -157,6 +157,9 @@ function( app, Backbone, Template, Widgets ) {
 				}
 			}
 
+			// Just above the categories (appended next), as the list's heading.
+			this.$('.addWidgets').append('<a class="allWidgetsHelp" href="https://www.netlabtoolkit.org/documentation/widgets/" target="_blank">Help for all widgets</a>');
+
 			for(var categoryName in sortedWidgets) {
 				var categoryEl = document.createElement('div'),
 					categoryUl = document.createElement('ul'),
@@ -223,9 +226,6 @@ function( app, Backbone, Template, Widgets ) {
 					$(categoryEl).after(categoryUl);
 
 			}
-
-			// Below the categories, so it stays last when one is opened.
-			this.$('.addWidgets').append('<a class="allWidgetsHelp" href="https://www.netlabtoolkit.org/documentation/widgets/" target="_blank">Help for all widgets</a>');
 
 			var fileInput = this.$('#patchFileUpload')[0];
 			fileInput.addEventListener("change", this.loadPatch.bind(this) );
