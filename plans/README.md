@@ -353,7 +353,9 @@ and shipped. Its historical step-by-step plan is at
   bootloader drive, plus TinyUF2 once on a XIAO), takes the WiFi details
   and board name, and checks the board joins WiFi and connects - from a
   new board to a working NTK device without a terminal. Builds on
-  `firmware/tools/load_board.py`, ported to JavaScript. The bigger
+  `firmware/tools/load_board.py`, ported to JavaScript. Boards with no
+  USB drive (XIAO ESP32-C6) included: CircuitPython via an ESP flasher
+  (esptool-js), files over the serial REPL - no Thonny. The bigger
   payoff; loading boards for a workshop is a natural first test.
   Independent of the canvas and wiring work.
 

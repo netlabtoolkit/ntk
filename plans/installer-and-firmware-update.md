@@ -76,10 +76,9 @@ matches before resetting") are exactly the steps it would do.
    starts.
 
 **Boards without a CIRCUITPY drive:** the XIAO ESP32-C6 has no USB drive
-(its USB is serial only), so files go on through Thonny or CircuitPython's
-web workflow. For v1 the menu item explains the Thonny steps for a C6;
-later it could copy over the serial REPL for `.py` files (as the dev
-deploy scripts do) or the web workflow for everything.
+(its USB is serial only). It's covered too - see section 3, "Boards
+without a USB drive": CircuitPython goes on with an ESP flasher and the
+files over the serial REPL, no Thonny.
 
 **Where the code lives:** the main process (`server/electronApp.js` or a
 new `server/firmwareUpdate.js`), with a small window or dialog for the
@@ -148,6 +147,60 @@ stack of them, and logs to CSV.
    which sets the Add Widgets panel's Device to its name/IP. A failure
    says which step failed and what to try.
 
+### Boards without a USB drive (XIAO ESP32-C6)
+
+Required, not a later extra (2026-12-04): the C6 is one of the boards
+NTK supports, and today it's the only one that still needs Thonny. Its
+USB is a serial port only - no CIRCUITPY drive and no UF2 bootloader
+drive - so both halves go over that serial port instead:
+
+1. **Detect it** as a serial port: Espressif's USB serial/JTAG
+   (vendor ID 0x303A). If CircuitPython is running, the REPL answers and
+   `import board; board.board_id` says which board it is; if not (new
+   board, or other firmware), ask which board it is.
+2. **Install CircuitPython with an ESP flasher.** CircuitPython for the
+   C6 is a `.bin` (no `.uf2`), written at offset 0 with esptool. In-app:
+   esptool-js - the same flasher section 3 needs for the S3's one-time
+   TinyUF2 step, so one piece of work covers both. The C6's USB
+   serial/JTAG can usually be put into its ROM bootloader by the flasher
+   itself; if not, show "hold BOOT while plugging in". Bundle the pinned
+   `.bin` like the `.uf2` files.
+3. **Copy NTK's files over the serial REPL**, the way Thonny and
+   `mpremote` do: Ctrl-C to stop `code.py`, Ctrl-A for the raw REPL,
+   then send each file in chunks (base64 for the `.mpy` files and
+   `lib/`), creating folders as needed, and check each file's size
+   afterwards with `os.stat`. On a board with no USB drive the
+   filesystem is writable from code, so no `boot.py` remount is needed
+   (Thonny relies on the same). Same rules as the drive route: never
+   overwrite `settings.toml`, remove shadowing `.py` files and replaced
+   files.
+4. **Write `settings.toml`** the same way, then soft-reset (Ctrl-D) and
+   carry on with the connection check (step 6 above) on the same serial
+   port.
+
+Things to check when it's built:
+
+- **Speed.** The raw REPL is slow - the firmware plus `lib/` is several
+  hundred KB. If it takes minutes, show progress per file, and consider
+  the faster routes below.
+- **NTK's own firmware fighting the copy.** `code.py` starts a watchdog
+  and has a "press any key now" boot window; check the watchdog can't
+  reset the board halfway through a copy once `code.py` has been
+  stopped, and that the copier gets the REPL reliably on a board already
+  running NTK.
+- **Faster routes, later:** CircuitPython's **web workflow** (an HTTP
+  file API over WiFi, once `settings.toml` has WiFi and
+  `CIRCUITPY_WEB_API_PASSWORD`), or writing a **whole filesystem image**
+  with the flasher in one go (fast and robust, but it replaces every file
+  on the board, and the partition offset differs per CircuitPython
+  build).
+
+**The serial route works for every board,** not only the C6 - a fallback
+when a drive doesn't mount (Windows, a locked-down school Mac), and one
+code path for "copy files" whichever way the board is connected. The
+drive route stays the default where there is one, since it's faster and
+simpler.
+
 **Workshop mode:** the CLI's `--watch`: plug boards in one after another;
 each is set up, named with the next number, listed with its name, IP and
 firmware version, and ejected. The list can be saved (CSV), and a label
@@ -182,9 +235,6 @@ per board printed or written down.
 
 ### Not covered
 
-- **XIAO ESP32-C6**: no USB drive, so no UF2 route. Thonny for now;
-  later CircuitPython's web workflow or esptool for both CircuitPython
-  and files.
 - **Classic Arduino over USB**: StandardFirmata, a different route
   (avrdude); out of scope here.
 
@@ -196,13 +246,19 @@ per board printed or written down.
   and the RP2350 input erratum (E9) - see the Pico 2 W readme.
 - Windows: drive detection works in the CLI; the bootloader drives and
   Web Serial need checking on a real PC (so far only VMs).
+- C6: the exact CircuitPython `.bin` and offset for the pinned version,
+  and whether the flasher can always enter the ROM bootloader without
+  the BOOT button.
+- Should `load_board.py` gain the serial route too (with esptool and
+  `mpremote`-style copying), so the CLI and the app stay level?
 
 ## Order
 
 Set Up Board (sections 2 and 3 together) has the bigger payoff: every
 new board, every update, every workshop. Build it in that order: the
 update path first (CIRCUITPY already there), then CircuitPython install
-from the bootloader drive, then the TinyUF2 flash, then the connection
-check and workshop mode. The DMG is a small build-script change that can
+from the bootloader drive, then the ESP flasher (the S3's TinyUF2 step
+and the C6's CircuitPython install) with the serial-REPL file copy for
+the C6, then the connection check and workshop mode. The DMG is a small build-script change that can
 come any time. Both are independent of the canvas and wiring work in the
 [overall order](README.md#overall-order-revised-2026-12-01).
