@@ -126,6 +126,26 @@ esptool: \`pip3 install esptool\`):
 python3 load_board.py --install-tinyuf2
 \`\`\`
 
+### The easy way: XIAO ESP32-C6 (no drive)
+
+The C6 has no \`CIRCUITPY\` drive - its USB is a serial port - so the
+loader works over that instead. It needs two extra Python packages, once:
+\`pip3 install esptool\` (which brings pyserial too). Close Thonny or any
+serial console first, then:
+
+\`\`\`
+python3 load_board.py --serial
+\`\`\`
+
+It stops the firmware, copies the files over the serial connection (a
+minute or two), writes \`settings.toml\`, restarts the board and shows
+what it prints as it joins WiFi. **A new C6, or one without CircuitPython
+10:** add \`--circuitpython\`, which first installs CircuitPython 10.3.1
+with esptool - this **erases the board**, and asks first. If esptool
+can't reach the board, hold BOOT while plugging it in. Several C6 boards:
+\`python3 load_board.py --serial --watch --circuitpython --hostname-base ntk
+--log boards.csv\`.
+
 \`python3 load_board.py --help\` lists everything else, e.g. \`--dry-run\`
 to see what it would do, \`--replace-wifi\` to change the WiFi on a board
 that has it.
@@ -417,9 +437,9 @@ One folder per board - open the one for yours and follow its readme.md.
 - **XIAO** - Seeed XIAO ESP32-S3 and ESP32-C6
 - **Pico 2 W** - Raspberry Pi Pico 2 W
 
-**load_board.py** puts the firmware on a board for you (a XIAO ESP32-S3
-or Pico 2 W - anything that shows up as a \`CIRCUITPY\` drive): it can
-install CircuitPython too, asks for your WiFi, and can load a stack of
+**load_board.py** puts the firmware on a board for you - a XIAO ESP32-S3
+or Pico 2 W through its \`CIRCUITPY\` drive, a XIAO ESP32-C6 over its
+serial port (\`--serial\`): it can install CircuitPython too, asks for your WiFi, and can load a stack of
 boards for a class one after another. See the XIAO readme's **Install**
 section, or run \`python3 load_board.py --help\` in Terminal from this
 folder.

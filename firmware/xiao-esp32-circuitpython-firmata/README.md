@@ -40,7 +40,18 @@ them `ntk-01`, `ntk-02`, ...; `--dry-run` shows what it would do. The
 release zip bundles it in its `CircuitPython` folder, where it uses the
 board folders next to it. The manual steps below are what it does.
 
-The XIAO ESP32-C6 doesn't mount a `CIRCUITPY` USB drive like most
+**XIAO ESP32-C6: `load_board.py --serial`.** The C6 has no `CIRCUITPY`
+drive, so the loader copies the same files over its serial port, through
+CircuitPython's raw REPL (as Thonny and mpremote do), writes
+`settings.toml`, soft-resets and shows what the board prints as it
+starts. `--serial --circuitpython` first installs CircuitPython on a C6
+with esptool (`.bin` at 0x0, erases the board); `--serial --watch` loads
+C6 boards one after another. Needs `pip3 install esptool` (brings
+pyserial). Tested 2026-12-04 against a simulated board on a pty (files
+byte-identical, settings kept on a second run) - not yet on a real C6,
+and the esptool step not at all.
+
+By hand, the XIAO ESP32-C6 doesn't mount a `CIRCUITPY` USB drive like most
 CircuitPython boards (the S3 Sense does) - use [Thonny](https://thonny.org/)
 (Tools > Options > Interpreter > CircuitPython, pick the board's serial
 port) to browse and transfer files on the device over its serial/REPL

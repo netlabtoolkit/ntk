@@ -27,9 +27,19 @@ when the board restarts as CIRCUITPY. A XIAO that has never had the
 TinyUF2 bootloader needs it once: --install-tinyuf2 (uses esptool, erases
 the board).
 
-Standard library only (esptool for --install-tinyuf2). macOS mainly (volumes under /Volumes); Windows
-drive letters work too. The XIAO ESP32-C6 has no CIRCUITPY drive, so
-this can't load it - use Thonny for a C6.
+Boards with no CIRCUITPY drive (the XIAO ESP32-C6, whose USB is a serial
+port only) load over the serial connection instead: --serial copies the
+same files through CircuitPython's raw REPL, the way Thonny and mpremote
+do, and --serial --circuitpython first installs CircuitPython on a C6 with
+esptool (it erases the board). The serial route works for any board, as a
+fallback when its drive doesn't mount - but a board WITH a drive only lets
+the computer write files while the drive is mounted, so use the drive
+route for those.
+
+Standard library only for the drive route; esptool for --install-tinyuf2
+and a C6's CircuitPython, pyserial for --serial (pip3 install esptool
+brings both). macOS mainly (volumes under /Volumes); Windows drive letters
+and COM ports work too.
 
 Usage examples. In a downloaded release, run it from the CircuitPython
 folder (it finds the board folders next to it). From the repo, it uses the
@@ -51,9 +61,18 @@ last `npm run package` build; --source points it anywhere else.
 
   # once per XIAO ESP32-S3 that has no BOOT drive on double-tap
   python3 firmware/tools/load_board.py --install-tinyuf2
+
+  # a XIAO ESP32-C6 (no drive): over its serial port
+  python3 firmware/tools/load_board.py --serial --hostname ntk-01
+  # a new C6: install CircuitPython first (erases it), then load
+  python3 firmware/tools/load_board.py --serial --circuitpython
+  # a stack of C6 boards, one after another
+  python3 firmware/tools/load_board.py --serial --watch --circuitpython \
+      --hostname-base ntk --start 1 --log boards.csv
 """
 
 import argparse
+import base64
 import csv
 import getpass
 import datetime
@@ -89,6 +108,15 @@ BOARD_FOLDERS = [
 CP_VERSION = '10.3.1'
 CP_BUILDS = {'XIAO': 'seeed_xiao_esp32_s3_sense', 'Pico 2 W': 'raspberry_pi_pico2_w'}
 CP_URL = 'https://downloads.circuitpython.org/bin/{b}/en_US/adafruit-circuitpython-{b}-en_US-{v}.uf2'
+# Boards with no UF2 bootloader get CircuitPython as a .bin written with
+# esptool at 0x0. Chip (as esptool reports it) -> CircuitPython build.
+# CHECK on first use: the .bin's address and that 0x0 is right for this build.
+CP_BIN_URL = 'https://downloads.circuitpython.org/bin/{b}/en_US/adafruit-circuitpython-{b}-en_US-{v}.bin'
+CP_SERIAL_BUILDS = {'ESP32-C6': 'seeed_xiao_esp32c6'}
+# USB vendor IDs of serial ports that may be a CircuitPython board:
+# Espressif (an ESP32-C6's built-in USB serial), Adafruit (CircuitPython),
+# Raspberry Pi, Seeed.
+SERIAL_VIDS = {0x303A, 0x239A, 0x2E8A, 0x2886}
 TINYUF2_URL = ('https://adafruit-circuit-python.s3.amazonaws.com/bootloaders/esp32/'
                'seeed_xiao_esp32s3/tinyuf2-seeed_xiao_esp32s3-0.35.0-combined.bin')
 CACHE_DIR = os.path.join(os.path.expanduser('~'), 'Library', 'Caches', 'ntk-load-board') \
@@ -141,9 +169,11 @@ def find_boards():
     return boards, bootloaders
 
 
-def read_boot_out(root):
-    with open(os.path.join(root, 'boot_out.txt'), encoding='utf-8', errors='replace') as f:
-        text = f.read()
+def read_boot_out(fs):
+    return parse_boot_out(fs.read_text('boot_out.txt') or '')
+
+
+def parse_boot_out(text):
     m = re.search(r'Board ID:\s*(\S+)', text)
     board_id = m.group(1) if m else ''
     m = re.search(r'CircuitPython (\d+)\.(\d+)\.(\d+)', text)
@@ -160,16 +190,248 @@ def folder_for(board_id):
     return None
 
 
-def firmware_stamp(code_py):
-    try:
-        with open(code_py, encoding='utf-8', errors='replace') as f:
-            for line in f:
-                m = re.search(r'Firmware build:"\s*,\s*"([^"]+)"', line)
-                if m:
-                    return m.group(1).strip()
-    except OSError:
-        pass
+def firmware_stamp(code_py_text):
+    for line in (code_py_text or '').splitlines():
+        m = re.search(r'Firmware build:"\s*,\s*"([^"]+)"', line)
+        if m:
+            return m.group(1).strip()
     return None
+
+
+def read_local(path):
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+# --- the board's files: a mounted drive, or the serial REPL ------------------
+# load() works through one of these, so the same steps (identify, compare
+# versions, copy, remove shadowing files, settings.toml, verify) serve both
+# routes. Paths are relative to the board's root, with / separators.
+
+class DriveBoard:
+    """A board mounted as a drive (CIRCUITPY)."""
+
+    def __init__(self, root):
+        self.root = root
+        self.label = root
+
+    def _p(self, rel):
+        return os.path.join(self.root, *rel.split('/'))
+
+    def read_text(self, rel):
+        return read_local(self._p(rel))
+
+    def exists(self, rel):
+        return os.path.isfile(self._p(rel))
+
+    def size(self, rel):
+        try:
+            return os.path.getsize(self._p(rel))
+        except OSError:
+            return -1
+
+    def write_file(self, rel, src):
+        write_file(self._p(rel), src)
+
+    def write_text(self, rel, text):
+        write_file(self._p(rel), text, is_text=True)
+
+    def remove(self, rel):
+        os.remove(self._p(rel))
+
+    def finish(self, args, new):
+        if sys.platform != 'win32':
+            subprocess.run(['sync'])
+        if args.eject and sys.platform == 'darwin':
+            r = subprocess.run(['diskutil', 'eject', self.root], capture_output=True, text=True)
+            say('Ejected:      ' + ('yes - unplug the board' if r.returncode == 0 else 'no (%s)' % r.stderr.strip()))
+        say('Done. Press reset (or unplug and replug); the board prints "Firmware build: %s" when it starts.' % new)
+
+
+class RemoteError(Exception):
+    pass
+
+
+# Run once on the board after entering the raw REPL: helpers the later
+# commands use. Feeding NTK's watchdog on every command keeps a watchdog
+# that code.py started from resetting the board halfway through a copy.
+_BOARD_HELPERS = """
+import os, binascii
+try:
+    import microcontroller
+except ImportError:
+    microcontroller = None
+def _feed():
+    try:
+        microcontroller.watchdog.feed()
+    except Exception:
+        pass
+def _mkdirs(p):
+    cur = ''
+    for part in p.split('/')[:-1]:
+        if part:
+            cur += '/' + part
+            try:
+                os.mkdir(cur)
+            except OSError:
+                pass
+def _size(p):
+    try:
+        return os.stat(p)[6]
+    except OSError:
+        return -1
+_feed()
+"""
+
+
+class SerialBoard:
+    """A board reached over its serial port, through CircuitPython's raw
+    REPL (Ctrl-A): each command is sent, then Ctrl-D; the board answers
+    OK, its output, Ctrl-D, any error, Ctrl-D, '>'."""
+
+    CHUNK = 1536            # bytes of a file per command (2 KB as base64)
+
+    def __init__(self, port):
+        serial = need_pyserial()
+        self.label = port
+        self.ser = serial.Serial(port, 115200, timeout=0.1)
+        self._enter_raw()
+        self.run(_BOARD_HELPERS)
+
+    def _read_until(self, ending, timeout):
+        data = b''
+        end = time.time() + timeout
+        while time.time() < end:
+            chunk = self.ser.read(512)
+            if chunk:
+                data += chunk
+                if data.endswith(ending):
+                    return data
+        raise TimeoutError('no answer from the board (waited %ds); got %r' % (timeout, data[-80:]))
+
+    def _enter_raw(self):
+        # Ctrl-C stops code.py (twice: once may land in its startup); then
+        # Ctrl-A for the raw REPL. Retried, since NTK's code.py may be busy
+        # starting WiFi when the first Ctrl-C arrives.
+        for _ in range(6):
+            self.ser.write(b'\r\x03')
+            time.sleep(0.2)
+            self.ser.write(b'\x03')
+            time.sleep(0.5)
+            self.ser.reset_input_buffer()
+            self.ser.write(b'\r\x01')
+            try:
+                self._read_until(b'raw REPL; CTRL-B to exit\r\n>', 2)
+                return
+            except TimeoutError:
+                continue
+        raise RuntimeError('no CircuitPython REPL on %s - is CircuitPython installed, and nothing else '
+                           '(Thonny, screen) using the port?' % self.label)
+
+    def run(self, code, timeout=20):
+        """Run code on the board; returns what it printed."""
+        data = code.encode('utf-8')
+        for i in range(0, len(data), 256):
+            self.ser.write(data[i:i + 256])
+            time.sleep(0.01)
+        self.ser.write(b'\x04')
+        resp = self._read_until(b'\x04>', timeout)
+        if not resp.startswith(b'OK'):
+            raise RemoteError('the board didn\'t accept the command: %r' % resp[:80])
+        out, _, err = resp[2:-2].partition(b'\x04')
+        if err.strip():
+            raise RemoteError(err.decode('utf-8', 'replace').strip())
+        return out.decode('utf-8', 'replace')
+
+    @staticmethod
+    def _abs(rel):
+        return '/' + rel.replace('\\', '/').lstrip('/')
+
+    def read_text(self, rel):
+        out = self.run('_feed()\ntry:\n    _f = open(%r, "rb")\nexcept OSError:\n    print("NONE")\nelse:\n'
+                       '    print(binascii.b2a_base64(_f.read()).decode(), end="")\n    _f.close()\n' % self._abs(rel))
+        if out.strip() == 'NONE':
+            return None
+        return base64.b64decode(''.join(out.split())).decode('utf-8', 'replace')
+
+    def exists(self, rel):
+        return self.size(rel) >= 0
+
+    def size(self, rel):
+        return int(self.run('print(_size(%r))' % self._abs(rel)).strip())
+
+    def _write_bytes(self, rel, data):
+        path = self._abs(rel)
+        self.run('_feed()\n_mkdirs(%r)\n_f = open(%r, "wb")' % (path, path))
+        try:
+            for i in range(0, len(data), self.CHUNK):
+                b64 = base64.b64encode(data[i:i + self.CHUNK]).decode('ascii')
+                self.run('_feed()\n_f.write(binascii.a2b_base64(%r))' % b64)
+        finally:
+            self.run('_f.close()')
+
+    def write_file(self, rel, src):
+        with open(src, 'rb') as f:
+            self._write_bytes(rel, f.read())
+
+    def write_text(self, rel, text):
+        self._write_bytes(rel, text.encode('utf-8'))
+
+    def remove(self, rel):
+        self.run('os.remove(%r)' % self._abs(rel))
+
+    def finish(self, args, new):
+        # Leave the raw REPL and soft-reset, so code.py starts - then show
+        # what the board says while it starts up and joins WiFi.
+        self.ser.write(b'\x02')
+        time.sleep(0.2)
+        self.ser.write(b'\x04')
+        say('Restarted.    Watching the board start (up to 40 s) ...')
+        end, buf, shown = time.time() + 40, b'', 0
+        keys = ('Firmware build', 'IP address', 'Connected', 'listening', 'Error', 'error', 'WiFi', 'AP')
+        while time.time() < end:
+            buf += self.ser.read(512)
+            lines = buf.split(b'\n')
+            buf = lines.pop()
+            for line in lines:
+                s = line.decode('utf-8', 'replace').strip()
+                if any(k in s for k in keys):
+                    say('  board:      ' + s)
+                    shown += 1
+                if 'listening' in s:
+                    end = 0
+        if not shown:
+            say('  (nothing heard - open the serial console to see what it prints)')
+        self.ser.close()
+        say('Done. The board is running firmware %s.' % new)
+
+    def close(self):
+        """Leave the raw REPL and restart code.py, if finish() hasn't."""
+        if self.ser.is_open:
+            self.ser.write(b'\x02')
+            time.sleep(0.2)
+            self.ser.write(b'\x04')
+            time.sleep(0.2)
+            self.ser.close()
+
+
+def need_pyserial():
+    try:
+        import serial
+        import serial.tools.list_ports  # noqa: F401
+        return serial
+    except ImportError:
+        sys.exit('The serial route needs pyserial:  pip3 install pyserial   (pip3 install esptool brings it too)')
+
+
+def serial_ports():
+    """Serial ports that may be a CircuitPython board."""
+    need_pyserial()
+    import serial.tools.list_ports
+    return sorted(p.device for p in serial.tools.list_ports.comports() if p.vid in SERIAL_VIDS)
 
 
 # --- settings.toml ---------------------------------------------------------
@@ -216,10 +478,10 @@ def ask_wifi(args):
     say('')
 
 
-def plan_settings(board_root, src_folder, args, hostname):
+def plan_settings(board, src_folder, args, hostname):
     """Returns (new_text or None, description)."""
-    path = os.path.join(board_root, 'settings.toml')
-    exists = os.path.isfile(path)
+    current = board.read_text('settings.toml')
+    exists = current is not None
     if args.settings:
         # Every board gets this whole file (e.g. two networks, one
         # commented out), with only its own network name changed.
@@ -234,9 +496,8 @@ def plan_settings(board_root, src_folder, args, hostname):
     # doesn't mean WiFi is set: ask unless it already has an NTK WiFi name.
     has_wifi = False
     if exists:
-        with open(path, encoding='utf-8', errors='replace') as f:
-            m = re.search(r'^\s*NTK_WIFI_SSID\s*=\s*"([^"]*)"', f.read(), re.M)
-            has_wifi = bool(m and m.group(1).strip() and m.group(1) != 'your-wifi-name')
+        m = re.search(r'^\s*NTK_WIFI_SSID\s*=\s*"([^"]*)"', current, re.M)
+        has_wifi = bool(m and m.group(1).strip() and m.group(1) != 'your-wifi-name')
     needs_wifi = (not has_wifi or args.replace_wifi) and not args.no_wifi
     if needs_wifi and (args.ssid is None or args.password is None):
         if args.dry_run:
@@ -244,8 +505,7 @@ def plan_settings(board_root, src_folder, args, hostname):
         else:
             ask_wifi(args)
     if exists:
-        with open(path, encoding='utf-8', errors='replace') as f:
-            text = f.read()
+        text = current
     else:
         example = os.path.join(src_folder, 'settings-example.toml')
         with open(example, encoding='utf-8') as f:
@@ -302,11 +562,12 @@ def write_file(dst, data_or_src, is_text=False):
             os.fsync(fdst.fileno())
 
 
-def load(board_root, args, hostname=None):
-    """Load one board. Returns a dict for the log, or None if skipped."""
-    board_id, cp_version, cp_major, first_line = read_boot_out(board_root)
+def load(board, args, hostname=None):
+    """Load one board (a DriveBoard or SerialBoard). Returns a dict for
+    the log, or None if skipped."""
+    board_id, cp_version, cp_major, first_line = read_boot_out(board)
     folder = args.board or folder_for(board_id)
-    say('Board:        %s' % board_root)
+    say('Board:        %s' % board.label)
     say('              %s' % first_line)
     say('Board ID:     %s' % (board_id or '(none in boot_out.txt)'))
     if not folder:
@@ -319,23 +580,21 @@ def load(board_root, args, hostname=None):
     if cp_major is not None and cp_major != EXPECTED_CP_MAJOR:
         say('!! CircuitPython %s on the board, but the .mpy files are for %d.x - update CircuitPython first,'
             ' or the board will report "Incompatible .mpy file".' % (cp_version, EXPECTED_CP_MAJOR))
-        say('   To update: run with --circuitpython and double-tap reset (XIAO) or hold BOOTSEL while'
-            ' plugging in (Pico 2 W) to bring up its BOOT drive.')
+        if isinstance(board, SerialBoard):
+            say('   To update: run with --serial --circuitpython (erases the board).')
+        else:
+            say('   To update: run with --circuitpython and double-tap reset (XIAO) or hold BOOTSEL while'
+                ' plugging in (Pico 2 W) to bring up its BOOT drive.')
         if not args.force:
             return None
-    old = firmware_stamp(os.path.join(board_root, 'code.py'))
-    new = firmware_stamp(os.path.join(src_folder, 'code.py'))
+    old = firmware_stamp(board.read_text('code.py'))
+    new = firmware_stamp(read_local(os.path.join(src_folder, 'code.py')))
     say('Firmware:     on board %s -> installing %s  (%s folder)' % (old or 'none / unknown', new or '?', folder))
 
-    files = files_to_copy(src_folder)
-    shadows = []
-    for rel in files:
-        if rel.endswith('.mpy'):
-            py = os.path.join(board_root, rel[:-4] + '.py')
-            if os.path.isfile(py):
-                shadows.append(os.path.relpath(py, board_root))
-    legacy = [name for name in LEGACY_FILES if os.path.isfile(os.path.join(board_root, name))]
-    settings_text, settings_note = plan_settings(board_root, src_folder, args, hostname)
+    files = [rel.replace(os.sep, '/') for rel in files_to_copy(src_folder)]
+    shadows = [rel[:-4] + '.py' for rel in files if rel.endswith('.mpy') and board.exists(rel[:-4] + '.py')]
+    legacy = [name for name in LEGACY_FILES if board.exists(name)]
+    settings_text, settings_note = plan_settings(board, src_folder, args, hostname)
 
     say('Copy:         %d files%s' % (len(files), '' if args.settings else ' (settings.toml never overwritten)'))
     if shadows:
@@ -347,29 +606,34 @@ def load(board_root, args, hostname=None):
         say('(dry run - nothing written)')
         return None
 
-    for rel in files:
-        write_file(os.path.join(board_root, rel), os.path.join(src_folder, rel))
-    for rel in shadows + legacy:
-        os.remove(os.path.join(board_root, rel))
-    if settings_text is not None:
-        write_file(os.path.join(board_root, 'settings.toml'), settings_text, is_text=True)
+    serial_route = isinstance(board, SerialBoard)
+    try:
+        for n, rel in enumerate(files, 1):
+            if serial_route:
+                say('  %3d/%d  %s' % (n, len(files), rel))
+            board.write_file(rel, os.path.join(src_folder, *rel.split('/')))
+        for rel in shadows + legacy:
+            board.remove(rel)
+        if settings_text is not None:
+            board.write_text('settings.toml', settings_text)
+    except RemoteError as e:
+        if 'Errno 30' in str(e) or 'Read-only' in str(e):
+            say('!! The board won\'t let the serial REPL write files: it has a USB drive, which owns its files'
+                ' while connected. Load it through the drive instead (without --serial).')
+        else:
+            say('!! The board reported an error while copying: %s' % e)
+        return None
 
     # Verify sizes.
     bad = [rel for rel in files
-           if os.path.getsize(os.path.join(board_root, rel)) != os.path.getsize(os.path.join(src_folder, rel))]
-    if sys.platform != 'win32':
-        subprocess.run(['sync'])
+           if board.size(rel) != os.path.getsize(os.path.join(src_folder, *rel.split('/')))]
     if bad:
-        say('!! Size mismatch after copying: %s - the drive may be full or failing. Copy again.' % ', '.join(bad))
+        say('!! Size mismatch after copying: %s - the board may be full or failing. Copy again.' % ', '.join(bad))
         return None
     say('Verified:     all %d files match in size' % len(files))
-
-    if args.eject and sys.platform == 'darwin':
-        r = subprocess.run(['diskutil', 'eject', board_root], capture_output=True, text=True)
-        say('Ejected:      ' + ('yes - unplug the board' if r.returncode == 0 else 'no (%s)' % r.stderr.strip()))
-    say('Done. Press reset (or unplug and replug); the board prints "Firmware build: %s" when it starts.' % new)
+    board.finish(args, new)
     return {'time': datetime.datetime.now().isoformat(timespec='seconds'), 'hostname': hostname or '',
-            'board_id': board_id, 'circuitpython': cp_version, 'firmware': new or '', 'volume': board_root}
+            'board_id': board_id, 'circuitpython': cp_version, 'firmware': new or '', 'volume': board.label}
 
 
 # --- installing CircuitPython ----------------------------------------------
@@ -444,8 +708,7 @@ def wait_for_new_board(before, timeout=90):
     return None
 
 
-def install_tinyuf2(args):
-    """Write the TinyUF2 bootloader to a XIAO ESP32-S3 with esptool. Erases the board."""
+def esptool_cmd():
     esptool = shutil.which('esptool') or shutil.which('esptool.py')
     cmd = [esptool] if esptool else [sys.executable, '-m', 'esptool']
     if not esptool:
@@ -453,6 +716,103 @@ def install_tinyuf2(args):
             subprocess.run(cmd + ['version'], capture_output=True, check=True)
         except Exception:
             sys.exit('esptool not found. Install it with:  pip3 install esptool')
+    return cmd
+
+
+def run_esptool(cmd, port, command, *rest, capture=False):
+    """esptool 5 spells its commands with hyphens (write-flash), 4.x with
+    underscores (write_flash): try one, then the other."""
+    for name in (command, command.replace('-', '_')):
+        r = subprocess.run(cmd + ['--port', port, name] + list(rest), capture_output=True, text=True)
+        if 'invalid choice' not in (r.stderr or ''):
+            if not capture:
+                sys.stdout.write(r.stdout)
+                sys.stderr.write(r.stderr)
+            return r
+    return r
+
+
+def install_circuitpython_serial(port, args):
+    """Write CircuitPython's .bin to a board with no UF2 bootloader (XIAO
+    ESP32-C6) with esptool. Erases the board. Returns True when written."""
+    cmd = esptool_cmd()
+    say('Checking chip on %s ...' % port)
+    r = run_esptool(cmd, port, 'chip-id', capture=True)
+    m = re.search(r'(?:Chip is|Chip type:)\s*(ESP32-[A-Z0-9]+)', (r.stdout or '') + (r.stderr or ''))
+    if not m:
+        say('!! esptool couldn\'t talk to the board. Hold BOOT while plugging it in, then try again.')
+        return False
+    chip = m.group(1)
+    build = CP_SERIAL_BUILDS.get(chip)
+    if not build:
+        say('!! %s: CircuitPython over serial is only set up for the XIAO ESP32-C6. A XIAO ESP32-S3'
+            ' or Pico 2 W gets it through its BOOT drive: --circuitpython without --serial.' % chip)
+        return False
+    say('Installing:   CircuitPython %s (%s) - this ERASES the board' % (args.cp_version, build))
+    if args.dry_run:
+        say('(dry run - nothing written)')
+        return False
+    if not args.yes and sys.stdin.isatty():
+        if input('Erase the board on %s and install CircuitPython? Type yes: ' % port).strip().lower() != 'yes':
+            say('Stopped - nothing written.')
+            return False
+    binfile = download(CP_BIN_URL.format(b=build, v=args.cp_version))
+    if run_esptool(cmd, port, 'erase-flash').returncode != 0 or \
+            run_esptool(cmd, port, 'write-flash', '0x0', binfile).returncode != 0:
+        say('!! esptool failed. Hold BOOT while plugging the board in, then try again.')
+        return False
+    say('Written.      The board restarts into CircuitPython.')
+    return True
+
+
+def wait_for_serial_board(port, timeout=60):
+    """After a restart: wait for the port to come back with a REPL."""
+    end = time.time() + timeout
+    while time.time() < end:
+        time.sleep(3)
+        try:
+            return SerialBoard(port)
+        except Exception:
+            continue
+    return None
+
+
+def load_serial(port, args, hostname=None):
+    """The serial route for one board: install CircuitPython if asked and
+    needed, then load() it. Returns a dict for the log, or None."""
+    board = None
+    try:
+        board = SerialBoard(port)
+    except Exception as e:
+        say('Board:        %s - %s' % (port, e))
+    if board:
+        _, cp_version, cp_major, _ = read_boot_out(board)
+        if not args.circuitpython or cp_major == EXPECTED_CP_MAJOR:
+            try:
+                return load(board, args, hostname)
+            finally:
+                board.close()
+        say('Board:        %s has CircuitPython %s - reinstalling %s' % (port, cp_version or '?', args.cp_version))
+        board.close()
+    elif not args.circuitpython:
+        say('!! Run with --circuitpython to install CircuitPython on it first (erases the board).')
+        return None
+    if not install_circuitpython_serial(port, args):
+        return None
+    say('Waiting for CircuitPython on %s ...' % port)
+    board = wait_for_serial_board(port)
+    if not board:
+        say('!! No CircuitPython REPL on %s within 60 s. Unplug and replug, then run again without --circuitpython.' % port)
+        return None
+    try:
+        return load(board, args, hostname)
+    finally:
+        board.close()
+
+
+def install_tinyuf2(args):
+    """Write the TinyUF2 bootloader to a XIAO ESP32-S3 with esptool. Erases the board."""
+    cmd = esptool_cmd()
     say('This installs the TinyUF2 bootloader on a XIAO ESP32-S3, so it can take CircuitPython as a .uf2.')
     say('It ERASES EVERYTHING on the board. Only one board plugged in.')
     say('Put the board in ROM bootloader mode: hold BOOT, press and release RESET, release BOOT.')
@@ -476,10 +836,39 @@ def log_row(path, row):
         w.writerow(row)
 
 
+def watch_serial(args):
+    """--serial --watch: load each board that appears on a new serial port."""
+    number = args.start
+    seen = set(serial_ports())
+    if seen:
+        say('Already connected (not loaded, unplug and replug to load): %s' % ', '.join(sorted(seen)))
+    say('Waiting for boards on serial ports. Plug them in one at a time; Ctrl-C to stop.\n')
+    try:
+        while True:
+            current = set(serial_ports())
+            for port in sorted(current - seen):
+                time.sleep(2)                       # let CircuitPython start
+                hostname = '%s-%02d' % (args.hostname_base, number) if args.hostname_base else None
+                say('=' * 60)
+                row = load_serial(port, args, hostname)
+                if row:
+                    if args.log:
+                        log_row(args.log, row)
+                    if hostname:
+                        say('LABEL THIS BOARD:  %s' % hostname)
+                    number += 1
+                say('')
+                say('Waiting for the next board...')
+            seen = current
+            time.sleep(1)
+    except KeyboardInterrupt:
+        say('\nStopped.')
+
+
 # --- main ------------------------------------------------------------------
 
 def main():
-    ap = argparse.ArgumentParser(description='Put NTK firmware on a CircuitPython board (CIRCUITPY drive).')
+    ap = argparse.ArgumentParser(description='Put NTK firmware on a CircuitPython board (its drive, or --serial).')
     ap.add_argument('--source', default=DEFAULT_SOURCE,
                     help='the CircuitPython folder of an NTK release (default: %(default)s)')
     ap.add_argument('--volume', help='the board drive to load (default: find it)')
@@ -503,7 +892,11 @@ def main():
     ap.add_argument('--cp-version', default=CP_VERSION, help='CircuitPython version to install (default %(default)s)')
     ap.add_argument('--install-tinyuf2', action='store_true',
                     help='once per XIAO ESP32-S3: write the TinyUF2 bootloader with esptool (erases the board)')
-    ap.add_argument('--yes', action='store_true', help='don\'t ask before --install-tinyuf2')
+    ap.add_argument('--yes', action='store_true', help='don\'t ask before erasing a board')
+    ap.add_argument('--serial', action='store_true',
+                    help='load over the board\'s serial port (REPL) instead of its drive - for a XIAO ESP32-C6,'
+                    ' which has no drive. With --circuitpython, installs CircuitPython on a C6 first (erases it)')
+    ap.add_argument('--port', help='with --serial: the serial port (default: find it)')
     args = ap.parse_args()
 
     if args.install_tinyuf2:
@@ -514,6 +907,23 @@ def main():
         sys.exit('No firmware folder at %s - run `npm run package` first, or pass --source <release>/CircuitPython' % args.source)
     if args.hostname and args.watch:
         sys.exit('--hostname names one board; with --watch use --hostname-base')
+
+    if args.serial:
+        if args.watch:
+            watch_serial(args)
+            return
+        port = args.port
+        if not port:
+            ports = serial_ports()
+            if not ports:
+                sys.exit('No board found on a serial port. Plug one in (and close Thonny or any serial console).')
+            if len(ports) > 1:
+                sys.exit('More than one serial port: %s - choose one with --port' % ', '.join(ports))
+            port = ports[0]
+        row = load_serial(port, args, args.hostname)
+        if row and args.log:
+            log_row(args.log, row)
+        sys.exit(0 if row or args.dry_run else 1)
 
     if not args.watch:
         if args.volume:
@@ -534,10 +944,10 @@ def main():
                     sys.exit('CIRCUITPY didn\'t appear within 90 s. Press reset, then run again without --circuitpython.')
                 boards = [board]
             if not boards:
-                sys.exit('No CircuitPython board found. Plug one in (a XIAO ESP32-C6 has no drive - use Thonny).')
+                sys.exit('No CircuitPython board found. Plug one in (a XIAO ESP32-C6 has no drive - use --serial).')
             if len(boards) > 1:
                 sys.exit('More than one board: %s - choose one with --volume' % ', '.join(boards))
-        row = load(boards[0], args, args.hostname)
+        row = load(DriveBoard(boards[0]), args, args.hostname)
         if row and args.log:
             log_row(args.log, row)
         sys.exit(0 if row or args.dry_run else 1)
@@ -568,7 +978,7 @@ def main():
                 time.sleep(1.5)                     # let the drive finish mounting
                 hostname = '%s-%02d' % (args.hostname_base, number) if args.hostname_base else None
                 say('=' * 60)
-                row = load(root, args, hostname)
+                row = load(DriveBoard(root), args, hostname)
                 if row:
                     if args.log:
                         log_row(args.log, row)

@@ -249,8 +249,11 @@ per board printed or written down.
 - C6: the exact CircuitPython `.bin` and offset for the pinned version,
   and whether the flasher can always enter the ROM bootloader without
   the BOOT button.
-- Should `load_board.py` gain the serial route too (with esptool and
-  `mpremote`-style copying), so the CLI and the app stay level?
+- ~~Should `load_board.py` gain the serial route too?~~ Done 2026-12-04:
+  `--serial` (raw-REPL copy, any board, needs pyserial) and `--serial
+  --circuitpython` (esptool `.bin` for the C6), `--serial --watch`.
+  Tested against a simulated board on a pty; not yet on a real C6, and
+  the esptool step not at all. The app's version can follow its code.
 
 ## Order
 
