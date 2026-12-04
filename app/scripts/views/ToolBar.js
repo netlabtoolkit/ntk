@@ -224,6 +224,9 @@ function( app, Backbone, Template, Widgets ) {
 
 			}
 
+			// Below the categories, so it stays last when one is opened.
+			this.$('.addWidgets').append('<a class="allWidgetsHelp" href="https://www.netlabtoolkit.org/documentation/widgets/" target="_blank">Help for all widgets</a>');
+
 			var fileInput = this.$('#patchFileUpload')[0];
 			fileInput.addEventListener("change", this.loadPatch.bind(this) );
 

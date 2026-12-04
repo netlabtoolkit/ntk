@@ -371,11 +371,6 @@
 			word-break: break-all;
 		}
 
-		// The widget docs link, under the WiFi one.
-		.widgetsInfo {
-			margin-top: 8px;
-		}
-
 		// Overrides the panel-wide user-select:none set above (see the
 		// #toolBarRegion .settings, .addWidgets rule near the top of
 		// this file) - useful text to actually copy (a URL),
@@ -414,6 +409,17 @@
 		/*border-radius: 4px;*/
 		cursor: pointer;
 		border-bottom: 1px solid darkgrey;
+	}
+
+	// Last row of the widget list: the widgets documentation page.
+	.allWidgetsHelp {
+		clear: both;
+		float: left;
+		width: calc(250px - 20px);
+		padding: 10px;
+
+		font-size: 0.85em;
+		color: #1a3f7a;
 	}
     
     .catI-O {
