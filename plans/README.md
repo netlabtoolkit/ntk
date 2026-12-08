@@ -359,14 +359,19 @@ and shipped. Its historical step-by-step plan is at
   payoff; loading boards for a workshop is a natural first test.
   Independent of the canvas and wiring work.
 
+## Releases
+
+- **[Release packaging changes](release-packaging.md)** — after the
+  2026-12-11 workshop: versioned zip and folder names, Download buttons
+  that follow the latest release, no version marker file, NTK.app's
+  creation date, and a guard against a patch in a release.
+
 ## Website + docs
 
 - **[Website + widget docs](website-docs.md)** — keeping the WordPress
   widget pages in sync with `docs/*.md` (docs site, push, or pull from
   GitHub), plus ideas for faster doc drafting. Parked until more docs
   are written.
-  **After the workshop:** versioned zip names and Download buttons
-  that follow the latest release (see its "Download page" section).
 
 ## Blue-sky directions
 
