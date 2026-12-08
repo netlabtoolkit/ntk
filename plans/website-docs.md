@@ -150,7 +150,8 @@ To do:
 2. **Buttons:** a shortcode, e.g. `[ntk_download platform="mac"]`, in `ntk-releases.php` that gives the latest release's zip URL for that platform, found among the release's assets from the API already fetched (match `mac` / `darwin` and `win`, so it works for old and new names). Point both buttons at it. Simple Download Monitor's counts stop; GitHub keeps a download count per asset (`download_count` in the API), which the page could show.
 3. **Release steps:** `gh release create` and the FTPS upload to `/netlabtoolkit.org/downloads/` use the new names (update the release workflow memory and any release checklist).
 4. **Links that assume a fixed name:** `github.com/netlabtoolkit/ntk/releases/latest/download/NTK-darwin-arm64.zip` stops working (nothing uses it as of 2026-12-08). The top-level `README.md` names the zips; the in-app board setup or an update check must find the zip through the API, not by name.
-5. **Check** the page after the release with `?ntk_refresh=1`, both buttons downloading the new zips.
+5. **Drop the version marker file.** Each zip now unpacks to a folder `NTK/` holding an empty file named for the version (`NTK-2026.19.0`, from `writeVersionMarker()` in `packageElectron.js`), so `ls` shows the version. Instead, name that top-level folder with the version (`NTK-2026.20.0/`, holding `NTK.app` and `CircuitPython/`), matching the zip, and remove `writeVersionMarker()` and its two calls. The unzipped folder then shows the version even after the zip is deleted, with no extra file. Check the Windows zip's folder the same way.
+6. **Check** the page after the release with `?ntk_refresh=1`, both buttons downloading the new zips.
 
 ## Open questions
 
