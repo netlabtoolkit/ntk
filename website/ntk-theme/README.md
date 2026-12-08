@@ -51,3 +51,32 @@ A page can show a different `.md` or branch than its own: add custom fields **nt
 Each `.md` is cached for an hour. To see a change straight away, open the page while logged in with `?ntk_refresh=1` added to its address. If GitHub can't be reached, the last copy that loaded is shown.
 
 Since the site reads `master`, a docs change shows up there once `dev` is merged into `master` (normally at a release).
+
+# Download page: release notes from GitHub releases
+
+The Download page shows the release notes straight from [GitHub releases](https://github.com/netlabtoolkit/ntk/releases), which the release process already publishes (`gh release create`, with the notes). Nothing is copied into WordPress at a release.
+
+## Files
+
+| File | Goes in the theme at | What it does |
+|---|---|---|
+| `download-blocks.php` | `download-blocks.php` | The **Download (blocks)** page template: the page's block content, with the release shortcodes loaded |
+| `inc/ntk-releases.php` | `inc/ntk-releases.php` | Fetches the releases from GitHub's API, caches them, and provides the shortcodes. Uses `inc/Parsedown.php` (above) |
+
+## Shortcodes
+
+Put these anywhere in the Download page's content in the block editor (a Shortcode block, or inside a paragraph or button):
+
+| Shortcode | Shows |
+|---|---|
+| `[ntk_release_notes]` | The latest release's notes in full, then the 5 before it folded (click to open), and a link to all releases. `count="10"` shows more; `latest="1"` only the latest |
+| `[ntk_version]` | The latest version, e.g. 2026.19.0 - works in button text: `DOWNLOAD NTK [ntk_version] - APPLE SILICON` |
+| `[ntk_release_date]` | Its release date, e.g. 4 December 2026 |
+
+The download buttons keep pointing at the fixed-name zips the release process uploads (`NTK-darwin-arm64.zip`, `NTK-win32-x64.zip`), so they never need changing either.
+
+## Updating and caching
+
+The releases are cached for an hour, so a new release appears on the page within the hour. To see it straight away, open the page while logged in with `?ntk_refresh=1` added to its address. If GitHub can't be reached, the last copy that loaded is shown. Drafts and pre-releases are left out.
+
+To change a release's notes after it's out, edit them on GitHub (the release's Edit button, or `gh release edit vX --notes-file ...`); the page follows.
