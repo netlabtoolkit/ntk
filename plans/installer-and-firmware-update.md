@@ -322,7 +322,7 @@ per board printed or written down.
   failure 1" on every connect) - so the app's restart step for a Pico
   should be a hard reset.
 - Windows: drive detection works in the CLI; the bootloader drives and
-  Web Serial need checking on a real PC (so far only VMs).
+  Web Serial need checking on Windows (NTK itself is built and tested there, Phil 2026-12-08).
 - ~~C6: the exact CircuitPython `.bin` and offset~~ Answered
   2026-12-04: the combined `.bin` at offset 0 (see above). Still open:
   whether a brand-new C6 always needs the B button, or the flasher can
