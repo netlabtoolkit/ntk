@@ -138,6 +138,20 @@ only some docs start that way: `docs/display.md` opens with a one-line
 summary, while `docs/ifthen.md` and `docs/concat.md` open with a full
 paragraph.
 
+## Download page and versioned zip names (after the 2026-12-11 workshop)
+
+Since 2026-12-08 the Download page's release notes come from GitHub releases (`website/ntk-theme/inc/ntk-releases.php`, shortcodes `[ntk_release_notes]`, `[ntk_version]`, `[ntk_release_date]`). The notes are written once, in `gh release create`, and the page follows.
+
+The zips still have fixed names (`NTK-darwin-arm64.zip`, `NTK-win32-x64.zip`), so the buttons (Simple Download Monitor, `download_id=2072` / `2074`) never change. Decided with Phil: at the first release after the workshop, put the version in the names, e.g. `NTK-2026.20.0-mac-arm64.zip` and `NTK-2026.20.0-win-x64.zip`. A user's Downloads folder then shows which version they have, and old versions sit side by side on the website.
+
+To do:
+
+1. **Packager:** `buildScripts/packageElectron.js` (and `package:win`) name the zips with the version from `server/package.json`.
+2. **Buttons:** a shortcode, e.g. `[ntk_download platform="mac"]`, in `ntk-releases.php` that gives the latest release's zip URL for that platform, found among the release's assets from the API already fetched (match `mac` / `darwin` and `win`, so it works for old and new names). Point both buttons at it. Simple Download Monitor's counts stop; GitHub keeps a download count per asset (`download_count` in the API), which the page could show.
+3. **Release steps:** `gh release create` and the FTPS upload to `/netlabtoolkit.org/downloads/` use the new names (update the release workflow memory and any release checklist).
+4. **Links that assume a fixed name:** `github.com/netlabtoolkit/ntk/releases/latest/download/NTK-darwin-arm64.zip` stops working (nothing uses it as of 2026-12-08). The top-level `README.md` names the zips; the in-app board setup or an update check must find the zip through the API, not by name.
+5. **Check** the page after the release with `?ntk_refresh=1`, both buttons downloading the new zips.
+
 ## Open questions
 
 - Short description source (decides the subtitle and the widgets main

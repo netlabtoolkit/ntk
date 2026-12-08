@@ -365,6 +365,8 @@ and shipped. Its historical step-by-step plan is at
   widget pages in sync with `docs/*.md` (docs site, push, or pull from
   GitHub), plus ideas for faster doc drafting. Parked until more docs
   are written.
+  **After the workshop:** versioned zip names and Download buttons
+  that follow the latest release (see its "Download page" section).
 
 ## Blue-sky directions
 
