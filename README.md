@@ -5,33 +5,29 @@ NETLab Toolkit JavaScript Version
 
 NTK (the NETLab Toolkit) is a visual authoring system for designers, developers, makers, researchers and students who want to design and build tangible Internet of Things projects. With a simple drag and drop interface, connect sensors, actuators, media and networks with the smart widgets. Concepts can be prototyped quickly, encouraging iteration, experimentation and testing by sketching in hardware.
 
-NTK works with the original Arduino over USB, and also with WiFi-connected microcontrollers - see `firmware/` for a CircuitPython Firmata firmware for the Seeed XIAO ESP32-C6, supporting AnalogIn/Out, DigitalIn/Out, Servo, and Grove sensors. And NTK can be easily adapted to do new things. The Code widget allows users to add custom Javascript. And with a bit more expertise, users can create their own, reusable widgets.
+NTK works with WiFi-connected microcontrollers running CircuitPython - the Seeed XIAO ESP32-S3 (recommended) and ESP32-C6, and the Raspberry Pi Pico 2 W - and with the original Arduino over USB. Patches can run live from NTK or standalone on the board. And NTK can be easily adapted to do new things: with a bit of expertise, users can create their own, reusable widgets.
 
 Go ahead, Drag and Drop the Internet of Things.
 
-This branch has been modernized to build and run natively on Apple Silicon Macs, updating the Electron and dependency toolchain accordingly. Other platforms (Intel Mac, Windows, Linux) are not currently built or tested - see "To Build a Distributable Application" below.
+NTK runs on Apple Silicon Macs and on Windows. Intel Macs and Linux are not currently built or tested.
 
 Installation instructions below. For more information and documentation, please see the project website.
 
 <http://netlabtoolkit.org/>
 
-Sign up for NTK news here:
-
-<http://netlabtoolkit.org/join/>
-
 Installation
 ---------------------
 
-If you only want to run NTK, download the latest pre-built, signed and notarized macOS (Apple Silicon) app from the GitHub releases page:
+If you only want to run NTK, download the latest release from GitHub:
 
 <https://github.com/netlabtoolkit/ntk/releases/latest>
 
-Each release's `NTK-darwin-arm64.zip` contains `NTK.app` plus a `CircuitPython/` folder with the firmware for each supported board - Seeed XIAO ESP32-C6 / ESP32-S3 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`) - each with its own setup readme.
+- **Mac**: `NTK-darwin-arm64.zip`, a signed and notarized app for Apple Silicon Macs.
+- **Windows**: `NTK-win32-x64.zip`, built and tested. It's unsigned, so Windows may warn on first launch ("More info", then "Run anyway"), and it has no serial support: connect boards over WiFi. Extract it to a folder on the PC itself, not a network or shared drive.
 
-Older double-clickable app and command line versions, and the original installation procedure, are on the project website:
+Each zip also has a `CircuitPython/` folder with the firmware for each supported board: Seeed XIAO ESP32-S3 / ESP32-C6 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`). Its `load_board.py` sets up a board in one command (`python3 load_board.py --circuitpython`). To set up a board by hand, follow the board's readme: [XIAO ESP32-S3 and ESP32-C6](firmware/xiao-esp32-circuitpython-firmata/README.md), [Pico 2 W](firmware/pico2w-circuitpython-firmata/README.md).
 
-<http://netlabtoolkit.org/download/>  
-<http://www.netlabtoolkit.org/install-ntk/>
+Documentation for every widget is on the project website: <https://www.netlabtoolkit.org/documentation/>
 
 
 For development purposes, use the below installation process:
@@ -92,7 +88,7 @@ npm run package
 
 This will place the distributable builds in a folder named "packaged" in the main NTK directory.
 
-Note: this currently builds for Apple Silicon (arm64) Macs only - other platforms are not yet supported by the build script.
+This builds the Apple Silicon (arm64) Mac app, signed and notarized when the signing identity and notarization profile are on the machine. `npm run package:win` builds the Windows zip on a Mac (unsigned, without serial support).
 
 Note: the packaged app bundles its own snapshot of the code (`app.asar`), separate from the `server/dist` folder used by `npm run electron`/`npm run dev`. Running `npm run build` on its own will *not* update an already-built package - rerun `npm run package` (or `npm run package:dev` for a faster unsigned build, skipping signing/notarization) any time you want a packaged build to reflect source changes.
 

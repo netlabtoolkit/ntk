@@ -1,414 +1,238 @@
-# CircuitPython Firmata for the Seeed XIAO ESP32 family
+# NTK firmware for the Seeed XIAO ESP32-S3 and ESP32-C6
 
-A from-scratch Firmata protocol server for CircuitPython, so a XIAO
-ESP32 board can act as an NTK "Network" device over WiFi - no Arduino
-IDE, no C++, no StandardFirmataWiFi sketch. Covers both the **XIAO
-ESP32-S3 Sense (recommended)** and the XIAO ESP32-C6 - `pins.py`
-auto-detects which one it's actually running on and picks the right
-pin table (`pins_s3.py`/`pins_c6.py`) itself; see its own docstring.
+This firmware turns a Seeed XIAO ESP32-S3 or ESP32-C6 into an NTK device that NTK talks to over WiFi. It runs on CircuitPython: no Arduino IDE and no C++. The same files work on both boards, because `pins.py` detects which one it's running on.
 
-**Status: verified working on real hardware** (both boards, connected
-to NTK's AnalogIn/NeoPixel/etc widgets over WiFi) - handshake,
-capability/analog-mapping queries, and continuous analog reporting all
-confirmed. Some individual pins may not support every mode on your
-specific board (an unsupported ADC/PWM/servo claim is logged and that
-pin is left unclaimed rather than crashing the connection - see
-`pins_s3.py`/`pins_c6.py` if you need to adjust the table for your unit).
+The easiest way to set up a board is the **board loader**, which does every step below for you. This page also has the steps for doing it by hand, and everything you need to know once the board is running.
 
-## What this covers
+## Contents
 
-Digital input/output, analog input (ADC), PWM output, and servo output -
-exactly what NTK's AnalogIn, AnalogOut, DigitalIn, DigitalOut, and Servo
-widgets use. Deliberately **not** implemented: I2C, one-wire, stepper,
-string messages. None of NTK's widgets need them.
+- [What you need](#what-you-need)
+- [Get to know the board](#get-to-know-the-board)
+- [Easy setup with the board loader](#easy-setup-with-the-board-loader)
+- [Setup by hand on a XIAO ESP32-S3](#setup-by-hand-on-a-xiao-esp32-s3)
+- [Setup by hand on a XIAO ESP32-C6](#setup-by-hand-on-a-xiao-esp32-c6)
+- [Watch the board start](#watch-the-board-start)
+- [Connect from NTK](#connect-from-ntk)
+- [Network name](#network-name)
+- [SoftAP mode](#softap-mode)
+- [Status LED](#status-led)
+- [Grove sensors and the OLED](#grove-sensors-and-the-oled)
+- [Run a patch on the board alone](#run-a-patch-on-the-board-alone)
+- [Pin mapping](#pin-mapping)
+- [Limits](#limits)
+- [Troubleshooting](#troubleshooting)
 
-## Setup
+## What you need
 
-**The quick way (XIAO ESP32-S3): `firmware/tools/load_board.py`.** It
-loads the last `npm run package` build onto a mounted `CIRCUITPY` drive:
-identifies the board from `boot_out.txt` (the S3's Board ID is
-`seeed_xiao_esp32_s3_sense`), shows the firmware version on the board
-and the one being installed, copies everything (never overwriting
-`settings.toml`), removes `.py` files that would shadow the `.mpy`
-modules and the old `settings.toml.example`, asks for WiFi if the board
-has none, sets the board's network name (`--hostname ntk-01`), verifies
-sizes and ejects. `--circuitpython` also installs CircuitPython 10.3.1
-on a board in its BOOT drive (double-tap reset); `--install-tinyuf2`
-writes the TinyUF2 bootloader once with esptool; `--watch
---hostname-base ntk` loads a stack of boards one after another, naming
-them `ntk-01`, `ntk-02`, ...; `--dry-run` shows what it would do. The
-release zip bundles it in its `CircuitPython` folder, where it uses the
-board folders next to it. The manual steps below are what it does.
+- A **Seeed XIAO ESP32-S3** (plain or Sense) or **XIAO ESP32-C6**.
+- For an S3, its small **WiFi antenna**. Attach it before anything else (see below). Without it, the signal is so weak the board keeps dropping off WiFi (around -88 dBm in testing).
+- Optionally, a **Seeed XIAO Expansion Base**, for Grove sockets, a small OLED screen and a reset button that's easy to reach.
+- A USB-C cable that **carries data**. Some cables only charge, and then the Mac doesn't see the board at all.
+- The **NTK download**. Its `CircuitPython/XIAO` folder holds every firmware file, ready to copy. (In the GitHub repo the files are split between this folder and `../common`, so use the download.)
+- A **2.4 GHz WiFi network** and its password. These boards can't join a network that is 5 GHz only. A router that offers 2.4 and 5 GHz under one name is fine. No usable network? See [SoftAP mode](#softap-mode).
+- **Chrome or Edge**, only for installing CircuitPython by hand on an S3 (the web installer doesn't work in Safari or Firefox).
 
-**XIAO ESP32-C6: `load_board.py --serial`.** The C6 has no `CIRCUITPY`
-drive, so the loader copies the same files over its serial port, the way
-Thonny does (raw-paste mode with the board's own flow control, falling
-back to 127-byte blocks; 1 KB file blocks, each flushed and synced, bytes
-counted on the board). On top of that, each file goes to a temporary name
-and is renamed when complete, is checked by CRC-32 against the original,
-is retried up to 3 times (getting the REPL back after a timeout), and is
-skipped if the board already has it - so re-running after a failure only
-copies what's missing. Then it writes `settings.toml`, soft-resets and
-shows what the board prints as it starts. `--serial --circuitpython` first installs CircuitPython on a C6
-with esptool (`.bin` at 0x0, erases the board); `--serial --watch` loads
-C6 boards one after another. Needs `pip3 install esptool` (brings
-pyserial). Tested 2026-12-04 against a simulated CircuitPython board on
-a pty: raw paste, the plain-raw fallback, a board that hangs mid-file
-(retried and finished), a re-run (everything skipped), dry run - files
-byte-identical each time. Not yet on a real C6, and the esptool step not
-at all.
+## Get to know the board
 
-By hand, the XIAO ESP32-C6 doesn't mount a `CIRCUITPY` USB drive like most
-CircuitPython boards (the S3 Sense does) - use [Thonny](https://thonny.org/)
-(Tools > Options > Interpreter > CircuitPython, pick the board's serial
-port) to browse and transfer files on the device over its serial/REPL
-connection instead; on an S3 Sense, a plain drag-and-drop onto the
-mounted `CIRCUITPY` drive works too.
+**The B and R buttons are on the XIAO itself**, not the expansion base. They are two very small buttons, about the size of a grain of rice, one on each side of the USB-C connector. Hold the board with the USB-C port at the top: **R** (reset) is on the left and **B** (boot) is on the right. A fingernail or a pencil tip presses them easily.
 
-1. Copy `code.py`, `ntk_firmata_main.py`, `oled_display.py`, `pins.py`,
-   `pins_s3.py`, and `pins_c6.py` from this folder onto the board
-   (overwriting any existing `code.py`), unchanged - the same files,
-   with no renaming, regardless of which of the two boards you're
-   deploying to. `pins.py` detects which board it's actually running
-   on at boot and picks the matching table itself (see its own
-   docstring) - this is deliberate, not an oversight: an earlier
-   "copy just the one file that matches your board, renamed to
-   pins.py" convention was a genuinely awkward extra manual step on
-   the C6 specifically, since Thonny's file transfer can't rename a
-   file as part of uploading it.
-2. Also copy `boot.py`, `firmata_server.py`, `neopixel_output.py`,
-   `settings-example.toml`, and the `lib/` folder from `../common/`
-   (one level up) onto the board - these are identical across every
-   NTK firmware tree, so they live there instead of being duplicated
-   in this folder. Rename `settings-example.toml` to `settings.toml`
-   once it's on the board, and fill in your WiFi SSID/password.
-3. The board will reset and run `code.py` automatically. Watch the
-   serial console (e.g. `screen /dev/tty.usbmodem* 115200` on macOS, or
-   Thonny's own Shell pane) for a line like:
+| Part | What it does |
+| --- | --- |
+| **B** (boot) | Held down while the board powers up, it starts the board's download mode, for installing CircuitPython |
+| **R** (reset) | Restarts the board. On an S3, a double-tap brings up its `XIAOS3BOOT` drive (only once the TinyUF2 bootloader is installed, see below) |
+| Antenna socket | A small round snap-on socket on the S3. Line the antenna's connector up over it and press straight down until it clicks |
+| Orange LED | NTK's [status light](#status-led) |
+| Red LED | Battery charging. Ignore it when running from USB |
+| RESET on the expansion base | The same as R, and easier to reach |
+| BAT SWITCH on the expansion base | Only for battery power; leave it when running from USB |
+
+On the expansion base, seat the XIAO with its USB-C port facing outward, toward the edge of the base, matching the outline printed on the base.
+
+## Easy setup with the board loader
+
+`load_board.py`, in the download's `CircuitPython` folder, sets up a board in one command: it installs CircuitPython if needed, copies the firmware in the right order, checks every file, asks for your WiFi, names the board and ejects it. It finds the board by itself, an S3 through its drive and a C6 through its serial port.
+
+1. Open Terminal and go to the `CircuitPython` folder, e.g. `cd ~/Downloads/NTK-darwin-arm64/CircuitPython`.
+2. Run `python3 load_board.py --circuitpython`.
+3. Plug in the board and follow what it says. An S3 already running CircuitPython 10.3.1 is loaded straight away (on another version, the loader installs 10.3.1 first, keeping the board's files). A new S3: double-tap **R** so its `XIAOS3BOOT` drive appears. A new C6: unplug it, hold **B**, plug it back in, then let go. The loader shows these steps when it needs them.
+4. Reset the board (press **R**, or unplug and replug).
+
+A C6 needs two extra Python packages, once: `pip3 install esptool` (this brings pyserial too). An S3 whose double-tap brings up no `XIAOS3BOOT` drive needs the TinyUF2 bootloader, once: `python3 load_board.py --install-tinyuf2` (this erases the board).
+
+**Several boards** for a class or workshop: `python3 load_board.py --watch --circuitpython --hostname-base ntk --log boards.csv`, then plug them in one after another. They are named `ntk-01`, `ntk-02` and so on, and the WiFi details are asked for once.
+
+Changing a board's CircuitPython version keeps the files on it, including `settings.toml`. `python3 load_board.py --help` lists everything else, such as `--dry-run` to see what it would do.
+
+## Setup by hand on a XIAO ESP32-S3
+
+The S3 shows up on the Mac as a drive named **CIRCUITPY**, so everything is done in Finder. Skip step 1 if CIRCUITPY already appears when the board is plugged in.
+
+### 1 Install CircuitPython
+
+1. **Start the board in download mode.** Hold **B** while you plug in the USB cable, then let go. (Already plugged in: hold **B**, tap **R**, let go of **B**.) Nothing visible happens and no drive appears; that's normal. If macOS opens the Keyboard Setup Assistant, close it.
+2. In Chrome or Edge, open [circuitpython.org/board/seeed_xiao_esp32s3](https://circuitpython.org/board/seeed_xiao_esp32s3/) and click **Open Installer**.
+3. Choose **Full CircuitPython Install**. The installer names the build **XIAO ESP32S3 Sense**: that's correct for the plain S3 too. CircuitPython uses one build for both, and NTK doesn't need the Sense camera. Use version 10.3.1 if it's offered (the version NTK is tested with); 10.x and 11.x both work.
+4. When the browser asks for a serial port, pick **USB JTAG/serial debug unit** (`cu.usbmodem...`) and click Connect. Let it erase the board when it offers.
+5. Partway through, the installer asks for the **XIAOS3BOOT** drive: click **Select XIAOS3BOOT Drive**, pick it (it's in Finder's sidebar), and choose **Allow**.
+6. **Success is a drive named CIRCUITPY appearing in Finder.** The installer's progress bar can stay at "Flashing... 100%" even though it worked; once you see CIRCUITPY, close the installer.
+
+### 2 Add your WiFi details first
+
+**Every file copied onto CIRCUITPY makes the board restart and run its code again.** So put the WiFi settings on first; then every restart during the copy already has them.
+
+1. Copy `settings-example.toml` from the download's `CircuitPython/XIAO` folder onto CIRCUITPY, and rename the copy to **`settings.toml`**.
+2. Open it in a plain-text editor (TextEdit in plain-text mode, or VS Code) and fill in your network:
 
    ```
-   Connected. IP address: 192.168.1.42
+   NTK_WIFI_SSID = "YourNetworkName"
+   NTK_WIFI_PASSWORD = "YourPassword"
+   ```
+
+3. Save, and wait a few seconds for the write to finish.
+
+Use the **`NTK_`** names exactly. NTK deliberately doesn't use CircuitPython's usual `CIRCUITPY_WIFI_SSID` / `CIRCUITPY_WIFI_PASSWORD`, so settings copied from other CircuitPython guides won't work.
+
+### 3 Copy the firmware, code.py last
+
+Copy **everything** in the `CircuitPython/XIAO` folder onto CIRCUITPY, except `readme.md`, `settings-example.toml` (already done) and, for now, `code.py`. That includes the **`lib` folder** (the OLED and Grove sensor drivers) and the `.mpy` files. Don't pick files out by name: the board stops with an `ImportError` if any one is missing.
+
+Then, **last**, copy `code.py` and choose **Replace** (CircuitPython comes with a "Hello World!" `code.py`). If `code.py` went on first, the board would keep restarting and stopping on the files that aren't there yet.
+
+If the board already had an older NTK firmware, delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on it: a `.py` with the same name as an `.mpy` is used instead of it.
+
+### 4 Wait, eject, then reset
+
+Writing to the board is slow, and **resetting or unplugging during a write can wipe files** (in testing, `code.py` went back to "Hello World!"). After the copy, wait a few seconds, then right-click CIRCUITPY and choose **Eject**. Then press **R**, or unplug and replug. A "Disk Not Ejected Properly" message means it was reset without ejecting: check your files are still there.
+
+Then [watch the board start](#watch-the-board-start).
+
+## Setup by hand on a XIAO ESP32-C6
+
+The C6 has no CIRCUITPY drive: its USB is a serial port only. The [board loader](#easy-setup-with-the-board-loader) handles that for you. By hand:
+
+1. Install CircuitPython from [circuitpython.org/board/seeed_xiao_esp32c6](https://circuitpython.org/board/seeed_xiao_esp32c6/). For download mode, unplug the C6, hold **B** while you plug it in, then let go.
+2. Install [Thonny](https://thonny.org/) and choose Tools > Options > Interpreter > **CircuitPython**, with the board's serial port (`cu.usbmodem...`).
+3. In Thonny's Files pane, upload the same files as for the S3, in the same order: `settings.toml` first (made from `settings-example.toml`, as in [step 2 above](#2-add-your-wifi-details-first)), then everything else including the `lib` folder, and `code.py` last.
+4. Restart the board (Ctrl-D in Thonny's shell, or unplug and replug).
+
+Quit Thonny (or switch its interpreter away from the board) before using the serial console in Terminal: only one program can have the port open.
+
+## Watch the board start
+
+The board prints what it's doing on its serial console, including its address and any error. This step is optional (the [status LED](#status-led) shows the basics), but it's the place to look when something doesn't work.
+
+1. **Quit Thonny first** if it's open: it holds the port and blocks Terminal.
+2. In Terminal, list the board's ports: `ls /dev/cu.usb*`
+3. Open the full name it prints (yours will differ): `screen /dev/cu.usbmodem101 115200`. Type the full name; a wildcard such as `cu.usbmodem*` can fail with "could not find PTY".
+4. Press **Ctrl-D** to restart the firmware and watch it start. You should see:
+
+   ```
+   Firmware build: ...
+   Connecting to WiFi: YourNetworkName
+   Connected. IP address: 192.168.1.42 (also reachable at ntk-01.local port 3030)
    Firmata server listening on port 3030
    ```
 
-4. In NTK, open the **Add Widgets** panel (the "+" icon) and set its
-   **Device** picker at the top to **Network**, with that IP address and
-   port `3030` - every AnalogIn/AnalogOut/DigitalIn/DigitalOut/Servo
-   widget you add from then on defaults to this board automatically, so
-   you don't have to set Device/ip/port on each one individually. A
-   widget already on the canvas keeps whatever Device it already had -
-   change it directly in that widget's own "more" panel instead.
+5. To leave screen: **Ctrl-A**, then **K**, then **Y**.
 
-   There's also an `NTK_MDNS_HOSTNAME` setting to point NTK at a
-   `<name>.local` address instead of the IP - see **mDNS hostname**
-   below for its mixed track record so far.
+"OLED unavailable" in that output is harmless if you have no OLED screen.
 
-## mDNS hostname (works on some networks, not others)
+## Connect from NTK
 
-Set `NTK_MDNS_HOSTNAME = "ntk-01"` (or any name you like) in
-`settings.toml` and the board advertises itself as `ntk-01.local`
-on your network - point NTK's Device field at that name and port
-`3030` instead of an IP address, and it keeps working even if the
-router hands out a different IP later. The same name is advertised in
-SoftAP mode too (see below), so one address works either way. Running
-more than one board on the same network? Give each a different
-hostname.
+**NTK talks to the board over WiFi, not the USB cable.** Your computer and the board must be on the same network; the cable only gives power (and the serial console).
 
-**Inconsistent results across two separate hardware tests, same board/
-CircuitPython version, cause not yet identified:**
-- **2026-09-23: didn't work.** `code.py` set up `mdns.Server` with no
-  errors (hostname set, `advertise_service()` called, console printed
-  the expected line), but the board never answered mDNS queries from
-  other devices - confirmed with both a direct query and a service
-  browse from a Mac, against a network that resolved other real mDNS
-  devices (AirPlay/HomeKit/printers) fine, so the network itself wasn't
-  the obvious culprit at the time.
-- **2026-10-02: worked.** Typed `ntk-device-2.local` directly into
-  NTK's Device field and it resolved and connected successfully, no
-  code changes to the mDNS setup itself between the two tests.
-- Likely explanation, not confirmed: the WiFi network/router was
-  different between the two tests (this session separately hit a
-  subnet mismatch after a network change), and multicast/mDNS handling
-  varies by router even when it resolves other mDNS devices fine -
-  but this hasn't actually been isolated by testing the same board on
-  both networks back to back.
+1. In NTK, open the **Add Widgets** panel (the **+**). At the top, set **Device** to **Network**, the **ip** to the board's name (`ntk-01.local`) or its IP address from the console, and **port** to `3030`.
+2. Add a widget, e.g. an **AnalogIn**, and switch it on. With a potentiometer in the expansion base's **A0/D0** Grove socket, AnalogIn pin 0 follows it.
 
-Harmless either way (nothing breaks if it doesn't resolve on your
-network) - worth trying, and falling back to the plain IP address from
-the boot console (or SoftAP's fixed `192.168.4.1`) if it doesn't.
-Needs a resolver that understands mDNS/
-Bonjour - built into macOS, may need [Bonjour Print
-Services](https://support.apple.com/kb/DL999) installed on Windows.
+Every hardware widget you add from then on uses this board. Widgets already on the canvas keep their own address: **Set widgets to this ip**, under the port, moves them all to it (or change one in its "more" panel).
 
-## Status LED
+That's all for live control. **Push** is only for running a patch on the board by itself, without NTK; see [Run a patch on the board alone](#run-a-patch-on-the-board-alone).
 
-The board's on-board user LED (`board.LED`, GPIO15 - the small yellow one
-next to the USB connector) shows what the firmware is doing, so you can
-tell at a glance without the serial console:
+**Don't do the Arduino StandardFirmata step** found in older NTK guides: it's for classic Arduino boards. Uploading it to a XIAO would replace CircuitPython, and you'd have to start again.
 
-| LED | Meaning |
-|---|---|
-| One fast 4-blink burst | Just powered up / reset - `code.py` is running |
-| Slow steady blink (~1 Hz) | Bringing up WiFi (joining your network, or starting SoftAP) |
-| Quick double-pulse every ~2 s | WiFi is up, listening on port 3030, **no client connected yet** |
-| Solid on | An NTK client is connected |
-| Back to the double-pulse | The client disconnected; waiting for the next one |
+## Network name
 
-If the LED never gets past the slow steady blink, the board is stuck
-trying to reach WiFi - check the SSID/password in `settings.toml` and the
-serial console. It's harmless if your board has no such LED (or the pin
-is otherwise in use): the firmware prints `(status LED unavailable: ...)`
-once and carries on normally.
+The board advertises itself on the network as **`ntk-01.local`**, so NTK finds it by name and keeps finding it if the router gives it a different IP address. (Firmware before NTK 2026.19.0 used `ntk-device.local`.) With more than one board on the same network, give each its own name in `settings.toml`, e.g. `NTK_MDNS_HOSTNAME = "ntk-02"` for `ntk-02.local` (the loader's `--hostname` sets this), and type that name into NTK. `"none"` turns the name off.
 
-### Using the board LED from a widget (D11)
+The name needs Bonjour/mDNS on the computer: built into macOS; Windows may need [Bonjour Print Services](https://support.apple.com/kb/DL999). If the name doesn't resolve on your network, use the IP address the board prints.
 
-The board LED is also pin **D11**, so a DigitalOut can blink it and an AnalogOut can dim it, with no wiring. It stays the status light until a widget uses D11; the serial console then prints `Board LED is now pin 11 - the status light is off until it's released`. On and 1023 light it, as on any other pin (the LED is wired the other way round, and the firmware flips it for you). It goes back to being the status light when NTK disconnects (quitting NTK, or the connection dropping) - deleting the widget alone leaves it as D11, as with any pin. Hardware-tested on the S3 2026-11-28.
+## SoftAP mode
 
-## SoftAP mode (no router needed)
-
-By default the board joins the WiFi named in `settings.toml`
-(`NTK_WIFI_SSID`) and gets its address from that network's DHCP -
-which is why you have to read the IP off the serial console.
-
-Set `NTK_WIFI_MODE = "ap"` in `settings.toml` to instead have the board
-run **its own WiFi network**. It's then always reachable at a fixed
-**`192.168.4.1`, port `3030`** - nothing to discover - and also at the
-same **`ntk-01.local`** name it uses in station mode (whatever
-`NTK_MDNS_HOSTNAME` is set to; `"none"` turns the name off), so NTK's
-Device field doesn't have to change when you switch modes. Good for
-workshops, demos, or any place with no usable/locked-down WiFi. The
-name in SoftAP mode was hardware-verified on a XIAO ESP32-S3 Sense
-(2026-10-09); it has not been tried on a C6 or a Pico W - use the IP
-if the name doesn't resolve.
-
-With an OLED attached, the IP line reads `AP 192.168.4.1` in this mode
-- the "AP" is how you tell the board is running its own network rather
-than having joined one.
+With no usable 2.4 GHz network (a classroom, an event), the board can make **its own WiFi network** instead. In `settings.toml`, remove the `#` from these lines:
 
 ```
 NTK_WIFI_MODE = "ap"
 NTK_AP_SSID = "NTK-Firmata"
-NTK_AP_PASSWORD = "netlabtoolkit"   # 8-63 chars; "" for an open network
+NTK_AP_PASSWORD = "netlabtoolkit"   # 8-63 characters; "" for an open network
 ```
 
-Then join the WiFi network `NTK-Firmata` from your computer and point
-NTK's **Device** picker at `ntk-01.local` (or `192.168.4.1`) / port
-`3030`.
+Save, wait, eject and reset the board. Then join the WiFi network **NTK-Firmata** from your computer, and in NTK set the Device ip to **`192.168.4.1`** (always this address in SoftAP mode; `ntk-01.local` works too), port `3030`. **Widgets already on the canvas still have the old address**: click **Set widgets to this ip** to move them, or you'll see "couldn't reach device".
 
-Trade-offs: while your computer is on the board's network it has **no
-normal WiFi / internet** (use Ethernet if you need both), it's really
-**one board at a time**, and **range is shorter** than station mode - the
-link is now your computer talking straight to the XIAO's small antenna
-with no router to help. A XIAO ESP32-C6 with an external antenna helps if
-you rely on this.
+With an OLED, the IP line reads `AP 192.168.4.1` in this mode. While your computer is on the board's network it has no internet (use Ethernet if you need both), it's one board at a time, and the range is shorter.
 
-### Hang recovery - the watchdog and the escape hatch
+## Status LED
 
-`code.py` starts with three layers of protection against "the board is
-running, looks dead, and neither Ctrl-C nor Thonny's Stop button gets a
-REPL" (which happens when the hang is inside a C-level call - WiFi, I2C,
-a wedged socket - where the CircuitPython VM never runs to see an
-interrupt):
+The orange LED on the XIAO shows what the firmware is doing:
 
-1. **Escape hatch.** In the first few seconds of every boot - checked
-   *before* any WiFi/I2C call - **any keystroke on the serial console
-   drops straight to the REPL**. Window is ~6 s when a console is already
-   attached, ~3 s otherwise. So after a reset: mash a key (Enter, Ctrl-C,
-   anything) and you're in.
-2. **Hardware watchdog.** Armed in `RESET` mode (~20 s). If the main loop
-   stops petting it - a real hang - the chip **hard-resets** itself.
-   `RESET` is the only mode that escapes a stuck C call. The board then
-   reboots, and the escape hatch above gives you your window.
-3. **Reset-loop guard.** If the last **3 resets in a row** were all the
-   watchdog firing, something is persistently wedged - `code.py` prints a
-   message and **stops at the REPL instead of booting the server again**.
-   A healthy run (server up ~30 s) clears the counter. Stored in
-   `microcontroller.nvm`, so it survives the resets.
+| LED | Meaning |
+| --- | --- |
+| One fast burst of 4 blinks | Just started |
+| Slow steady blink | Joining WiFi (or starting SoftAP) |
+| Quick double pulse every 2 seconds | On WiFi, waiting for NTK |
+| Solid on | NTK is connected |
 
-So the normal recovery from a genuine hang is now: *wait ~20 s for the
-watchdog to reset the board → press a key during the boot window → REPL*.
-No unplugging required.
+If it never gets past the slow blink, the board can't join your WiFi: check the network name, password and that it's 2.4 GHz.
 
-**If the board seems stuck on boot while starting SoftAP**: unlike
-`wifi.radio.connect()` (station mode), which takes a `timeout` so
-Ctrl-C gets a window to land between retries, `wifi.radio.start_ap()`
-has no such option - there's no way to bound or interrupt that specific
-call from Python if it hangs. The general escape hatch above (a
-keystroke in the first few seconds of boot) is the only window to catch
-before it starts; the watchdog isn't armed yet at that point either
-(see `code.py`'s own comment for why SoftAP has to start before
-anything else, including the watchdog setup, is even imported), so a
-genuine hang inside `start_ap()` itself needs **Thonny's Stop button**
-to force an interrupt.
+The LED is also pin **D11**: a DigitalOut can blink it and an AnalogOut can dim it. It's the status light again when NTK disconnects.
 
-**If the board seems stuck on boot before it even gets that far (neither
-Ctrl-C nor Thonny's Stop button work)**: `pins.py` probes each
-configured Grove I2C sensor at import time (`board.I2C()` calls), which
-can hang at the hardware driver level - not just raise an error - if
-that bus currently has no pull-ups, a sensor disconnected mid-
-transaction, or similar. A hang at that level blocks before
-CircuitPython's VM ever checks for an interrupt, which is what can make
-even Thonny's Stop button ineffective. There's no "press Ctrl-C now"
-countdown before this specific import (one was tried and removed - see
-the next note below for why it didn't actually help the failure mode
-that mattered). The **watchdog** now covers it: the board resets within
-~20 s and the boot-window keystroke gets you a REPL. If it keeps
-happening, **disconnect the Grove sensor(s)** and check wiring/pull-ups
-before reattaching.
+## Grove sensors and the OLED
 
-**If you unplugged the board while Thonny was already connected, and
-now can't get a REPL back no matter what you press**: this is a known
-Thonny quirk reconnecting to a board that's already mid-boot (Thonny's
-own auto-reconnect can race the board's boot in a way that leaves Ctrl-C
-not actually reaching it, even though the SoftAP countdown above still
-prints normally) - it isn't something this firmware can control from
-its side. Reliable recovery: **switch Thonny's interpreter away from the board's
-serial port, unplug the board, replug it and wait about 10 seconds
-without touching Thonny, then switch Thonny's interpreter back to that
-port** - the REPL comes back cleanly once Thonny only attaches after the
-board has already finished booting on its own, instead of racing it.
+On the XIAO Expansion Base:
 
-## Optional: Grove sensors (NTK's GroveIn widget)
+| Grove socket | Use it for |
+| --- | --- |
+| **A0/D0** (labeled `GND 3V3 N/A 0`) | Analog sensors such as a potentiometer: **AnalogIn pin 0**. The only analog Grove socket on the base |
+| **I2C** (two sockets) | I2C sensors for **GroveIn** (accelerometer, distance, light), and other I2C devices |
+| **UART** (`TX 6`, `RX 7`) | Digital things on D6/D7, e.g. a DHT11 or Ultrasonic Ranger set to pin D7 in GroveIn |
 
-Wire a supported Grove sensor to the board (I2C pins for most; a
-digital pin for the DHT11, see below) and copy `../common/lib/` onto
-the device (Thonny, alongside everything from the Setup section above)
-- no other setup needed. `pins.py` detects each I2C sensor at boot (skipped silently, no error,
-if not attached, wired wrong, or the bus lacks pull-ups - see
-Troubleshooting below) and makes it available to add a **GroveIn**
-widget for in NTK, over the same connection as every other widget - no
-second board or separate connection required. Pick the sensor from the
-widget's own dropdown; readings arrive as soon as the device replies.
+The base's built-in **OLED** shows the board's name, IP address and WiFi signal, and the **Display** widget can write to it. It's found when the board starts, so restart after attaching a separate OLED.
 
-Supported so far:
+**GroveIn** finds I2C sensors by itself when the board starts. Supported: 3-Axis Accelerometer (LIS3DHTR), Time of Flight distance (VL53L0X), Digital Light (TSL2561), and, on a digital pin you enter, Temperature & Humidity (DHT11) and Ultrasonic Ranger. See the [GroveIn help page](https://www.netlabtoolkit.org/documentation/widgets/grovein/).
 
-- **3-Axis Digital Accelerometer (LIS3DHTR)** - X/Y/Z acceleration in
-  m/s^2, scaled by the widget to NTK's usual 0-1023 range (default
-  scaling assumes normal handling/tilting, roughly 1g of swing per
-  axis, not the sensor's full +/-2g range - adjust in the widget's
-  "more" panel if you need to capture harder shake/impact forces).
-- **Time of Flight Distance Sensor (VL53L0X)** - single distance
-  reading in mm. Hardware-verified; `pins.py` applies a fixed -50mm
-  calibration offset to this module's raw readings (measured
-  empirically - see its `_VL53L0X_OFFSET_MM` comment), so a different
-  physical module/housing may need that constant re-measured. Readings
-  well under ~50mm are inherently unreliable on this sensor regardless
-  of the offset - a near-field optical crosstalk limitation of the
-  VL53L0X itself, not something firmware can calibrate away. With
-  nothing in range at all, the sensor reports a large "no target"
-  sentinel value rather than 0 or an error - clamped in `pins.py` to
-  the sensor's rated ~1200mm max (`_VL53L0X_MAX_RANGE_MM`) so it reads
-  the same as "an object right at the edge of range" instead of
-  spiking the widget's scaled output several times past NTK's normal
-  0-1023 convention.
-- **Temperature & Humidity Sensor (DHT11)** - single-wire digital, not
-  I2C, so it can't be auto-detected on the shared bus like the sensors
-  above - wire it to any free digital Grove socket (avoid D0-D2, which
-  NTK claims automatically as analog inputs) and enter that pin (e.g.
-  `D7`) in the widget's "more" panel pin field once DHT11 is selected
-  from the dropdown.
-- **Digital Light Sensor (TSL2561)** - single lux reading, real-world
-  units (1:1 passthrough, same as DHT11 above, not NTK's usual 0-1023
-  convention). Hardware-verified. The underlying driver returns no
-  reading at all (reported here as 0) both when it's genuinely dark AND
-  when the sensor is saturated by too much light for its current
-  settings - those read identically for now; a bright-light test reading
-  0 would mean it's hitting the saturation case, not real darkness.
-- **Ultrasonic Ranger** - single distance reading in mm, roughly 2cm-350cm
-  range. Single-wire digital like DHT11 above (one pin does both trigger
-  and echo) - wire it to any free digital Grove socket (avoid D0-D2) and
-  enter that pin in the widget's "more" panel pin field. Hardware-
-  verified. No CircuitPython driver exists for this specific 1-pin
-  module, so `pins.py` bit-bangs the trigger/echo timing directly, with a
-  slower ~300ms update interval than most sensors here since this module
-  needs more settle time between pings than its own datasheet suggests;
-  with nothing in range, it reads as maximum distance rather than 0 or an
-  error, same convention as the Time of Flight sensor above.
+## Run a patch on the board alone
 
-An accelerometer can *also* still be read the older way - as three
-ordinary-looking analog pins, **A3**, **A4**, and **A5** (unused by any
-real pin on this board) - so an AnalogIn widget pointed at any of those
-reads live acceleration exactly like it would a potentiometer (0 =
--2g, middle of the dial = flat/at rest, 1023 = +2g). Both paths read
-the same physical sensor and can be used at once; the GroveIn widget
-is the newer, more general path and is what future sensors will use
-exclusively.
-
-## Optional: run a patch standalone, no host required
-
-**Status: built and hardware-verified (2026-09-17), still v1** - see `plans/standalone-patch-export.md` in the main NTK repo for the full design and open items.
-
-Normally every bit of patch logic runs on the host (NTK itself) - this firmware is just a dumb Firmata relay, and closing NTK or disconnecting the board from it stops everything. `standalone_interpreter.mpy`, if present on the device, changes that: it loads a saved patch and evaluates it directly on the board, driving real GPIO with no host connected at all.
-
-Setup:
-
-1. In NTK, build your patch and click **Export** (in the Settings drawer) - it downloads `standalone_patch.json` directly, ready to drop onto the board's drive with no rename needed. Export itself doesn't check widget compatibility (it's also just the general "save a copy of this patch" action) - Push to Device does check, and tells you exactly which widget is unsupported if any are, before sending.
-2. Copy the downloaded `standalone_patch.json`, plus this folder's `standalone_interpreter.mpy` (and `withrottle.mpy`, for a patch with DCC Throttle / DCC Function widgets; `scene_script.mpy`, for one with a Scene), onto the board via Thonny alongside everything from the Setup section above. **Must be the compiled `.mpy`, never the `.py` source** (`../common/standalone_interpreter.py` is the source, kept for reference/recompiling only) - running it as raw source fragments the heap enough to degrade WiFi reliability, and CircuitPython's import resolution between a same-named `.py`/`.mpy` pair in one directory isn't something to rely on, so never let both exist on the board at once.
-3. Reboot the board. The serial console prints `Standalone patch loaded and compatible: standalone_patch.json`, and the board starts running the patch on its own - watch for `Standalone interpreter running (no client connected)`. If the patch used an unsupported widget, it instead prints exactly which one and the interpreter doesn't start.
-
-Supported widgets: AnalogIn, AnalogOut, DigitalIn, DigitalOut, Servo, GroveSensor, Display, and all the pure logic/generator widgets (IfThen, Boolean, Gate, Mix, Splitter, Process, Count, Concat, Pulse, Sequence, Tween, Data) - the same widgets a `.ntk` patch already saves, no special "standalone" version needed. Not supported: Gesture (an open on-device performance question, not yet resolved) and anything that needs a browser (camera/AI widgets, Text/Image/Button, etc.).
-
-While the interpreter is running (no client connected), the serial console takes two single-key commands, no Enter needed - handy for verifying a patch without ever connecting NTK: `t` reprints the patch's topology (e.g. `A0 -> AnalogIn -> Splitter -> Mix -> Servo -> D5`), and `v` prints every live inlet/outlet value along those same chains (e.g. `A0 -> AnalogIn(out=847) -> Splitter(out4=64) -> Mix(out1=61) -> Servo(out=61.0) -> D5(61.0)`).
-
-**Reconnecting NTK to the board hands control back to NTK, not just "watches."** The moment a client connects, the interpreter stops and releases every pin it was driving, exactly like it would for a live (non-standalone) connection - there's no way to peek at the interpreter running without taking over from it. This is deliberate (it's what keeps the interpreter and a connected NTK from ever fighting over the same pin), not a bug. Disconnecting hands control back to the interpreter again automatically.
-
-Nothing here changes if you never copy `standalone_interpreter.py` or `standalone_patch.json` onto the board - the firmware behaves exactly as it always has.
+A patch can run on the board with NTK closed. Click **Push** in NTK's toolbar to send the current patch to the board; it confirms first, then the board runs it within a few seconds and keeps running it after a restart. Connecting NTK takes control back; **Monitor** watches it run instead. See [Standalone patches](https://github.com/netlabtoolkit/ntk/blob/master/docs/standalone-patch-export.md) for which widgets work there.
 
 ## Pin mapping
 
-See `pins_s3.py`/`pins_c6.py` (whichever matches your board) for the
-authoritative table and how to adjust it if your CircuitPython build
-names pins differently - `pins.py` itself just picks between the two
-at boot, it has no pin data of its own.
-
-| Firmata pin | XIAO pin | Analog-capable |
-|---|---|---|
-| 0-5 | D0-D5 | yes (same physical pins as A0-A5) |
+| NTK pin | XIAO pin | Analog in |
+| --- | --- | --- |
+| 0-5 | D0-D5 | yes (A0-A5) |
 | 6-10 | D6-D10 | no |
-| 11 | D11 = the board LED (`board.LED`, active-low) | no (PWM yes) |
+| 11 | D11, the board LED | no (dimmable) |
 
-## Known hardware limit
+`pins_s3.py` and `pins_c6.py` hold the tables.
 
-The ESP32-S3 (this directory's default board) has 8 PWM (LEDC) channels
-total, so at most 8 pins can be configured as PWM or Servo outputs at
-the same time - the ESP32-C6 has only 6. Trying to add one more than
-your board's limit will raise an error from `pwmio` - reduce
-simultaneous PWM/Servo widgets if you hit this.
+## Limits
 
-The ESP32-C6's WiFi also can't keep up with NTK's default 19ms reporting rate: the link stalls within seconds and doesn't recover without a reboot (NTK shows "couldn't reach your device" and the console prints `send_all() gave up after 5s of EAGAIN`). On the C6 the firmware therefore reports inputs at most every 50ms (20 times a second), whatever NTK asks for - hardware-verified stable 2026-11-02, while 19ms failed after ~25s. Set `NTK_MIN_SAMPLING_MS` in `settings.toml` to change this (e.g. `33` to try faster, `1` for no limit). The S3 has no limit by default.
+- **PWM**: at most 8 pins at once used for AnalogOut or Servo on an S3, 6 on a C6.
+- **C6 speed**: the C6's WiFi can't keep up with NTK's fastest reporting, so it reports inputs at most every 50 ms (20 times a second). `NTK_MIN_SAMPLING_MS` in `settings.toml` changes this.
 
 ## Troubleshooting
 
-- **NTK never shows "connected"**: check the IP printed on the serial
-  console is current (it can change if your router reassigns a lease)
-  and that port 3030 isn't blocked by a firewall between your computer
-  and the board.
-- **Board prints an error and stops**: reconnect the serial console to
-  see the traceback - CircuitPython prints exceptions there, including
-  ones from a pin name that doesn't match your specific board (see
-  `pins_s3.py`/`pins_c6.py`).
-- **Values look scaled wrong**: this reports analog values as 0-1023
-  and expects PWM writes as 0-255, matching classic Arduino - if
-  something upstream is assuming ESP32-native ranges (0-4095 ADC, 0-255
-  vs 0-65535 PWM), that's the mismatch to look for.
-- **An I2C device (accelerometer, distance sensor, etc.) prints "No pull up
-  found on SDA or SCL; check your wiring"**: a real electrical issue,
-  not a false-positive check - I2C is open-drain and genuinely can't
-  work without pull-up resistors somewhere on the bus. Most Grove I2C
-  modules supply their own, but an older/cheaper one might not, and not
-  every Grove expander's I2C port does either. Fix: two resistors
-  (4.7k-10k ohm) from SDA to 3V3 and from SCL to 3V3 - many Grove
-  expander boards expose individual SDA/SCL/3V3 pins on a breakout
-  header specifically for this, separate from the Grove connectors
-  themselves.
-- **An I2C device does nothing, and (calling `i2c.scan()` yourself in
-  the REPL) the scan finds no devices at all even after adding
-  pull-ups**: double
-  check it's plugged into the socket actually labeled I2C (often also
-  labeled with an analog pin, e.g. "A5") - the numbered Grove sockets
-  (D5, D7, etc.) look physically identical but most of them are plain
-  digital pins with no SDA/SCL wired to them at all, so plugging an I2C
-  device into one of those looks exactly like a wiring/pull-up problem
-  from the software side (an `OSError: [Errno 5] Input/output error` -
-  ESP32 CircuitPython's generic way of reporting "nothing ACKed") but is
-  actually just the wrong socket.
+| What you see | Likely cause | What to do |
+| --- | --- | --- |
+| Nothing appears on the Mac at all | A charge-only cable | Use a cable that carries data |
+| Can't find the B and R buttons | They're tiny, on the XIAO beside the USB-C port | USB-C at the top: R left, B right |
+| Installer stuck at "Flashing... 100%" | The installer missed the restart | If CIRCUITPY is in Finder, it worked |
+| `ImportError: no module named ...` | A firmware file wasn't copied | Copy everything in the folder again, `code.py` last |
+| `code.py` says "Hello World!" again | Reset or unplugged during a copy | Copy again; wait and eject before resetting |
+| "could not find PTY", or screen ends at once | A wildcard in the port name, or Thonny has the port | Quit Thonny; type the full `/dev/cu.usbmodem...` name |
+| LED keeps blinking slowly | Can't join WiFi | Check the `NTK_` names, password, and that the network is 2.4 GHz |
+| "WiFi dropped - resetting to reconnect", weak signal | S3 antenna not attached | Snap the antenna on |
+| "couldn't reach device" in NTK | Wrong address, or the computer is on another network | Check the ip (Set widgets to this ip for widgets already placed) and that both are on the same WiFi |
+| Potentiometer value doesn't change | Plugged into an I2C or UART socket | Use the A0/D0 socket |
+| I2C sensor not found | Wrong socket, or no pull-up resistors on the bus | Use an I2C socket; add 4.7k-10k resistors from SDA and SCL to 3V3 if the console says "No pull up found" |
+| Board looks stuck and the console doesn't respond | A hang inside WiFi or I2C | Wait about 20 s: the watchdog restarts it. Press any key in the first seconds after a restart to get the REPL |
+
+More detail for developers, including how the loader works and the recovery features, is in [DEVELOPMENT.md](https://github.com/netlabtoolkit/ntk/blob/master/firmware/xiao-esp32-circuitpython-firmata/DEVELOPMENT.md).
