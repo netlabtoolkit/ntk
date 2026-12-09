@@ -23,6 +23,12 @@
 			font-size: 0.9em;
 		}
 
+		// "in 1 class" and "property" share one label width, so each
+		// input's class field and property menu start at the same edge.
+		label.htmlInLabel {
+			width: 72px;
+		}
+
 		.htmlInput {
 			margin-bottom: 6px;
 			padding-bottom: 4px;

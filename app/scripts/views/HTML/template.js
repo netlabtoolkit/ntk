@@ -22,9 +22,9 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <div class="htmlInput"><b>in 1</b>
-            <label>class</label><input type="text" rv-value="widget:inputElementClass"><br>
-            <label>property</label><select rv-value="widget:inputProperty">
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 1</b> class</label><input type="text" rv-value="widget:inputElementClass"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty">
                 <option value="width">width</option>
                 <option value="height">height</option>
                 <option value="scale">scale</option>
@@ -35,9 +35,9 @@
                 <option value="text">text</option>
                 <option value="html">html</option>
             </select></div>
-            <div class="htmlInput"><b>in 2</b>
-            <label>class</label><input type="text" rv-value="widget:inputElementClass2"><br>
-            <label>property</label><select rv-value="widget:inputProperty2">
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 2</b> class</label><input type="text" rv-value="widget:inputElementClass2"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty2">
                 <option value="width">width</option>
                 <option value="height">height</option>
                 <option value="scale">scale</option>
@@ -48,9 +48,9 @@
                 <option value="text">text</option>
                 <option value="html">html</option>
             </select></div>
-            <div class="htmlInput"><b>in 3</b>
-            <label>class</label><input type="text" rv-value="widget:inputElementClass3"><br>
-            <label>property</label><select rv-value="widget:inputProperty3">
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 3</b> class</label><input type="text" rv-value="widget:inputElementClass3"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty3">
                 <option value="width">width</option>
                 <option value="height">height</option>
                 <option value="scale">scale</option>
@@ -61,9 +61,9 @@
                 <option value="text">text</option>
                 <option value="html">html</option>
             </select></div>
-            <div class="htmlInput"><b>in 4</b>
-            <label>class</label><input type="text" rv-value="widget:inputElementClass4"><br>
-            <label>property</label><select rv-value="widget:inputProperty4">
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 4</b> class</label><input type="text" rv-value="widget:inputElementClass4"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty4">
                 <option value="width">width</option>
                 <option value="height">height</option>
                 <option value="scale">scale</option>

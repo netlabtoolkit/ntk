@@ -20,6 +20,12 @@
   attached, SpeechOut's speak button. This lets someone build and verify
   a patch's logic entirely before any hardware is connected.
 
+- In the "more" panel, left-align the controls in a column: give the
+  labels on consecutive rows one shared width so every field, menu and
+  checkbox starts at the same left edge (Phil, 2026-12-09 - e.g. the
+  HTML widget's "in 1 class" / "property" rows). Don't let a longer
+  label or an extra word push one row's field further right.
+
 - **Adding a widget:** follow `docs/create-a-widget.md` (WidgetMap's
   three entries, category + matching header class, help link,
   trigger/next ports for anything that takes time, a `docs/` page).
