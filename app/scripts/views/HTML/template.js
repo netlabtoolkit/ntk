@@ -12,28 +12,69 @@
     </div>
     <div class="widgetBody">
         <div class="widgetBodyLeft">
-            <div class="inletValue"><span rv-text="widget:text"></span> Input Element</div>
-            <div class="inletValue"><span rv-text="widget:left | rounded">100</span> X</div>
-            <div class="inletValue"><span rv-text="widget:top | rounded">100</span> Y</div>
-            <div class="inletValue"><span rv-text="widget:opacity | rounded">100</span> Opacity</div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass"></span> <span rv-text="widget:in"></span></div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass2"></span> <span rv-text="widget:in2"></span></div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass3"></span> <span rv-text="widget:in3"></span></div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass4"></span> <span rv-text="widget:in4"></span></div>
         </div>
     </div>
-            
+
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label class='wide-label'>Input element property</label>
-            <select class="inputProperty" rv-value="widget:inputProperty">
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 1</b> class</label><input type="text" rv-value="widget:inputElementClass"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty">
                 <option value="width">width</option>
                 <option value="height">height</option>
                 <option value="scale">scale</option>
+                <option value="x">x</option>
+                <option value="y">y</option>
+                <option value="opacity">opacity</option>
                 <option value="bgcolor">bgcolor</option>
                 <option value="text">text</option>
                 <option value="html">html</option>
-            </select><br>
-            <label class='wide-label'>Input element class</label><input  type="text" rv-value="widget:inputElementClass"><br>
-            <label class='wide-label'>HTML wrapper class</label><input type="text" rv-value="widget:displayClass"><br>
-            HTML<br>
+            </select></div>
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 2</b> class</label><input type="text" rv-value="widget:inputElementClass2"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty2">
+                <option value="width">width</option>
+                <option value="height">height</option>
+                <option value="scale">scale</option>
+                <option value="x">x</option>
+                <option value="y">y</option>
+                <option value="opacity">opacity</option>
+                <option value="bgcolor">bgcolor</option>
+                <option value="text">text</option>
+                <option value="html">html</option>
+            </select></div>
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 3</b> class</label><input type="text" rv-value="widget:inputElementClass3"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty3">
+                <option value="width">width</option>
+                <option value="height">height</option>
+                <option value="scale">scale</option>
+                <option value="x">x</option>
+                <option value="y">y</option>
+                <option value="opacity">opacity</option>
+                <option value="bgcolor">bgcolor</option>
+                <option value="text">text</option>
+                <option value="html">html</option>
+            </select></div>
+            <div class="htmlInput">
+            <label class="htmlInLabel"><b>in 4</b> class</label><input type="text" rv-value="widget:inputElementClass4"><br>
+            <label class="htmlInLabel">property</label><select rv-value="widget:inputProperty4">
+                <option value="width">width</option>
+                <option value="height">height</option>
+                <option value="scale">scale</option>
+                <option value="x">x</option>
+                <option value="y">y</option>
+                <option value="opacity">opacity</option>
+                <option value="bgcolor">bgcolor</option>
+                <option value="text">text</option>
+                <option value="html">html</option>
+            </select></div>
+            HTML <span class="htmlNote">(inside a span of class displayhtml)</span><br>
             <textarea class="userHtml" rv-value="widget:userHtml" rows="6" cols="70"></textarea><br>
             CSS<br>
             <textarea class="userCss" rv-value="widget:userCss" rows="6" cols="70"></textarea>

@@ -138,6 +138,10 @@ only some docs start that way: `docs/display.md` opens with a one-line
 summary, while `docs/ifthen.md` and `docs/concat.md` open with a full
 paragraph.
 
+## Download page
+
+Since 2026-12-08 the Download page's release notes come from GitHub releases (`website/ntk-theme/inc/ntk-releases.php`; set-up in `website/ntk-theme/README.md`). Versioned zip names, buttons that follow the latest release, and other release packaging changes are in [release-packaging.md](release-packaging.md).
+
 ## Open questions
 
 - Short description source (decides the subtitle and the widgets main

@@ -359,6 +359,13 @@ and shipped. Its historical step-by-step plan is at
   payoff; loading boards for a workshop is a natural first test.
   Independent of the canvas and wiring work.
 
+## Releases
+
+- **[Release packaging changes](release-packaging.md)** — after the
+  2026-12-11 workshop: versioned zip and folder names, Download buttons
+  that follow the latest release, no version marker file, NTK.app's
+  creation date, and a guard against a patch in a release.
+
 ## Website + docs
 
 - **[Website + widget docs](website-docs.md)** — keeping the WordPress
@@ -374,6 +381,52 @@ and shipped. Its historical step-by-step plan is at
   Things' *The Grid 2033* and manifesto: things with perspectives that
   negotiate, people voting, an observer that makes it legible.
   Brainstorm only (2026-11-12).
+
+## Widget improvements
+
+- **Grove sensors: firmware robustness** — after the workshop (found
+  2026-12-09 on ntk-01, S3): (1) after hot-plugging a VL53L0X, the
+  board's reporting loop raised errno 5 every pass and dropped every
+  NTK connection a second after it opened (`update()`'s OSError is
+  treated as a socket failure, and `_collect_reports` re-raises any
+  OSError from an analog read too). Log where it comes from, and treat
+  a failed sensor/pin read as a skipped reading, not a disconnect;
+  re-init the I2C bus if it stays broken. Not reproducible on the
+  second try - hot-plugging glitches the bus only sometimes. (2) A
+  sensor found at boot and then unplugged keeps "reading" with no
+  error (stale values, GroveIn shows ok); the board should notice
+  failed reads and report the sensor gone, then find it again via the
+  existing rescan. (3) Pico 2 W has no Grove sensors at all
+  (`scan_grove_sensors` returns []): port them, and say so in its
+  readme meanwhile.
+  (4) Recovery after a dropped connection is far too slow: on
+  2026-12-09 a hot-plug dropped ntk-01's connection and a GroveIn took
+  about 3 minutes to show readings again - NTK took 15 s to notice the
+  silent connection, a second try to get the handshake, then the
+  GroveIn's subscribes didn't reach the new connection for another
+  minute or two (the board saw none) before recovering on its own.
+  Make NTK re-subscribe every Grove widget as soon as a device's new
+  connection is up, and check why the 6 s retry missed it.
+  Workshop advice meanwhile: plug sensors in before powering the
+  board, or press R after plugging one in.
+
+- **More panel alignment audit** — after the workshop (Phil,
+  2026-12-09): screenshot every widget's "more" panel (scratch NTK,
+  light mode, 2x) and fix rows whose field, menu or checkbox doesn't
+  start at the same left edge as the rows around it (shared label
+  width; the rule is in CLAUDE.md's widget design principles). Report
+  the list with before/after shots before fixing; retake any doc
+  screenshot of a panel that changes.
+
+- **Webhook in standalone patches** — after the workshop: let a board
+  call IFTTT/Zapier itself (HTTPS via adafruit_requests); spike memory
+  and timing on S3, C6 and Pico 2 W first. In
+  [standalone-patch-export.md](standalone-patch-export.md).
+
+- **[Property inputs](property-inputs.md)** — after the workshop: each
+  input gets a property menu (x, y, opacity, scale...) instead of a
+  fixed job, as the HTML widget now has; Text, Image, Video and Audio
+  next, through one shared module.
 
 ## Other planned widgets
 

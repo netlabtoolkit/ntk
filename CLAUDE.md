@@ -20,6 +20,12 @@
   attached, SpeechOut's speak button. This lets someone build and verify
   a patch's logic entirely before any hardware is connected.
 
+- In the "more" panel, left-align the controls in a column: give the
+  labels on consecutive rows one shared width so every field, menu and
+  checkbox starts at the same left edge (Phil, 2026-12-09 - e.g. the
+  HTML widget's "in 1 class" / "property" rows). Don't let a longer
+  label or an extra word push one row's field further right.
+
 - **Adding a widget:** follow `docs/create-a-widget.md` (WidgetMap's
   three entries, category + matching header class, help link,
   trigger/next ports for anything that takes time, a `docs/` page).
@@ -231,9 +237,9 @@
   set up, so first-run SmartScreen prompt). `@electron/packager` v20 uses
   pure-JS `resedit` for the `.exe` icon/metadata, so no wine needed; it
   does require `win32metadata.CompanyName` in the packager opts since
-  `server/package.json` has no `author`. **Tested only in VMs**: Windows
-  10 on VMware Fusion and Windows 11 on Parallels (Phil, 2026-11-24)
-  both ran it fine, not yet a physical PC. `NTK.exe` doesn't run from a
+  `server/package.json` has no `author`. **Built and tested** (Phil, 2026-12-08; Windows
+  10 on VMware Fusion and Windows 11 on Parallels both ran it fine,
+  2026-11-24). `NTK.exe` doesn't run from a
   network drive (which includes a Parallels shared Mac folder): unzip it
   to a local folder on the Windows side.
 - **`@electron/osx-sign`'s top-level `osxSign.entitlements` and

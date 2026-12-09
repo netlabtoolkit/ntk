@@ -265,6 +265,10 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			_.each(outputs, function(output) {
 				var state = this.getAxisState(output.to);
 				var value = this.model.get(output.from);
+				// No reading since the last subscribe (subscribeSensor sets
+				// the raw fields to null): leave the outlet as it is rather
+				// than sending NaN downstream and into the smoother.
+				if(value === null) { return; }
 
 				// clampOutput=true - a raw hardware sensor reading landing
 				// outside its configured range (e.g. a ToF sensor's "no
@@ -767,6 +771,23 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			// same error status, which Backbone wouldn't see as a change.
 			this.model.set('boardStatus', 0, {silent: true});
 
+			// The same for readings: "waiting" turns to "ok" only on a
+			// change to a raw field, and a sensor that keeps sending one
+			// value - a ToF pointing at nothing (its 1200 mm maximum) or
+			// at something touching it (0) - never changed anything, so
+			// the widget said "waiting" forever while readings arrived
+			// (found 2026-12-09). Forget the last value on both sides -
+			// the board's model here and this widget's raw fields - so
+			// the next reading, whatever it is, counts as one arriving.
+			// null, not undefined: syncWithSource skips undefined fields.
+			var readingField = new RegExp('^grove-' + sensorId + '-\\d+$');
+			_.each(this.sources, function(source) {
+				if(source && source.map && source.model && readingField.test(source.map.sourceField)) {
+					source.model.unset(source.map.sourceField, {silent: true});
+					this.model.set(source.map.destinationField, null, {silent: true});
+				}
+			}, this);
+
 			// Ask again for as long as nothing has come back. The request
 			// is a one-shot message with no acknowledgement, and it can be
 			// lost: on a patch load the server creates and discards a
@@ -874,7 +895,11 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				// (found 2026-10-09).
 				var currentReadingKeys = _.pluck(this.model.get('outs') || [], 'from');
 				var statusNow = this.model.get('sensorStatus');
-				if((statusNow === 'waiting' || statusNow === 'error') && _.some(currentReadingKeys, function(key) { return changed[key] !== undefined; })) {
+				// null is subscribeSensor clearing the raw fields, not a
+				// reading - counting it flipped the status to ok, the
+				// re-fired change subscribed again (waiting), and the two
+				// alternated forever, freezing NTK (2026-12-09).
+				if((statusNow === 'waiting' || statusNow === 'error') && _.some(currentReadingKeys, function(key) { return changed[key] !== undefined && changed[key] !== null; })) {
 					this.model.set('sensorStatus', 'ok');
 				}
 

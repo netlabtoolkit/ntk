@@ -174,9 +174,17 @@ module.exports = function(attributes) {
 					});
 				} catch (e) { /* best effort - instance is going away */ }
 
+				// Detach this connection from the shared sysex handlers
+				// (StandardFirmataModel.addDefaultPins): they route each
+				// reply by its board's ntkModel, so replies from this dead
+				// board are now ignored. Don't clearSysexResponse() here -
+				// the handler is shared by every board in the process, and
+				// clearing it when a discarded connection closed left the
+				// live one with no Grove handler: readings arrived and were
+				// dropped (found 2026-12-09, GroveIn on ntk-01).
 				try {
-					if (self.board && self.board.io && self.board.io.clearSysexResponse) {
-						self.board.io.clearSysexResponse(0x02); // GROVE_SENSOR_REPLY
+					if (self.board && self.board.io) {
+						self.board.io.ntkModel = null;
 					}
 				} catch (e) { /* best effort */ }
 
