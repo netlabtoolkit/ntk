@@ -384,6 +384,22 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
+- **Grove sensors: firmware robustness** — after the workshop (found
+  2026-12-09 on ntk-01, S3): (1) after hot-plugging a VL53L0X, the
+  board's reporting loop raised errno 5 every pass and dropped every
+  NTK connection a second after it opened (`update()`'s OSError is
+  treated as a socket failure, and `_collect_reports` re-raises any
+  OSError from an analog read too). Log where it comes from, and treat
+  a failed sensor/pin read as a skipped reading, not a disconnect;
+  re-init the I2C bus if it stays broken. Not reproducible on the
+  second try - hot-plugging glitches the bus only sometimes. (2) A
+  sensor found at boot and then unplugged keeps "reading" with no
+  error (stale values, GroveIn shows ok); the board should notice
+  failed reads and report the sensor gone, then find it again via the
+  existing rescan. (3) Pico 2 W has no Grove sensors at all
+  (`scan_grove_sensors` returns []): port them, and say so in its
+  readme meanwhile.
+
 - **More panel alignment audit** — after the workshop (Phil,
   2026-12-09): screenshot every widget's "more" panel (scratch NTK,
   light mode, 2x) and fix rows whose field, menu or checkbox doesn't

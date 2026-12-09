@@ -181,6 +181,17 @@ module.exports = function(five) {
 			// boards in one patch, a shared one points at whichever board
 			// connected last, and this board's readings land on the other.
 			var boundModel = this;
+			// firmata-io keeps ONE sysexResponse handler per command byte
+			// for every board in the process (Firmata.SYSEX_RESPONSE is
+			// class-level), and calls it with the board the reply came
+			// from as `this`. So the handlers below must find their model
+			// from that board, not from this closure: the closure is
+			// whichever connection registered last - with two boards, the
+			// other board; after a board drops and reconnects, possibly a
+			// discarded connection, so readings went nowhere (found
+			// 2026-12-09: a GroveIn on ntk-01 showed nothing after the
+			// board recovered, though the board was sending readings).
+			this.board.io.ntkModel = this;
 			// Store all pin mode mappings (string -> integer)
 			this.PINMODES = this.board.io.MODES;
 
@@ -232,6 +243,8 @@ module.exports = function(five) {
 			// onward.
 			this.board.io.clearSysexResponse(GROVE_SENSOR_REPLY);
 			this.board.io.sysexResponse(GROVE_SENSOR_REPLY, function(data) {
+				var boundModel = this && this.ntkModel;   // the board this reply came from (see above)
+				if(!boundModel) { return; }   // a closed connection (NetworkModel's close)
 				var subType = data[0];
 				var sensorId = data[1] | (data[2] << 7);
 
@@ -260,6 +273,8 @@ module.exports = function(five) {
 			// encoder when the device reports them all at once).
 			this.board.io.clearSysexResponse(ENCODER_DATA);
 			this.board.io.sysexResponse(ENCODER_DATA, function(data) {
+				var boundModel = this && this.ntkModel;   // the board this reply came from (see above)
+				if(!boundModel) { return; }   // a closed connection (NetworkModel's close)
 				for(var offset = 0; offset + 4 < data.length; offset += 5) {
 					var encNum = data[offset] & 0x3F;
 					var magnitude = (data[offset + 1] & 0x7F) | ((data[offset + 2] & 0x7F) << 7) |
@@ -294,6 +309,8 @@ module.exports = function(five) {
 			// nothing pending is ignored (e.g. a stray/duplicate).
 			this.board.io.clearSysexResponse(PUSH_PATCH_REPLY);
 			this.board.io.sysexResponse(PUSH_PATCH_REPLY, function(data) {
+				var boundModel = this && this.ntkModel;   // the board this reply came from (see above)
+				if(!boundModel) { return; }   // a closed connection (NetworkModel's close)
 				var callback = boundModel._pendingPushPatchCallback;
 				if(!callback) return;
 				boundModel._pendingPushPatchCallback = null;
@@ -304,6 +321,8 @@ module.exports = function(five) {
 
 			this.board.io.clearSysexResponse(PULL_PATCH_REPLY);
 			this.board.io.sysexResponse(PULL_PATCH_REPLY, function(data) {
+				var boundModel = this && this.ntkModel;   // the board this reply came from (see above)
+				if(!boundModel) { return; }   // a closed connection (NetworkModel's close)
 				var callback = boundModel._pendingPullPatchCallback;
 				if(!callback) return;
 				boundModel._pendingPullPatchCallback = null;
@@ -319,6 +338,8 @@ module.exports = function(five) {
 			// Just logged for visibility.
 			this.board.io.clearSysexResponse(RELOAD_STANDALONE_REPLY);
 			this.board.io.sysexResponse(RELOAD_STANDALONE_REPLY, function(data) {
+				var boundModel = this && this.ntkModel;   // the board this reply came from (see above)
+				if(!boundModel) { return; }   // a closed connection (NetworkModel's close)
 				var ok = data[0] === RELOAD_STANDALONE_OK;
 				if(ok) {
 					console.log('[Push] device confirmed reload of the newly-pushed standalone patch');
