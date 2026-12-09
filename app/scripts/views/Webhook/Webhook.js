@@ -142,17 +142,24 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                     if ((app.server && app.serverMode) || (!app.server && !app.serverMode)) { 
                         // only send if we're the server and in server mode, or the browser and in authoring mode
                         console.log('sending: ' + url);
-                        $.getJSON(url)
-                            .done(function( json ) {
+                        // Fire-and-forget: 'no-cors' sends the request
+                        // without needing the service to allow this page
+                        // to read the reply. $.getJSON used to read it,
+                        // so a webhook that worked but answered in plain
+                        // text (IFTTT: "Congratulations! You've fired...")
+                        // or without CORS headers showed "Can't connect"
+                        // and switched the widget off. Only a real
+                        // network failure (no internet, bad host name)
+                        // rejects now.
+                        fetch(url, { mode: 'no-cors', cache: 'no-store' })
+                            .then(function() {
                                 self.model.set('displayText',"Sent");
-                                console.log( "JSON Data: " + JSON.stringify(json) );
                             })
-                            .fail(function( jqxhr, textStatus, error ) {
-                                var err = textStatus + ", " + error;
-                                console.log( "Connection to webhook failed: " + err );
+                            .catch(function( error ) {
+                                console.log( "Connection to webhook failed: " + error );
                                 self.model.set('sendToCloud',false);
                                 self.model.set('displayText',"Can't connect");
-                        });
+                            });
                     }
                 }, 10);
             }
