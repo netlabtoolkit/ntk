@@ -382,6 +382,13 @@ and shipped. Its historical step-by-step plan is at
   negotiate, people voting, an observer that makes it legible.
   Brainstorm only (2026-11-12).
 
+## Widget improvements
+
+- **[Property inputs](property-inputs.md)** — after the workshop: each
+  input gets a property menu (x, y, opacity, scale...) instead of a
+  fixed job, as the HTML widget now has; Text, Image, Video and Audio
+  next, through one shared module.
+
 ## Other planned widgets
 
 - **[LLM widget](llm-widget.md)** — text prompt → LLM → text response,
