@@ -399,6 +399,16 @@ and shipped. Its historical step-by-step plan is at
   existing rescan. (3) Pico 2 W has no Grove sensors at all
   (`scan_grove_sensors` returns []): port them, and say so in its
   readme meanwhile.
+  (4) Recovery after a dropped connection is far too slow: on
+  2026-12-09 a hot-plug dropped ntk-01's connection and a GroveIn took
+  about 3 minutes to show readings again - NTK took 15 s to notice the
+  silent connection, a second try to get the handshake, then the
+  GroveIn's subscribes didn't reach the new connection for another
+  minute or two (the board saw none) before recovering on its own.
+  Make NTK re-subscribe every Grove widget as soon as a device's new
+  connection is up, and check why the 6 s retry missed it.
+  Workshop advice meanwhile: plug sensors in before powering the
+  board, or press R after plugging one in.
 
 - **More panel alignment audit** — after the workshop (Phil,
   2026-12-09): screenshot every widget's "more" panel (scratch NTK,
