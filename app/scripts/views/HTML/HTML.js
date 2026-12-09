@@ -7,6 +7,19 @@ define([
 function(Backbone, rivets, WidgetView, Template){
     'use strict';
 
+    var HTML_INPUTS = [
+        {field: 'in',  prop: 'inputProperty',  cls: 'inputElementClass'},
+        {field: 'in2', prop: 'inputProperty2', cls: 'inputElementClass2'},
+        {field: 'in3', prop: 'inputProperty3', cls: 'inputElementClass3'},
+        {field: 'in4', prop: 'inputProperty4', cls: 'inputElementClass4'},
+    ];
+    var HTML_INS = [
+        {title: 'in 1', to: 'in'},
+        {title: 'in 2', to: 'in2'},
+        {title: 'in 3', to: 'in3'},
+        {title: 'in 4', to: 'in4'},
+    ];
+
 	return WidgetView.extend({
 		typeID: 'HTML',
         categories: ['UI'],
@@ -20,14 +33,11 @@ function(Backbone, rivets, WidgetView, Template){
 
 		initialize: function(options) {
 			WidgetView.prototype.initialize.call(this, options);
+            // Before the defaults below: setting them runs onModelChange.
+            this.lastIns = {};
 
 			this.model.set({
-				ins: [
-					{title: 'in', to: 'in'},
-                    {title: 'X Position', to: 'left'},
-					{title: 'Y Position', to: 'top'},
-                    {title: 'opacity', to: 'opacity'},
-				],
+				ins: HTML_INS,
 				title: 'HTML',
 
                 activeControlParameter: 'left',
@@ -50,18 +60,27 @@ function(Backbone, rivets, WidgetView, Template){
                 top: 200,
 				opacity: 100,
                 userHtml: "<div>\n   <div class='elementa'>temp</div>\n   <div class='elementb'>humidity</div>\n</div>",
-                userCss: ".elementa {background-color: lightgray; width: 60px;}\n.elementb {background-color: #a3a3a3; width: 60px;}",
-                displayClass: 'displayhtml',
-                displayClassLast: 'displayhtml',
+                userCss: ".elementa {background-color: green; color: white; width: 60px;}\n.elementb {background-color: blue; color: white; width: 60px;}",
+                // Four inputs, each setting one property of the elements
+                // with one class. Input 1 keeps its original field names
+                // (in / inputProperty / inputElementClass) so older
+                // patches load unchanged.
+                in2: 0,
+                in3: 0,
+                in4: 0,
                 inputElementClass: 'elementa',
                 inputProperty: 'width',
-                
+                inputElementClass2: 'elementb',
+                inputProperty2: 'width',
+                inputElementClass3: 'elementa',
+                inputProperty3: 'opacity',
+                inputElementClass4: 'elementb',
+                inputProperty4: 'opacity',
 
 			});
 
 
             this.domReady = false;
-            this.lastIn = -1;
             
 
 		},
@@ -73,49 +92,22 @@ function(Backbone, rivets, WidgetView, Template){
                 this.$( '.detachedEl' ).css( 'cursor', 'move' );
                 this.$( '.detachedEl' ).css( 'position', 'fixed' );
                 this.$( '.detachedEl' ).draggable({ cursor: "move" });
-                
-                this.textDiv = this.$('.displaytext');
+
                 this.domReady = true;
             }
 		},
 
         onModelChange: function(model) {
             if(!app.server) {
-                if (model.changedAttributes().in !== undefined && model.changedAttributes().in != this.lastIn) {
-                    var inputElement = '.' + this.model.get('inputElementClass');
-                    var input = this.model.get('in');
-                    switch(this.model.get('inputProperty')) {
-                        case "width":
-                            this.$(inputElement).css( "width", input + "px" );
-                            break;
-                        case "height": 
-                            this.$(inputElement).css( "height", input + "px" );
-                            break;
-                        case "scale":
-                            this.$(inputElement).css( "width", input + "px" );
-                            this.$(inputElement).css( "height", input + "px" );
-                            break;
-                        case "bgcolor": 
-                            this.$(inputElement).css( "background-color", input );
-                            break;
-                        case "text": 
-                            this.$(inputElement).text( input );
-                            break;
-                        case "html": 
-                            this.$(inputElement).html( input );
-                            break;
-                    }
-                            
-                            
-                    //this.rotate(this.$('.inputElement'),this.model.get('in'),'Y');
-                }
-                this.lastIn = model.changedAttributes().in;
-                if (model.changedAttributes().displayClass !== undefined && this.domReady) {
-                    var lastClass = this.model.get('displayClassLast');
-                    var newClass = this.model.get('displayClass');
-                    this.textDiv.removeClass(lastClass).addClass(newClass);
-                    this.model.set('displayClassLast',newClass)
-                }
+                var changed = model.changedAttributes() || {};
+                var self = this;
+                _.each(HTML_INPUTS, function(inp) {
+                    // Act only on a new value: onModelChange runs again
+                    // with the same changedAttributes() during a nested set.
+                    if (changed[inp.field] === undefined || changed[inp.field] === self.lastIns[inp.field]) { return; }
+                    self.lastIns[inp.field] = changed[inp.field];
+                    self.applyInput(self.model.get(inp.cls), self.model.get(inp.prop), self.model.get(inp.field));
+                });
             }
         },
         
@@ -143,6 +135,57 @@ function(Backbone, rivets, WidgetView, Template){
             });
         },*/
         
+        /**
+         * Sets one property of every element with the class cls inside
+         * the HTML box to the value input.
+         */
+        applyInput: function(cls, property, input) {
+            if (!cls) { return; }
+            var $el = this.$('.detachedEl .' + cls);
+            var num = parseFloat(input);
+            switch(property) {
+                case "width":
+                    $el.css( "width", input + "px" );
+                    break;
+                case "height":
+                    $el.css( "height", input + "px" );
+                    break;
+                case "scale":
+                    $el.css( "width", input + "px" );
+                    $el.css( "height", input + "px" );
+                    break;
+                case "x":
+                case "y":
+                    // Moves the element from where it sits in the HTML.
+                    $el.each(function() {
+                        if ($(this).css('position') === 'static') { $(this).css('position', 'relative'); }
+                    });
+                    $el.css( property === "x" ? "left" : "top", (isNaN(num) ? 0 : num) + "px" );
+                    break;
+                case "opacity":
+                    // 0-100, like the other widgets' opacity inlets
+                    $el.css( "opacity", isNaN(num) ? 1 : Math.max(0, Math.min(100, num)) / 100 );
+                    break;
+                case "bgcolor":
+                    $el.css( "background-color", input );
+                    break;
+                case "text":
+                    $el.text( input );
+                    break;
+                case "html":
+                    $el.html( input );
+                    break;
+            }
+        },
+
+        // A saved patch puts back the inlet list it was saved with; an
+        // HTML widget saved before 2026-12-09 had X / Y / opacity inlets
+        // instead of in 2-4. Always use the current list.
+        setFromModel: function(model) {
+            WidgetView.prototype.setFromModel.call(this, model);
+            this.model.set('ins', HTML_INS);
+        },
+
         imgMoved: function(e) {
             // position:fixed box - read raw css left/top (round-trips with
             // the rv-positionx/y binders); .offset() adds page scroll and

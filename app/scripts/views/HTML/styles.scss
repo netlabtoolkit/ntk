@@ -1,6 +1,46 @@
 .widget.htmlWidget {
 
-	.title {
-		
+	// The HTML and CSS boxes can be dragged wider (and taller) by their
+	// corner, and the "more" panel grows with them instead of keeping
+	// every panel's fixed 190px. The shared rule clamps textareas to
+	// max-width: 100% of that fixed width, which stopped them widening.
+	.widgetBottom .content {
+		width: max-content;
+		min-width: 190px;
+
+		textarea.userHtml,
+		textarea.userCss {
+			width: 178px;
+			min-width: 178px;
+			max-width: none;
+			resize: both;
+			font-family: Menlo, Monaco, monospace;
+			font-size: 11px;
+		}
+
+		.htmlNote {
+			color: #888;
+			font-size: 0.9em;
+		}
+
+		.htmlInput {
+			margin-bottom: 6px;
+			padding-bottom: 4px;
+			border-bottom: 1px solid #e3e3e3;
+		}
+
+		// The other fields keep their normal width as the panel grows.
+		input[type=text], select {
+			max-width: 178px;
+		}
+	}
+
+	// Each body row: the input's value and the class it sets. A long
+	// text value is cut off instead of spilling out of the widget.
+	.widgetBodyLeft .inletValue {
+		width: 88px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 }
