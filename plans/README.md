@@ -384,6 +384,14 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
+- **More panel alignment audit** — after the workshop (Phil,
+  2026-12-09): screenshot every widget's "more" panel (scratch NTK,
+  light mode, 2x) and fix rows whose field, menu or checkbox doesn't
+  start at the same left edge as the rows around it (shared label
+  width; the rule is in CLAUDE.md's widget design principles). Report
+  the list with before/after shots before fixing; retake any doc
+  screenshot of a panel that changes.
+
 - **Webhook in standalone patches** — after the workshop: let a board
   call IFTTT/Zapier itself (HTTPS via adafruit_requests); spike memory
   and timing on S3, C6 and Pico 2 W first. In
