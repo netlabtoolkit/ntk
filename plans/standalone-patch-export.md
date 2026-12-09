@@ -381,6 +381,16 @@ it keeps running":**
   is whatever NTK has loaded, not necessarily what the device is
   actually running. Not addressed - flagged here, not yet a task.
 
+## Webhook in standalone patches (after the 2026-12-11 workshop)
+
+Not started; Phil asked for it 2026-12-09. Webhook isn't in `StandaloneCompatibility.js`'s list or the interpreter's, so a pushed patch with one reports it as unsupported. Running it on the board lets a standalone device send a text through IFTTT (e.g. "the plant needs water") with no computer.
+
+- **What it does on the board:** the same as in NTK (docs/webhook.md): on trigger rising past `threshold`, at most once per `minPeriod`, fill `<1>` `<2>` `<3>` in `urlTemplate` with the inputs (URL-encoded) and make a GET request; ignore the reply; pulse `done` (next) after a successful send; on a network error, stop sending (like NTK's checkbox turning off) and show it on the OLED status line.
+- **How:** `adafruit_requests` + `ssl` + the board's socket pool (IFTTT and Zapier are HTTPS). Add the library to the bundled `lib/` and to `load_board.py`'s file list.
+- **Risks to test first:** memory - an HTTPS request needs a TLS session (tens of KB); check free memory on the C6 and Pico 2 W, not just the S3, and with Display, NeoPixel and CloudOut in the same patch. Blocking - a request can take a second or more; the interpreter's loop must not stall sensors and outputs meanwhile (send between frames, with a short timeout, or accept a short pause and document it). Certificates - CircuitPython's bundled root certificates must cover maker.ifttt.com.
+- **Spike first:** a small code.py that does one IFTTT GET on the S3, C6 and Pico 2 W, measuring time and free memory, before touching the interpreter.
+- Then: `'Webhook'` in `StandaloneCompatibility.js` and the interpreter's eval table, `('done', 'done')` in its output list, a standalone section in docs/webhook.md.
+
 ## Live push-to-device deploy (idea, not fully designed)
 
 Rather than manually copying a patch file onto the device via Thonny /

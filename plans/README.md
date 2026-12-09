@@ -384,6 +384,11 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
+- **Webhook in standalone patches** — after the workshop: let a board
+  call IFTTT/Zapier itself (HTTPS via adafruit_requests); spike memory
+  and timing on S3, C6 and Pico 2 W first. In
+  [standalone-patch-export.md](standalone-patch-export.md).
+
 - **[Property inputs](property-inputs.md)** — after the workshop: each
   input gets a property menu (x, y, opacity, scale...) instead of a
   fixed job, as the HTML widget now has; Text, Image, Video and Audio
