@@ -382,6 +382,20 @@ and shipped. Its historical step-by-step plan is at
   negotiate, people voting, an observer that makes it legible.
   Brainstorm only (2026-11-12).
 
+## Board firmware
+
+- **Give up on a WiFi network that isn't there** — after the workshop
+  (Phil, 2026-12-09): when the board can't find the network named in
+  settings.toml (`NTK_WIFI_SSID`), stop after 5 tries instead of
+  retrying (and resetting) indefinitely. Then say so clearly: OLED
+  "WiFi not found: <name>" and a distinct LED pattern, plus the console.
+  Decide with Phil what happens next - just stay offline (a standalone
+  patch still runs), or fall back to SoftAP so NTK can still reach the
+  board. A RESET press or power-on tries again. Check the current
+  behaviour first: commit 1a41c1b (2026-12-03) already stops the
+  reset loop after 5 *drops* of a working connection; this is the
+  never-connected case. Same for the Pico 2 W's firmware.
+
 ## Widget improvements
 
 - **Grove sensors: firmware robustness** — after the workshop (found
