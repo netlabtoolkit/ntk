@@ -420,7 +420,11 @@ and shipped. Its historical step-by-step plan is at
   failed reads and report the sensor gone, then find it again via the
   existing rescan. (3) Pico 2 W has no Grove sensors at all
   (`scan_grove_sensors` returns []): port them, and say so in its
-  readme meanwhile.
+  readme meanwhile. Look on both of the Grove shield's I2C sockets,
+  I2C0 (GP9/GP8) then I2C1 (GP7/GP6), like the OLED does since
+  914c20e (`_find_oled_bus` in the Pico's oled_display.py) - and
+  share one bus object with the OLED when both are on the same socket
+  (a second busio.I2C on pins already in use fails).
   (4) Recovery after a dropped connection is far too slow: on
   2026-12-09 a hot-plug dropped ntk-01's connection and a GroveIn took
   about 3 minutes to show readings again - NTK took 15 s to notice the
