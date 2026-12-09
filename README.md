@@ -1,13 +1,13 @@
 NTK
 =============
 
-NETLab Toolkit JavaScript Version
+New Ecology of Things Toolkit
 
-NTK (the NETLab Toolkit) is a visual authoring system for designers, developers, makers, researchers and students who want to design and build tangible Internet of Things projects. With a simple drag and drop interface, connect sensors, actuators, media and networks with the smart widgets. Concepts can be prototyped quickly, encouraging iteration, experimentation and testing by sketching in hardware.
+NTK (New Ecology of Things Toolkit) is an open-source, no-code, visual authoring system for designers, artists, makers and researchers to explore and build interactive projects. NTK brings physical computing, desktop media and modern AI together on a single canvas, using widgets you wire together. It encourages you to play, simulate and sketch in hardware, with or without devices connected, which makes it quick and easy to experiment with physical AI.
 
-NTK works with WiFi-connected microcontrollers running CircuitPython - the Seeed XIAO ESP32-S3 (recommended) and ESP32-C6, and the Raspberry Pi Pico 2 W - and with the original Arduino over USB. Patches can run live from NTK or standalone on the board. And NTK can be easily adapted to do new things: with a bit of expertise, users can create their own, reusable widgets.
+NTK is built for Wizard-of-Oz testing, or *marionetting*: the designer becomes the AI, controlling the smart thing live from NTK as if an AI system were making the decisions. The same patch then grows into a working prototype, replacing hand-triggered behaviours with AI widgets (speech, vision, language models) and on-screen controls with real sensors and actuators.
 
-Go ahead, Drag and Drop the Internet of Things.
+NTK works with WiFi-connected microcontrollers running CircuitPython - the Seeed XIAO ESP32-S3 (recommended) and ESP32-C6, and the Raspberry Pi Pico 2 W - and with the original Arduino over USB. Patches can run live from NTK or standalone on the board. And NTK can be extended: with a bit of expertise, users can create their own, reusable widgets.
 
 NTK runs on Apple Silicon Macs and on Windows. Intel Macs and Linux are not currently built or tested.
 
