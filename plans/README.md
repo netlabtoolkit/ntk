@@ -384,6 +384,14 @@ and shipped. Its historical step-by-step plan is at
 
 ## Board firmware
 
+- **Move to CircuitPython 11 once it's officially released** (Phil,
+  2026-12-09): compile the `.mpy` files (standalone_interpreter,
+  scene_script, withrottle) with CircuitPython 11's mpy-cross, make 11
+  the loader's default `--cp-version`, and let the C6 use rotaryio
+  again (drop the C6 default in `_software_encoders_default()` - issue
+  #11917 is fixed in 11). The 10.3.1 `.mpy` files have worked on
+  11.0.0-alpha.3 in limited testing, so there's no rush before then.
+
 - **Give up on a WiFi network that isn't there** — after the workshop
   (Phil, 2026-12-09): when the board can't find the network named in
   settings.toml (`NTK_WIFI_SSID`), stop after 5 tries instead of
