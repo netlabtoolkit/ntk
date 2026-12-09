@@ -27,7 +27,7 @@ The HTML widget (2026-12-09) had one input plus fixed X, Y and opacity inputs. I
 | Widget | Inputs now | With property inputs |
 |---|---|---|
 | Text | trigger (header), in, X, Y, value | in, value + 2 property inputs: x, y, opacity, font size, colour, width, height |
-| Image | X, Y, opacity, scale, image | image + 3 property inputs: x, y, opacity, scale, rotation |
+| Image | X, Y, opacity, scale, image | property inputs from the top, defaulting to x, y, opacity, scale (Phil: the top input is a property input defaulting to x); image stays fixed |
 | Video | trigger (header), play, speed, time, opacity, next (header) | play + 3 property inputs: speed, time, opacity, x, y, scale, volume |
 | Audio | trigger (header), play, volume, speed, next (header) | play + 2 property inputs: volume, speed, pan |
 
@@ -35,12 +35,14 @@ Check each widget's current inputs before starting; the table is from 2026-12-09
 
 ## Design
 
-- **The main input stays fixed**: Text's in, Image's image, Video's and Audio's play. A beginner still sees the obvious wire without opening "more".
-- **Defaults equal today's inputs.** Text's two property inputs start as x and y, Image's as x, y and opacity, and so on. A new widget looks and behaves as it does now until someone changes a menu.
+- **Main inputs:** Image's top input becomes a property input defaulting to x (Phil, 2026-12-09); its image input stays fixed. For Text, Video and Audio, start with the main input fixed (Text's in, Video's and Audio's play); Phil will judge changes to those once he sees the others working.
+- **Defaults equal today's inputs.** Text's two property inputs start as x and y, Image's as x, y, opacity and scale, and so on. A new widget looks and behaves as it does now until someone changes a menu.
 - **The body shows each input's property**, e.g. `x 120`, the way HTML shows `.elementa 120`. Wiring stays readable without opening the panel; long values are cut off with an ellipsis.
 - **The inlet's tooltip** follows the property too (e.g. "x"), not "in 2".
 - **One menu per input** in the "more" panel, grouped as HTML's are (input name, then its menu).
 - **The same property behaves the same in every widget**: x and y in pixels, opacity 0-100, scale as the widget's existing scale does today. A property a widget can't support isn't in its menu.
+- **Each widget's own extras are in its menu too** (Phil, 2026-12-09): Text's font size, colour, width and height, Video's volume, Audio's pan, and so on, after the shared properties.
+- **Dragging still works** (Phil, 2026-12-09): an element driven by an x or y input can still be dragged by hand; the next input value moves it again.
 - **Changing a property** leaves the cable in place; the value now drives the new property. The old property keeps whatever it was last set to.
 - **Act on new values only.** Follow HTML's per-input last-value check, because onModelChange runs again with the same changedAttributes() during a nested set (CLAUDE.md), and the last-value store must exist before initialize() sets the defaults.
 
@@ -76,6 +78,7 @@ Each step its own commit, tested with an old patch.
 
 ## Open questions
 
-- Text, Image, Video: should the property list also include the widget's own extras (Text font size and colour, Video volume), or keep to the shared ones at first?
-- Should a widget's position (x, y) stay settable by dragging even when an input drives it? (HTML: yes, the box is dragged; an x input moves the element inside it.)
-- Is four slots the right count everywhere, or should a widget show only as many as it uses?
+- How many inputs each widget shows (four everywhere, or only as many as it uses): decide once a converted widget is in use (Phil, 2026-12-09).
+- Changes to Text's, Video's and Audio's main inputs: Phil to judge after seeing the others working.
+
+Settled 2026-12-09: Image's top input is a property input (default x); widget extras go in the menus; dragging still works.
