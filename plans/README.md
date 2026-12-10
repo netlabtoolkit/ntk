@@ -406,6 +406,16 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
+- **A blank min/max field shouldn't turn values into NaN** — after the
+  workshop (found 2026-12-10): an AnalogIn's output max field was
+  empty (cleared by hand somehow), `parseInt('')` in
+  SignalChainFunctions' scaling made every value NaN, the AnalogIn
+  showed "--" and the CloudOut it fed showed "NaN" (roundedOrText
+  prints non-numbers as text). Treat a blank or non-numeric
+  input/output floor or ceiling as its default (0 / 1023) in the
+  shared scaling code, so it covers every widget. Maybe also put the
+  default back into the field when it loses focus empty.
+
 - **Grove sensors: firmware robustness** — after the workshop (found
   2026-12-09 on ntk-01, S3): (1) after hot-plugging a VL53L0X, the
   board's reporting loop raised errno 5 every pass and dropped every
