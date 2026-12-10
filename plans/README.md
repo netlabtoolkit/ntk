@@ -376,7 +376,9 @@ and shipped. Its historical step-by-step plan is at
   the site as the Arduino-over-USB option (it still works; see the
   serial-removal plans) and say so on the Download page. (3) Make the
   folder listing (index.php) show only the current zips and 1.1.9,
-  linking to the GitHub releases for the rest.
+  linking to the GitHub releases for the rest. Phil: the NTK-Server
+  zips can probably be deleted outright (no obvious use to anyone) -
+  decide when doing this item, not before.
 
 - **Anonymous launch counts** — after the workshop (Phil, 2026-12-10):
   Phil wants to know how much NTK is used, with no personal data.
