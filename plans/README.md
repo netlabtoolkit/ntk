@@ -406,6 +406,19 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
+- **Saving shouldn't reload the patch** — after the workshop (found
+  2026-12-10): a save (`saveCurrentPatch` -> nlMultiClientSync's
+  `loadPatch` -> `setMaster`) sends the whole patch back to every
+  window as `loadPatchFromServer`, and the window rebuilds every
+  widget from it - a leftover from multi-window sync. CloudIn/CloudOut
+  always load switched off (deliberate, 2026-09-24, to save broker
+  quota), so every save disconnects them. Fix: on save, store the
+  patch as the master and write the file, without broadcasting it
+  back (keep the broadcast for Import/Clear Patch, which go through
+  `loadPatchFile`). Check nothing else relies on the post-save reload
+  (e.g. ids or mappings fixed up by the round trip). Server-only
+  change, relaunch to test.
+
 - **A blank min/max field shouldn't turn values into NaN** — after the
   workshop (found 2026-12-10): an AnalogIn's output max field was
   empty (cleared by hand somehow), `parseInt('')` in
