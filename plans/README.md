@@ -361,6 +361,17 @@ and shipped. Its historical step-by-step plan is at
 
 ## Releases
 
+- **Show what's new in "UPDATE AVAILABLE"** — after the workshop (Phil,
+  2026-12-10): the toolbar's update link (application.js compares the
+  local package.json with master's on GitHub) only says an update
+  exists. Clicking it should show the new version's release notes,
+  from the GitHub releases API (same source as the website's
+  `[ntk_release_notes]`), with a download button - and maybe every
+  release between the installed one and the latest. Also worth
+  comparing against the latest *release* rather than master's
+  package.json, which runs ahead of the published zips between the
+  version bump and the upload.
+
 - **[Release packaging changes](release-packaging.md)** — after the
   2026-12-11 workshop: versioned zip and folder names, Download buttons
   that follow the latest release, no version marker file, NTK.app's
