@@ -361,6 +361,22 @@ and shipped. Its historical step-by-step plan is at
 
 ## Releases
 
+- **Anonymous launch counts** — after the workshop (Phil, 2026-12-10):
+  Phil wants to know how much NTK is used, with no personal data.
+  Shape agreed in chat: once per day (not per launch) NTK sends only
+  its version and platform (mac/win) to a tiny PHP counter on
+  netlabtoolkit.org that stores daily totals and never the IP
+  address (GDPR: an IP is personal data - keep it out of the server's
+  access log for that URL too). No per-install ID unless unique users
+  are really needed. Opt-out, announced on first run ("NTK counts
+  launches anonymously - version and Mac/Windows only. Turn it off in
+  Settings."), with the setting in the toolbar's settings, and stated
+  in the README and on the Download page. Scratch/test launches
+  (NTK_SCRATCH_PATCH) and dev builds never send. Meanwhile GitHub's
+  per-release download counts give a trend (`gh api
+  repos/netlabtoolkit/ntk/releases`): 105 zips by 2026-12-10, most
+  of them Phil's own.
+
 - **Show what's new in "UPDATE AVAILABLE"** — after the workshop (Phil,
   2026-12-10): the toolbar's update link (application.js compares the
   local package.json with master's on GitHub) only says an update
