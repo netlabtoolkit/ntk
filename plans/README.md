@@ -430,13 +430,25 @@ and shipped. Its historical step-by-step plan is at
 
 ## Board firmware
 
-- **Move to CircuitPython 11 once it's officially released** (Phil,
-  2026-12-09): compile the `.mpy` files (standalone_interpreter,
-  scene_script, withrottle) with CircuitPython 11's mpy-cross, make 11
-  the loader's default `--cp-version`, and let the C6 use rotaryio
-  again (drop the C6 default in `_software_encoders_default()` - issue
-  #11917 is fixed in 11). The 10.3.1 `.mpy` files have worked on
-  11.0.0-alpha.3 in limited testing, so there's no rush before then.
+- **Move to CircuitPython 11** — 11.0.0 is officially out (Phil,
+  2026-12-10); issue #149. After the workshop: compile the `.mpy`
+  files (standalone_interpreter, scene_script, withrottle) with
+  CircuitPython 11's mpy-cross; test live and standalone on the XIAO
+  S3, XIAO C6 and Pico 2 W; let the C6 use rotaryio again (drop the C6
+  default in `_software_encoders_default()` - issue #11917 is fixed in
+  11); make 11 the loader's default `--cp-version` and update the
+  board readmes. The 10.3.1 `.mpy` files have worked on
+  11.0.0-alpha.3 in limited testing.
+  11.0.0's breaking changes, checked against our firmware:
+  `displayio.release_displays()` is deprecated, and both
+  `oled_display.py` files (XIAO and Pico 2 W) call it before setting
+  up the OLED - check whether it still works or warns, switch to 11's
+  replacement, and test the OLED on both boards (Pico in both I2C
+  sockets). Espressif chip UIDs (`microcontroller.cpu.uid`) change
+  byte order - NTK doesn't use them; the WiThrottle client id comes
+  from `wifi.radio.mac_address`, but confirm a DCC-EX station still
+  sees the same id. 10.x library bundles stay compatible; move `lib/`
+  to the 11 bundle anyway.
 
 - **Give up on a WiFi network that isn't there** — after the workshop
   (Phil, 2026-12-09): when the board can't find the network named in
