@@ -29,6 +29,12 @@ Each zip also has a `CircuitPython/` folder with the firmware for each supported
 
 Documentation for every widget is on the project website: <https://www.netlabtoolkit.org/documentation/>
 
+NTK tells you when a newer version is out: the version number in its toolbar becomes an "UPDATE AVAILABLE" link. To get an email with the release notes each time a new version is published (needs a free GitHub account):
+
+1. Go to <https://github.com/netlabtoolkit/ntk>
+2. At the top right, click **Watch**, then **Custom**.
+3. Tick **Releases** and click **Apply**.
+
 
 For development purposes, use the below installation process:
 ---------------------
