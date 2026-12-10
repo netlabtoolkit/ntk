@@ -110,6 +110,42 @@ _hostname_text = ""  # line 1's real text, kept so it can come back
 _KNOWN_MODES = ("connecting", "waiting", "controlled", "standalone", "monitored")
 
 
+# The Grove Shield for Pi Pico's two I2C sockets, as (SCL, SDA) pin
+# names: I2C0 first (the one this always used), then I2C1 - added
+# 2026-12-09 after Phil plugged the OLED into I2C1 and it stayed blank.
+# With the OLED on I2C1, GP6/GP7 (D6/D7) are taken by the display and
+# can't be used as pins - firmata_server's pin claims skip a pin that's
+# already in use.
+_OLED_BUSES = (("GP9", "GP8"), ("GP7", "GP6"))
+
+
+def _find_oled_bus(board, busio):
+    """The first socket with something answering at the OLED's address,
+    or None. Each failed socket is released again, so its pins stay
+    free for widgets (busio.I2C raises straight away when a socket has
+    nothing plugged in - no pull-up resistors)."""
+    for scl_name, sda_name in _OLED_BUSES:
+        try:
+            i2c = busio.I2C(getattr(board, scl_name), getattr(board, sda_name))
+        except Exception:
+            continue
+        found = False
+        try:
+            while not i2c.try_lock():
+                pass
+            try:
+                found = _OLED_I2C_ADDRESS in i2c.scan()
+            finally:
+                i2c.unlock()
+        except Exception:
+            pass
+        if found:
+            print("OLED display found on %s/%s" % (scl_name, sda_name))
+            return i2c
+        i2c.deinit()
+    return None
+
+
 def init():
     """Call once, after board.I2C() is safe to use (i.e. not before
     WiFi is connected, same ordering constraint code.py's own module
@@ -148,7 +184,9 @@ def init():
         try:
             i2c = board.I2C()
         except AttributeError:
-            i2c = busio.I2C(board.GP9, board.GP8)
+            i2c = _find_oled_bus(board, busio)
+            if i2c is None:
+                return False
         display_bus = I2CDisplayBus(i2c, device_address=_OLED_I2C_ADDRESS)
         _display = adafruit_displayio_ssd1306.SSD1306(display_bus, width=128, height=64)
 

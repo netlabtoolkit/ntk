@@ -382,7 +382,52 @@ and shipped. Its historical step-by-step plan is at
   negotiate, people voting, an observer that makes it legible.
   Brainstorm only (2026-11-12).
 
+## Board firmware
+
+- **Move to CircuitPython 11 once it's officially released** (Phil,
+  2026-12-09): compile the `.mpy` files (standalone_interpreter,
+  scene_script, withrottle) with CircuitPython 11's mpy-cross, make 11
+  the loader's default `--cp-version`, and let the C6 use rotaryio
+  again (drop the C6 default in `_software_encoders_default()` - issue
+  #11917 is fixed in 11). The 10.3.1 `.mpy` files have worked on
+  11.0.0-alpha.3 in limited testing, so there's no rush before then.
+
+- **Give up on a WiFi network that isn't there** — after the workshop
+  (Phil, 2026-12-09): when the board can't find the network named in
+  settings.toml (`NTK_WIFI_SSID`), stop after 5 tries instead of
+  retrying (and resetting) indefinitely. Then say so clearly: OLED
+  "WiFi not found: <name>" and a distinct LED pattern, plus the console.
+  Decide with Phil what happens next - just stay offline (a standalone
+  patch still runs), or fall back to SoftAP so NTK can still reach the
+  board. A RESET press or power-on tries again. Check the current
+  behaviour first: commit 1a41c1b (2026-12-03) already stops the
+  reset loop after 5 *drops* of a working connection; this is the
+  never-connected case. Same for the Pico 2 W's firmware.
+
 ## Widget improvements
+
+- **Saving shouldn't reload the patch** — after the workshop (found
+  2026-12-10): a save (`saveCurrentPatch` -> nlMultiClientSync's
+  `loadPatch` -> `setMaster`) sends the whole patch back to every
+  window as `loadPatchFromServer`, and the window rebuilds every
+  widget from it - a leftover from multi-window sync. CloudIn/CloudOut
+  always load switched off (deliberate, 2026-09-24, to save broker
+  quota), so every save disconnects them. Fix: on save, store the
+  patch as the master and write the file, without broadcasting it
+  back (keep the broadcast for Import/Clear Patch, which go through
+  `loadPatchFile`). Check nothing else relies on the post-save reload
+  (e.g. ids or mappings fixed up by the round trip). Server-only
+  change, relaunch to test.
+
+- **A blank min/max field shouldn't turn values into NaN** — after the
+  workshop (found 2026-12-10): an AnalogIn's output max field was
+  empty (cleared by hand somehow), `parseInt('')` in
+  SignalChainFunctions' scaling made every value NaN, the AnalogIn
+  showed "--" and the CloudOut it fed showed "NaN" (roundedOrText
+  prints non-numbers as text). Treat a blank or non-numeric
+  input/output floor or ceiling as its default (0 / 1023) in the
+  shared scaling code, so it covers every widget. Maybe also put the
+  default back into the field when it loses focus empty.
 
 - **Grove sensors: firmware robustness** — after the workshop (found
   2026-12-09 on ntk-01, S3): (1) after hot-plugging a VL53L0X, the
@@ -398,7 +443,11 @@ and shipped. Its historical step-by-step plan is at
   failed reads and report the sensor gone, then find it again via the
   existing rescan. (3) Pico 2 W has no Grove sensors at all
   (`scan_grove_sensors` returns []): port them, and say so in its
-  readme meanwhile.
+  readme meanwhile. Look on both of the Grove shield's I2C sockets,
+  I2C0 (GP9/GP8) then I2C1 (GP7/GP6), like the OLED does since
+  914c20e (`_find_oled_bus` in the Pico's oled_display.py) - and
+  share one bus object with the OLED when both are on the same socket
+  (a second busio.I2C on pins already in use fails).
   (4) Recovery after a dropped connection is far too slow: on
   2026-12-09 a hot-plug dropped ntk-01's connection and a GroveIn took
   about 3 minutes to show readings again - NTK took 15 s to notice the

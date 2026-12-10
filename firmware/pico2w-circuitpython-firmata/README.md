@@ -3,7 +3,7 @@
 Turns a Raspberry Pi Pico 2 W into an NTK "Network" device over WiFi -
 no Arduino IDE, no C++, just these files copied onto the board. Written
 for the Pico 2 W on a Seeed Grove Shield for Pi Pico, with an optional
-SSD1306 OLED on the shield's I2C socket.
+SSD1306 OLED on either of the shield's I2C sockets (I2C0 or I2C1).
 
 **The original Pico W** (RP2040) is no longer supported, but this
 firmware will probably still work on it: it was first written and tested
@@ -72,7 +72,9 @@ the WiFi chip), so an AnalogOut lights it at half and above.
 ## Pin mapping
 
 NTK's pin numbers are positions in this firmware's pin table, not GP
-numbers. GP8/GP9 are kept for the Grove shield's I2C socket.
+numbers. GP8/GP9 are kept for the Grove shield's I2C0 socket. An OLED
+in the I2C1 socket also takes GP6/GP7 (NTK pins 6 and 7), so they
+can't be used as pins while it's plugged in.
 
 | NTK pin | Pico pin | Analog in |
 |---|---|---|

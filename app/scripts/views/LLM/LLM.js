@@ -249,6 +249,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			this._elapsedTimer = null;
 			this._lastStart = 0;
 			this._doneTimer = null;
+			// The document source last acted on (see onModelChange): a
+			// nested set re-fires 'change' with documentSource still listed
+			// as changed, and acting on it again cleared and refilled the
+			// typed document forever - an LLM saved with typed text and
+			// its document panel open froze NTK on load (2026-12-10).
+			this._handledDocumentSource = undefined;
 			this.modelList = FALLBACK_MODELS.ollama.slice();
 
 			// Whatever model was last picked for Ollama, in ANY LLM widget
@@ -1259,7 +1265,8 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
 			// A typed document: the text box is the document. Switching
 			// source clears what was there, so a file and typed text never mix.
-			if(changed.documentSource !== undefined) {
+			if(changed.documentSource !== undefined && this.model.get('documentSource') !== this._handledDocumentSource) {
+				this._handledDocumentSource = this.model.get('documentSource');
 				var typedMode = this.model.get('documentSource') === 'typed';
 				this.model.set({documentIsTyped: typedMode, documentName: '', documentPath: '', documentText: '',
 					documentWordCount: 0, documentTruncated: false, documentError: ''});
