@@ -361,6 +361,23 @@ and shipped. Its historical step-by-step plan is at
 
 ## Releases
 
+- **Old downloads: preserve, then tidy the folder** — after the
+  workshop (Phil, 2026-12-10). netlabtoolkit.org/downloads/ holds 17
+  old zips (~900 MB) that exist nowhere else - GitHub releases start
+  at v2026.2.2, no older tags: NETLabToolkit 5.3.2 / 5.3.4 mac+win
+  (2015), NTK-mac-1-0, NTK-Mac-1-1 to 1-1-9 and NTK-Server-1-1 to
+  1-1-8 (2015-2017). Website logs 15 Sep-10 Dec 2026: 71 downloads of
+  these vs 50 of the current zips, 17 via the folder listing and 54
+  with no referrer, spread across every old version (looks like
+  scripts walking the listing, not people). Steps: (1) copy them all
+  to GitHub releases - tag each on the matching old commit where
+  package.json's history identifies it, or one "legacy" release
+  holding them all - plus a local backup. (2) Keep NTK-Mac-1-1-9 on
+  the site as the Arduino-over-USB option (it still works; see the
+  serial-removal plans) and say so on the Download page. (3) Make the
+  folder listing (index.php) show only the current zips and 1.1.9,
+  linking to the GitHub releases for the rest.
+
 - **Anonymous launch counts** — after the workshop (Phil, 2026-12-10):
   Phil wants to know how much NTK is used, with no personal data.
   Shape agreed in chat: once per day (not per launch) NTK sends only
