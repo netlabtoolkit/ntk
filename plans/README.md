@@ -449,6 +449,18 @@ and shipped. Its historical step-by-step plan is at
   from `wifi.radio.mac_address`, but confirm a DCC-EX station still
   sees the same id. 10.x library bundles stay compatible; move `lib/`
   to the 11 bundle anyway.
+  More from the 10.3.1..11.0.0 pull requests (2026-12-11), issue #156.
+  To check: socket errors now report the real cause on Espressif
+  (`ECONNRESET`/`EBADF` instead of `EAGAIN` or a hang), which is the
+  case `send_all()`'s 5 s EAGAIN give-up works around; the Pico 2 W's
+  `poll()` no longer reports a listening socket readable with no
+  connection waiting; cleanup at the end of `code.py` now runs per
+  object and releases board I2C; the XIAO C6 no longer drives D6/TX
+  high at boot. To use: `.mpy` files run straight from flash (RAM back
+  on the C6); native `foo.<arch>.mpy` with fallback; `hmac` for signing
+  Push/Pull; Pico 2 W `board.I2C()`, `wifi.radio.ap_info` and an mDNS
+  lock fix. The watchdog's new timeout check doesn't affect us (both
+  `code.py` files set `timeout` before `mode`).
 
 - **Give up on a WiFi network that isn't there** — after the workshop
   (Phil, 2026-12-09): when the board can't find the network named in
