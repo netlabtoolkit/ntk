@@ -1061,6 +1061,8 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				// is the <img>), so the tag floats on the canvas over its
 				// top-left corner instead of inside it.
 				if(this.$nameTag) { this.$nameTag.remove(); }
+				// A frame loop from the last render follows the old box.
+				if(this._tagFrame) { cancelAnimationFrame(this._tagFrame); this._tagFrame = null; }
 				$name = this.$nameTag = $('<div class="displayNameTag"></div>').appendTo(document.body);
 			}
 			this.$displayName = $name;
@@ -1086,7 +1088,22 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 						var r = $box.get(0).getBoundingClientRect();
 						self.$nameTag.css({left: r.left + 'px', top: r.top + 'px'})
 							.toggleClass('shown', on && r.width > 0 && !document.fullscreenElement);
+						if(on) { follow(); }
 					}
+				},
+				// While the tag shows, keep it on the box's corner every
+				// frame, so it moves with the box as it's dragged (it
+				// used to stay where it was until the next hover).
+				follow = function() {
+					if(self._tagFrame) { return; }
+					var step = function() {
+						self._tagFrame = null;
+						if(!self.$nameTag || !self.$nameTag.hasClass('shown')) { return; }
+						var r = $box.get(0).getBoundingClientRect();
+						self.$nameTag.css({left: r.left + 'px', top: r.top + 'px'});
+						self._tagFrame = requestAnimationFrame(step);
+					};
+					self._tagFrame = requestAnimationFrame(step);
 				};
 			this.$el.off('.displayLink')
 				.on('mouseenter.displayLink', function() { highlight(true); })
@@ -1123,6 +1140,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		// The floating name tag lives outside this.$el - take it along.
 		remove: function() {
 			if(this.$nameTag) { this.$nameTag.remove(); this.$nameTag = null; }
+			if(this._tagFrame) { cancelAnimationFrame(this._tagFrame); this._tagFrame = null; }
 			if(this._boxMoveHandler) { document.removeEventListener('mousemove', this._boxMoveHandler); this._boxMoveHandler = null; }
 			return Backbone.Marionette.ItemView.prototype.remove.apply(this, arguments);
 		},
