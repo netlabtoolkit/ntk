@@ -94,6 +94,10 @@ _LED_STANDALONE_RUNNING = ((True, 0.15), (False, 0.85))
 # state, plus one" rather than unrelated patterns - added 2026-09-21
 # alongside _LED_STANDALONE_RUNNING, same reasoning.
 _LED_MONITORING = ((True, 0.15), (False, 0.15), (True, 0.15), (False, 0.55))
+# Three quick blinks, then a pause - gave up on the WiFi network and
+# stays offline (#141). Unlike every other pattern, so "no WiFi" can't
+# be mistaken for "still connecting".
+_LED_NO_WIFI = ((True, 0.08), (False, 0.15), (True, 0.08), (False, 0.15), (True, 0.08), (False, 1.5))
 
 _led_pattern = None
 _led_step = 0
@@ -1676,7 +1680,46 @@ def run_server():
                 print("Standalone interpreter resumed (client disconnected)")
 
 
-def run(ap_started, firmata_port):
+def _run_offline(reason):
+    """No WiFi (#141): code.py gave up on the network. Nothing can
+    connect, so instead of run_server() just run the standalone patch,
+    if there is one, until RESET or power-on - with its own LED pattern,
+    and no WiFi-dropped resets (there's nothing to reconnect to)."""
+    global _wifi_check_off
+    _wifi_check_off = True
+    led_set_pattern(_LED_NO_WIFI)
+    _claim_boot_default_pins()
+    patch = _standalone
+    if patch is not None:
+        try:
+            _release_boot_default_pins()
+            patch.claim_hardware()
+            oled_display.set_mode("standalone")
+            print("Standalone interpreter running (offline - %s)" % reason)
+        except Exception as e:
+            # A patch step that needs the network (OSC, DCC, Cloud) may
+            # not start without it.
+            print("Standalone patch couldn't start offline:", e)
+            patch = None
+    if patch is None:
+        print("No standalone patch to run - staying offline (%s). Press RESET to try again." % reason)
+    started = time.monotonic()
+    cleared = False
+    while True:
+        feed()
+        led_tick()
+        if patch is not None:
+            patch.tick()
+            time.sleep(0.034)
+        else:
+            time.sleep(0.1)
+        _check_keypress()
+        if not cleared and time.monotonic() - started > 30:
+            clear_reset_loop_count()
+            cleared = True
+
+
+def run(ap_started, firmata_port, wifi_error=None):
     """Called by code.py once it's already decided (and, for AP mode,
     already started) the WiFi mode - see that file's own comment for why
     SoftAP has to start there, before this module (with all its function
@@ -1724,7 +1767,10 @@ def run(ap_started, firmata_port):
         _use_existing_watchdog()
 
     try:
-        run_server()
+        if wifi_error:
+            _run_offline(wifi_error)
+        else:
+            run_server()
     except BaseException:
         # Ctrl-C on the console, a reload after a file was saved, or a
         # crash: a train the standalone patch is driving would otherwise
