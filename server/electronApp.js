@@ -415,7 +415,10 @@ app.on('ready', function() {
 	  x: savedBounds ? savedBounds.x : undefined,
 	  y: savedBounds ? savedBounds.y : undefined,
 	  title: "NTK",
-	  autoHideMenuBar: true,
+	  // Windows/Linux: keep the menu bar showing. true hid it until Alt
+	  // was pressed, and again after the next click - read as "the menu
+	  // bar isn't always visible" (#159). macOS ignores this.
+	  autoHideMenuBar: false,
 	  webPreferences: {
 		  nodeIntegration: false,
 		  contextIsolation: true,
