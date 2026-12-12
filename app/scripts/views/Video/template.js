@@ -26,7 +26,6 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <strong>Inputs</strong><br>
             <label>input 2</label> <select rv-value="widget:videoProperty1" title="what input 2 sets">
                 <option value="speed">speed</option>
                 <option value="time">time</option>

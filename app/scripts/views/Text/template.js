@@ -30,7 +30,6 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <strong>Inputs</strong><br>
             <label class="narrowLabel wordLabel" title="the second input on the left">input 2</label> <select rv-value="widget:textProperty1" title="what the second input sets">
                 <option value="x">x</option>
                 <option value="y">y</option>

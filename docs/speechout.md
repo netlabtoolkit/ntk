@@ -36,7 +36,7 @@ Once downloaded, they appear in SpeechOut's **voice** menu under a **Premium** /
 
 ## How it works
 
-<img src="images/speechout-body.png" width="152" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text to speak beside the text input with the speaker (mute) button at the top right, two property inputs showing 50 rate and 75 pitch, the play triangle and the engine name">
+<img src="images/speechout-body.png" width="152" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text to speak beside the text input with the speaker (mute) button at the top right, the play triangle at the top left, then three property inputs showing 50 rate, 75 pitch and 100 volume">
 
 - Type text into the field in the "more" panel, or wire a string into the **text** inlet.
 - **Click the play triangle** to speak it. The triangle becomes a pulsing red square while speaking — click again to stop.
@@ -56,7 +56,7 @@ Wire **next** into the **trigger** of the following step, and that step begins e
 
 ## Rate pitch and volume
 
-The two inputs under **text** are **property inputs**: each has a menu under **Inputs** in the more panel that says what it sets. They start as **rate** and **pitch**; either can be set to **volume** instead.
+The three inputs under **text** are **property inputs**: each has a menu at the top of the more panel (**input 2** to **input 4**) that says what it sets. They start as **rate**, **pitch** and **volume**; any of them can be switched to another, e.g. two inputs on pitch and rate.
 
 | Property | What the value does |
 |---|---|
@@ -70,9 +70,10 @@ The body shows each input's property and its current value, e.g. `50 rate`, and 
 
 ## Settings in the more panel
 
-<img src="images/speechout-more.png" width="224" alt="The SpeechOut more panel: the Inputs menus for inputs 2 and 3 (rate, pitch), the voice menu, the rate, pitch and volume sliders, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
+<img src="images/speechout-more.png" width="224" alt="The SpeechOut more panel: the property menus for inputs 2 to 4 (rate, pitch, volume), the voice menu, the rate, pitch and volume sliders, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
 
-- **Inputs** — what the two inputs under text set (see **Rate pitch and volume**).
+- **input 2** to **input 4** — what the three inputs under text set (see **Rate pitch and volume**).
+- **voice** is followed by the speech engine in use (Apple on a Mac).
 - **voice** — grouped **Premium → Enhanced → Default**. English voices are listed first. On Windows/Linux this lists the system's voices instead.
 - **rate** — how fast it talks. Middle is normal.
 - **pitch** — how high the voice is. Middle is normal.

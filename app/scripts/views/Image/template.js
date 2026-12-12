@@ -22,7 +22,6 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <strong>Inputs</strong><br>
             <label class="narrowLabel wordLabel">input 1</label> <select rv-value="widget:imageProperty1" title="what input 1 sets">
                 <option value="x">x</option>
                 <option value="y">y</option>

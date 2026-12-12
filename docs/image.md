@@ -23,7 +23,7 @@ There are no outlets: Image only shows things.
 
 ## Inputs
 
-The four inputs start as **x**, **y**, **opacity** and **scale**, from top to bottom. Pick another property in an input's menu under **Inputs** in the more panel to drive something else with it, e.g. two inputs on x and rotation to make a picture roll across the screen.
+The four inputs start as **x**, **y**, **opacity** and **scale**, from top to bottom. Pick another property in an input's menu at the top of the more panel (**input 1** to **input 4**) to drive something else with it, e.g. two inputs on x and rotation to make a picture roll across the screen.
 
 | Property | What the value does |
 |---|---|
@@ -41,9 +41,9 @@ A patch saved before property inputs existed loads with its X, Y, opacity and Sc
 
 ## Settings in the more panel
 
-<img src="images/image-more.png" width="192" alt="The Image more panel: the Inputs menus for inputs 1 to 4 (x, y, opacity, scale), scale 200, rotation 45, image file ntk_logo.jpg, and the Browse button">
+<img src="images/image-more.png" width="192" alt="The Image more panel: the property menus for inputs 1 to 4 (x, y, opacity, scale), scale 200, rotation 45, image file ntk_logo.jpg, and the Browse button">
 
-- **Inputs** — what each of the four inputs sets (see **Inputs**).
+- **input 1** to **input 4** — what each of the four inputs sets (see **Inputs**).
 - **scale** — the picture's width in pixels. 500 by default.
 - **rotation** — degrees clockwise. 0 by default.
 - **image file** — one of the pictures that come with NTK: `ntk_logo.jpg`, `ntk_logo.svg` or `earth_rise.jpg`.

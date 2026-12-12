@@ -56,7 +56,7 @@ With 21 arriving on **value**, the box shows - and the outlet sends - "The room 
 
 ## Property inputs
 
-The second and third inputs each have a menu under **Inputs** in the more panel that says what they set. They start as **x** and **y**, so a new Text widget works as before; pick another property to drive something else with the same input:
+The second and third inputs each have a menu at the top of the more panel (**input 2**, **input 3**) that says what they set. They start as **x** and **y**, so a new Text widget works as before; pick another property to drive something else with the same input:
 
 | Property | What the value does |
 |---|---|
@@ -95,9 +95,9 @@ Below the buttons a small readout analyses the text, updating live as it changes
 
 ## Settings in the more panel
 
-<img src="images/text-more.png" width="262" alt="The Text more panel: the Inputs menus for input 2 (x) and input 3 (y), Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
+<img src="images/text-more.png" width="262" alt="The Text more panel: the property menus for input 2 (x) and input 3 (y), Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
 
-- **Inputs** — what the second and third inputs set (see **Property inputs**).
+- **input 2**, **input 3** — what the second and third inputs set (see **Property inputs**).
 - **Hide text display / Show text display** — toggle the on-canvas box. Hide it when you're using the widget only as an inline pass-through or a prompt source and don't want the box in the way. The state is saved with the patch.
 - **Append new text** — add each incoming value to the end instead of replacing.
 - **width** / **height** — box size in pixels. Also set by dragging the resize handle.

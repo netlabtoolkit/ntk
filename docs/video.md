@@ -37,7 +37,7 @@ Wire **next** into the **trigger** of the following step - another Video, an [Au
 
 - **trigger** - on the title bar (see above).
 - **Play** - plays while above the threshold.
-- The three inputs under Play are **property inputs**: each has a menu under **Inputs** in the more panel that says what it sets. They start as **speed**, **time** and **opacity**.
+- The three inputs under Play are **property inputs**: each has a menu at the top of the more panel (**input 2** to **input 4**) that says what it sets. They start as **speed**, **time** and **opacity**.
 
 | Property | What the value does |
 |---|---|
@@ -53,9 +53,9 @@ The body shows each input's property and its current value, e.g. `50 speed`, and
 
 ## Settings in the more panel
 
-<img src="images/video-more.png" width="228" alt="The Video more panel: the Inputs menus for inputs 2 to 4 (speed, time, opacity), loop and continuous checkboxes, threshold 512, width 300, rotation 0, the video file name nyc_people.mp4 and the Browse button">
+<img src="images/video-more.png" width="228" alt="The Video more panel: the property menus for inputs 2 to 4 (speed, time, opacity), loop and continuous checkboxes, threshold 512, width 300, rotation 0, the video file name nyc_people.mp4 and the Browse button">
 
-- **Inputs** - what each of the three inputs under Play sets (see **Inputs**).
+- **input 2** to **input 4** - what each of the three inputs under Play sets (see **Inputs**).
 - **loop** - starts again from the beginning each time it reaches the end.
 - **continuous** - plays all the time, whatever Play is doing.
 - **threshold** - the level Play and trigger have to rise past (512 by default).

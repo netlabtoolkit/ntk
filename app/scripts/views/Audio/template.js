@@ -24,7 +24,6 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <strong>Inputs</strong><br>
             <label>input 2</label> <select rv-value="widget:audioProperty1" title="what input 2 sets">
                 <option value="volume">volume</option>
                 <option value="speed">speed</option>

@@ -1795,9 +1795,9 @@ body.ntk-monitoring .monitorBlockOverlay {
 }
 
 .speechout {
-    // Rows line up with the inputs (26px each): the text beside the text
-    // input, the two property inputs' numbers beside theirs, then the
-    // play button and the engine underneath.
+    // Rows line up with the inputs (26px each): the play button, the
+    // text and the mute button beside the text input, then the three
+    // property inputs' numbers beside theirs.
     .widgetBody {
         text-align: center;
         position: relative;
@@ -1828,23 +1828,23 @@ body.ntk-monitoring .monitorBlockOverlay {
         &.muted { opacity: 1; background-color: rgba(201, 74, 74, 0.25); }
     }
 
-    // Play triangle -> stop square (when .speaking)
+    // Play triangle -> stop square (when .speaking), top-left of the body.
     .playButton {
         position: absolute;
-        bottom: 4px;
-        left: 50%;
-        margin-left: -11px;
+        top: 5px;
+        left: 4px;
         width: 0;
         height: 0;
         border-style: solid;
-        border-width: 12px 0 12px 20px;
+        border-width: 8px 0 8px 13px;
         border-color: transparent transparent transparent #3a7d3a;
         cursor: pointer;
         transition: border-color 0.15s;
 
         &.speaking {
-            width: 22px;
-            height: 22px;
+            top: 6px;
+            width: 13px;
+            height: 13px;
             border: none;
             background-color: #c94a4a;
             animation: speechinRecordPulse 1s ease-in-out infinite;
@@ -1852,10 +1852,7 @@ body.ntk-monitoring .monitorBlockOverlay {
     }
 
     .ttsEngine {
-        position: absolute;
-        bottom: 2px;
-        right: 4px;
-        font-size: 0.7em;
+        font-size: 0.8em;
         color: #888;
         text-transform: capitalize;
     }
@@ -1863,7 +1860,7 @@ body.ntk-monitoring .monitorBlockOverlay {
     .speechTranscript {
         position: absolute;
         top: 2px;
-        left: 3px;
+        left: 21px;
         right: 22px;
         font-size: 0.75em;
         line-height: 11px;
@@ -1876,12 +1873,11 @@ body.ntk-monitoring .monitorBlockOverlay {
 
     .speechError {
         position: absolute;
-        bottom: 30px;
+        top: 26px;
         left: 2px;
         right: 2px;
         background-color: rgba(255, 255, 255, 0.9);
     }
-
 
     // "more" panel layout - the shared .content rules assume short
     // labels + narrow fields; this widget has a full-width voice select,

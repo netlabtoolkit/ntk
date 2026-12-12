@@ -37,7 +37,7 @@ Wire **next** into the **trigger** of the following step - another Audio, a [Sce
 
 - **trigger** - on the title bar (see above).
 - **Play** - plays while above the threshold.
-- The two inputs under Play are **property inputs**: each has a menu under **Inputs** in the more panel that says what it sets. They start as **volume** and **speed**.
+- The two inputs under Play are **property inputs**: each has a menu at the top of the more panel (**input 2**, **input 3**) that says what it sets. They start as **volume** and **speed**.
 
 | Property | What the value does |
 |---|---|
@@ -49,9 +49,9 @@ The body shows each input's property and its current value, e.g. `60 volume`, an
 
 ## Settings in the more panel
 
-<img src="images/audio-more.png" width="228" alt="The Audio more panel: the Inputs menus for inputs 2 and 3 (volume, speed), the continuous checkbox, threshold 512, the audio file name song_part5.wav and the Browse button">
+<img src="images/audio-more.png" width="228" alt="The Audio more panel: the property menus for inputs 2 and 3 (volume, speed), the continuous checkbox, threshold 512, the audio file name song_part5.wav and the Browse button">
 
-- **Inputs** - what the two inputs under Play set (see **Inputs**).
+- **input 2**, **input 3** - what the two inputs under Play set (see **Inputs**).
 - **continuous** - plays all the time, whatever Play is doing. Combine with Loop for a background sound.
 - **threshold** - the level Play and trigger have to rise past (512 by default).
 - **audio file** - one of the samples that come with NTK: `song_part1.wav` to `song_part6.wav`.

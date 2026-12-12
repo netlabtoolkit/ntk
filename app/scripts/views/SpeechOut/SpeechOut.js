@@ -20,13 +20,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 	// step outlet.
 	var DONE_MS = 200;
 
-	// The two inputs under text are property inputs
+	// The three inputs under text are property inputs
 	// (plans/property-inputs.md, 2026-12-12): each one's menu in the more
 	// panel says what it sets - rate, pitch or volume. They take effect
 	// on the next thing spoken (a voice can't change mid-sentence).
 	var PROPERTY_INPUTS = [
 		{field: 'prop1', prop: 'speechProperty1', shown: 'prop1Shown', label: 'prop1Label'},
 		{field: 'prop2', prop: 'speechProperty2', shown: 'prop2Shown', label: 'prop2Label'},
+		{field: 'prop3', prop: 'speechProperty3', shown: 'prop3Shown', label: 'prop3Label'},
 	];
 	var FIELD_MAP = {rate: 'rate', pitch: 'pitch', volume: 'volume'};
 
@@ -40,6 +41,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			{title: 'text', to: 'in2'},
 			{title: 'rate', to: 'prop1'},
 			{title: 'pitch', to: 'prop2'},
+			{title: 'volume', to: 'prop3'},
 		],
 		outs: [
 			{title: 'next', from: 'done', to: 'out1', header: true},
@@ -74,8 +76,10 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				volume: 100,
 				prop1: '',
 				prop2: '',
+				prop3: '',
 				speechProperty1: 'rate',
 				speechProperty2: 'pitch',
+				speechProperty3: 'volume',
 				engine: '',        // 'apple' | 'web'
 				speaking: false,
 				done: 0,
