@@ -61,7 +61,7 @@ The two inputs under **text** are **property inputs**: each has a menu under **I
 | Property | What the value does |
 |---|---|
 | rate | how fast it talks: 50 is natural, 0 the slowest, 100 the fastest |
-| pitch | how high the voice is: 50 is normal, 0 the lowest (an octave down), 100 the highest (an octave up) |
+| pitch | how high the voice is: 50 is normal, 0 an octave down, 100 an octave up |
 | volume | 0 (silent) to 100 (full) |
 
 All three run from 0 to 100, with the middle as normal for rate and pitch, so a widget sending 0-100 covers the whole range. A new value is used from the next thing SpeechOut says; a sentence already being spoken keeps its voice. So a distance sensor on rate can make it talk faster as someone comes closer: set the sensor's output range to 30-90.

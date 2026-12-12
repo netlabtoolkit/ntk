@@ -73,9 +73,9 @@ define([], function() {
 			show: function(v) { return Math.round((parseFloat(v) || 0) * 100); },
 		},
 		// Voice pitch, 0-100 with 50 normal, like rate and volume
-		// (SpeechOut). The model holds Apple's multiplier, 0.5-2: 0-50
-		// covers 0.5-1 (0 is an octave down, the lowest it goes), 50-100
-		// covers 1-2 (an octave up).
+		// (SpeechOut). The model holds a multiplier, 0.5-2: 0-50 covers
+		// 0.5-1 (an octave down), 50-100 covers 1-2 (an octave up). The
+		// Mac speech helper pitch-shifts the audio itself for this.
 		pitch: {
 			label: 'pitch', scrubStep: 1, scrubMin: 0, scrubMax: 100,
 			convert: function(v) {
