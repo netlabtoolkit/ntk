@@ -113,6 +113,41 @@ define([], function() {
 			_.each(inputs, function(inp) { view.lastPropIns[inp.field] = savedModel[inp.field]; });
 		},
 
+		/**
+		 * Drag a property input's number in the body up or down to change
+		 * it, without anything wired in - a way to try a widget out before
+		 * any hardware is connected. 1 per pixel, 10 with Shift held. The
+		 * number's element needs class "propScrub" and data-input = the
+		 * input's index in inputs. Call once from onRender; the number is
+		 * highlighted while it's being dragged. Properties that aren't a
+		 * number (color) are left alone.
+		 */
+		enableScrub: function(view, inputs, fieldMap) {
+			if (app.server) { return; }
+			var self = this;
+			view.$el.on('mousedown', '.propScrub', function(e) {
+				var inp = inputs[parseInt($(this).attr('data-input'), 10)];
+				if (!inp || e.button !== 0) { return; }
+				var property = view.model.get(inp.prop);
+				var start = parseFloat(self.current(view.model, fieldMap, property));
+				if (property === 'color' || isNaN(start)) { return; }
+				e.preventDefault();
+				e.stopPropagation();
+				var $num = $(this).addClass('scrubbing'), startY = e.clientY;
+				var move = function(ev) {
+					var step = ev.shiftKey ? 10 : 1;
+					self.apply(view.model, fieldMap, property, start + (startY - ev.clientY) * step);
+				};
+				var up = function() {
+					$num.removeClass('scrubbing');
+					document.removeEventListener('mousemove', move);
+					document.removeEventListener('mouseup', up);
+				};
+				document.addEventListener('mousemove', move);
+				document.addEventListener('mouseup', up);
+			});
+		},
+
 		/** The current value of property's field, for the body display. */
 		current: function(model, fieldMap, property) {
 			var p = PROPERTIES[property], field = fieldMap[property];

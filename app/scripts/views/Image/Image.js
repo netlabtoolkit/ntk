@@ -108,6 +108,7 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
             this.setImageDimensions();
           }
           PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
+          PropertyInputs.enableScrub(this, PROPERTY_INPUTS, FIELD_MAP);
     		},
 
         onModelChange: function(model) {

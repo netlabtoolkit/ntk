@@ -3432,3 +3432,15 @@ body.ntk-monitoring .monitorBlockOverlay {
     0%, 100% { box-shadow: 0 0 0 2px rgba(255, 179, 0, 0.8), 0 0 5px 2px rgba(255, 179, 0, 0.35); }
     50%      { box-shadow: 0 0 0 3px #ffb300, 0 0 12px 4px rgba(255, 179, 0, 0.7); }
 }
+
+// A property input's number in the body: drag it up or down to change it
+// (PropertyInputs.enableScrub). Highlighted while being dragged.
+.widget .propScrub {
+    cursor: ns-resize;
+    user-select: none;
+    border-radius: 3px;
+    padding: 0 2px;
+    margin-left: -2px;
+    &:hover { background-color: rgba(0, 0, 0, 0.08); }
+    &.scrubbing { background-color: #ffb300; color: #000; }
+}

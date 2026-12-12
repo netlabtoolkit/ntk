@@ -12,10 +12,10 @@
     </div>
     <div class="widgetBody">
         <div class="widgetBodyLeft">
-            <div class="inletValue"><span rv-text="widget:prop1Shown | roundedOrFragment"></span> <span rv-text="widget:prop1Label"></span></div>
-            <div class="inletValue"><span rv-text="widget:prop2Shown | roundedOrFragment"></span> <span rv-text="widget:prop2Label"></span></div>
-            <div class="inletValue"><span rv-text="widget:prop3Shown | roundedOrFragment"></span> <span rv-text="widget:prop3Label"></span></div>
-            <div class="inletValue"><span rv-text="widget:prop4Shown | roundedOrFragment"></span> <span rv-text="widget:prop4Label"></span></div>
+            <div class="inletValue"><span class="propScrub" data-input="0" title="drag up or down to change (Shift: faster)" rv-text="widget:prop1Shown | roundedOrFragment"></span> <span rv-text="widget:prop1Label"></span></div>
+            <div class="inletValue"><span class="propScrub" data-input="1" title="drag up or down to change (Shift: faster)" rv-text="widget:prop2Shown | roundedOrFragment"></span> <span rv-text="widget:prop2Label"></span></div>
+            <div class="inletValue"><span class="propScrub" data-input="2" title="drag up or down to change (Shift: faster)" rv-text="widget:prop3Shown | roundedOrFragment"></span> <span rv-text="widget:prop3Label"></span></div>
+            <div class="inletValue"><span class="propScrub" data-input="3" title="drag up or down to change (Shift: faster)" rv-text="widget:prop4Shown | roundedOrFragment"></span> <span rv-text="widget:prop4Label"></span></div>
         </div>
     </div>
 

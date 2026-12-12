@@ -62,6 +62,8 @@
 	.detachedEl.textDisplay .detachedDrag { background-color: #3a3d44 !important; border-bottom-color: #4a4d55 !important; }
 	.detachedEl.textDisplay .displayName { color: #c8ccd4 !important; }
 	.displayNameTag { color: #000 !important; }
+	.widget .propScrub:hover { background-color: rgba(255, 255, 255, 0.12); }
+	.widget .propScrub.scrubbing { color: #000 !important; }
 
 	// ---- Decide ----
 	// Its light colors are hardcoded in Widget.scss's .decide block.
