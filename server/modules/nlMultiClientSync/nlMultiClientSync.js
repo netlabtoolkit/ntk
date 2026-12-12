@@ -1087,9 +1087,13 @@ module.exports = function(options) {
 		},
 		loadPatch: function(options) {
 			var patch = options.patch;
-			var patchFileName = self.getPatchPath();
 
-			self.setMaster(patch);
+			// Save = keep it as the working copy and write the file. No
+			// broadcast back: setMaster's 'loadPatchFromServer' made the
+			// window rebuild every widget on each save, which switched
+			// CloudIn/CloudOut off (they always load off) - #135.
+			// Import and Clear Patch still broadcast (loadPatchFile).
+			self.masterPatch = patch;
 			self.writePatchFile(patch);
 		},
 		writePatchFile: function(patch) {
