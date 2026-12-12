@@ -3364,7 +3364,7 @@ body.ntk-monitoring .monitorBlockOverlay {
         line-height: 20px;
         text-align: center;
     }
-    .headerPort.inlet { border-radius: 5px 0 0 5px; }
+    .headerPort.inlet { border-radius: 5px 0 0 5px; cursor: pointer; }
     .headerPort.outlet { border-radius: 0 5px 5px 0; }
     .headerPort.inlet.hover { background-color: #000; }
     // done's pulse going out

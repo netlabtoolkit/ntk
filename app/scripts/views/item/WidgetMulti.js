@@ -29,6 +29,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			'click .remove': 'removeWidget',
 			'blur .settings input': 'onChangeSettings',
 			'blur input': 'restoreBlankRange',
+			'click .inlet.headerPort': 'clickTrigger',
 		},
 		widgetEvents: {},
 
@@ -383,6 +384,14 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				}).bind(this),
 			});
 
+			// Trigger ports fire on a click (clickTrigger) - say so.
+			this.$('.inlet.headerPort[title]').each(function() {
+				var title = this.getAttribute('title');
+				if(title.indexOf('click to fire') === -1) {
+					this.setAttribute('title', title + ' (or click to fire it)');
+				}
+			});
+
 		},
 		/**
 		 * attach custom rivets binders for Widget views
@@ -715,6 +724,47 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				if(!model.has(field)) return;
 				if(isNaN(parseInt(model.get(field), 10))) model.set(field, defaultValue);
 			});
+		},
+
+		// Clicking a widget's trigger port (the header inlet) fires it,
+		// as if a cable had pulsed it - so a chain can be tried without
+		// wiring a Button in first (#161). The pulse arrives the way a
+		// cable's value does (updateNoTrigger), rises past the widget's
+		// threshold, and drops back after a moment; the port flashes
+		// for that time. A drag (unwiring) never fires a click - jQuery
+		// UI swallows it.
+		clickTrigger: function(e) {
+			if($(e.target).closest('.unMap').length) { return; }
+			var $port = $(e.currentTarget),
+				field = $port.attr('data-field'),
+				model = this.model;
+			if(!field || this.triggerPulsing) { return; }
+
+			var high = 1023;
+			_.each(['threshold', 'triggerThreshold'], function(name) {
+				var t = parseFloat(model.get(name));
+				if(!isNaN(t) && t >= high) { high = t + 1; }
+			});
+			var before = parseFloat(model.get(field));
+			if(isNaN(before)) { before = 0; }
+
+			var self = this,
+				set = function(value) {
+					var attrs = {};
+					attrs[field] = value;
+					model.set(attrs, {updateNoTrigger: true});
+				};
+			this.triggerPulsing = true;
+			$port.addClass('ctlflash');
+			// Already high (a cable holding it up): drop it first, so the
+			// pulse is a real rise.
+			if(before >= high - 1) { set(0); }
+			set(high);
+			setTimeout(function() {
+				set(before >= high - 1 ? before : 0);
+				$port.removeClass('ctlflash');
+				self.triggerPulsing = false;
+			}, 200);
 		},
 
 		onChangeSettings: function(e) {
