@@ -3,9 +3,28 @@ define([
 	'rivets',
 	'views/item/WidgetMulti',
 	'text!./template.js',
+	'utils/PropertyInputs',
 ],
-function(Backbone, rivets, WidgetView, Template){
+function(Backbone, rivets, WidgetView, Template, PropertyInputs){
     'use strict';
+
+    // All four inputs are property inputs (plans/property-inputs.md,
+    // 2026-12-12): each one's menu in the more panel says what it sets.
+    // They start as x, y, opacity and scale, the old fixed inputs.
+    var PROPERTY_INPUTS = [
+        {field: 'prop1', prop: 'imageProperty1', shown: 'prop1Shown', label: 'prop1Label'},
+        {field: 'prop2', prop: 'imageProperty2', shown: 'prop2Shown', label: 'prop2Label'},
+        {field: 'prop3', prop: 'imageProperty3', shown: 'prop3Shown', label: 'prop3Label'},
+        {field: 'prop4', prop: 'imageProperty4', shown: 'prop4Shown', label: 'prop4Label'},
+    ];
+    var IMAGE_INS = [
+        {title: 'x', to: 'prop1'},
+        {title: 'y', to: 'prop2'},
+        {title: 'opacity', to: 'prop3'},
+        {title: 'scale', to: 'prop4'},
+    ];
+    // Which of Image's own fields each property sets.
+    var FIELD_MAP = {x: 'left', y: 'top', opacity: 'opacity', scale: 'displayWidth', rotation: 'rotation'};
 
 	return WidgetView.extend({
 		typeID: 'Image',
@@ -13,27 +32,27 @@ function(Backbone, rivets, WidgetView, Template){
 		className: 'image',
 		template: _.template(Template),
 		sources: [],
+		// A patch saved before the property inputs has its cables on the
+		// old fixed inputs' fields (PatchLoader moves them).
+		renamedInlets: {left: 'prop1', top: 'prop2', opacity: 'prop3', displayWidth: 'prop4'},
 
         widgetEvents: {
 			'mouseup .detachedEl': 'imgMoved',
       'change .displayWidth': 'setImageDimensions',
+      'change .rotation': 'setImageDimensions',
       'change .srcFile': 'srcFileChange',
       'click .browseImage': 'browseImage',
 		},
 		initialize: function(options) {
 			WidgetView.prototype.initialize.call(this, options);
+			// Before the defaults below: setting them runs onModelChange.
+			this.lastPropIns = {};
 
 			this.model.set({
 				src: 'assets/images/ntk_logo.jpg',
         srcFile: 'ntk_logo.jpg',
         localImagePath: null,
-				ins: [
-					//{name: 'in', to: 'in'},
-					{title: 'X Position', to: 'left'},
-					{title: 'Y Position', to: 'top'},
-          {title: 'opacity', to: 'opacity'},
-          {title: 'Scale', to: 'displayWidth'},
-				],
+				ins: IMAGE_INS,
 				title: 'Image',
 				activeControlParameter: 'left',
 				controlParameters: [
@@ -54,7 +73,28 @@ function(Backbone, rivets, WidgetView, Template){
         left: 100,
         top: 200,
 				opacity: 100,
+				rotation: 0,
+				prop1: '',
+				prop2: '',
+				prop3: '',
+				prop4: '',
+				imageProperty1: 'x',
+				imageProperty2: 'y',
+				imageProperty3: 'opacity',
+				imageProperty4: 'scale',
 			});
+		},
+
+		// A saved patch puts back the inlet list it was saved with; one
+		// saved before the property inputs had X / Y / opacity / Scale.
+		// Always use the current list, and don't apply the inputs' saved
+		// last values again (the image may have been dragged since).
+		setFromModel: function(model) {
+			PropertyInputs.remember(this, PROPERTY_INPUTS, model);
+			WidgetView.prototype.setFromModel.call(this, model);
+			this.model.set('ins', IMAGE_INS);
+			PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
+			return this;
 		},
 
         onRender: function() {
@@ -67,10 +107,13 @@ function(Backbone, rivets, WidgetView, Template){
             this.$( '.detachedEl' ).draggable({ cursor: 'move' });
             this.setImageDimensions();
           }
+          PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
     		},
 
         onModelChange: function(model) {
-            if(model.changedAttributes().displayWidth !== undefined) {
+            var changed = model.changedAttributes() || {};
+            PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, changed);
+            if(changed.displayWidth !== undefined || changed.rotation !== undefined) {
               this.setImageDimensions();
             }
           },
@@ -107,9 +150,11 @@ function(Backbone, rivets, WidgetView, Template){
             if(!app.server) {
                 // height:auto (never a fixed height) so setting the width
                 // always scales the whole image proportionally.
+                var degrees = parseFloat(this.model.get('rotation')) || 0;
                 this.$( '.detachedEl' ).css({
                     width: this.model.get('displayWidth'),
                     height: 'auto',
+                    transform: degrees ? 'rotate(' + degrees + 'deg)' : '',
                 });
             }
         },

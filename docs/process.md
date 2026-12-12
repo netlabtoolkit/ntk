@@ -84,5 +84,5 @@ Math happens first (after **number from text**), before the range and the button
 - **Knob → Process → AnalogOut** — a dimmer: output range 0-255.
 - **CloudIn → Process → Servo** — a dial that shows a value from the internet, with **smo** and **eas** on so it moves calmly.
 - **SpeechIn → Process → Servo** — say "turn to 90" and the servo turns to 90 degrees: **text: number in it** on, input and output range both 0-180.
-- **Tween → Process → Image** (X) — the same animation, stretched across a different part of the screen.
+- **Tween → Process → Image** (x) — the same animation, stretched across a different part of the screen.
 - **FaceTrack (faces) → Process → AnalogOut** — an LED that gets brighter the more people are in view: input range 0-5, output range 0-255.

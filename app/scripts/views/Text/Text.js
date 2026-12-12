@@ -84,10 +84,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
             this._lastTrigger = parseFloat(model && model.inStart) || 0;
             // Nor does a property input's saved last value get applied
             // again: the box may have been dragged since.
-            if (model) {
-                this.lastPropIns.prop1 = model.prop1;
-                this.lastPropIns.prop2 = model.prop2;
-            }
+            PropertyInputs.remember(this, PROPERTY_INPUTS, model);
             return WidgetView.prototype.setFromModel.call(this, model);
         },
 
@@ -314,21 +311,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
         // changed menu, or the field moving (dragging the box), updates
         // what the body shows. The inlet's tooltip follows the menu.
         updatePropertyInputs: function(changed) {
-            var self = this, model = this.model;
-            _.each(PROPERTY_INPUTS, function(inp) {
-                var property = model.get(inp.prop);
-                // Act only on a new value: onModelChange runs again with
-                // the same changedAttributes() during a nested set.
-                if (changed[inp.field] !== undefined && changed[inp.field] !== self.lastPropIns[inp.field]) {
-                    self.lastPropIns[inp.field] = changed[inp.field];
-                    PropertyInputs.apply(model, FIELD_MAP, property, changed[inp.field]);
-                }
-                var label = PropertyInputs.label(property),
-                    shown = PropertyInputs.current(model, FIELD_MAP, property);
-                if (model.get(inp.label) !== label) { model.set(inp.label, label); }
-                if (model.get(inp.shown) !== shown) { model.set(inp.shown, shown); }
-                if (!app.server) { self.$('.inlet[data-field="' + inp.field + '"]').attr('title', label); }
-            });
+            PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, changed);
         },
 
         // The full render, then the property inputs' labels and tooltips.

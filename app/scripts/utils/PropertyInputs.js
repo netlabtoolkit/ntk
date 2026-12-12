@@ -1,9 +1,9 @@
 /**
  * Property inputs (plans/property-inputs.md): an input with a property
  * menu in the "more" panel instead of one fixed job, so the same slot can
- * drive x, y, opacity, font size and so on. Text is the first widget to
- * use this module (its two middle inputs, 2026-12-12); HTML has its own
- * older version of the idea, to move here next, then Image, Video, Audio.
+ * drive x, y, opacity, font size and so on. Used by Text (its two middle
+ * inputs) and Image (all four), 2026-12-12; HTML has its own older version
+ * of the idea, to move here later, then Video and Audio.
  *
  * A widget lists its property inputs and which of its own model fields
  * each property sets, e.g. Text's {x: 'left', y: 'top', ...}. A value
@@ -45,6 +45,10 @@ define([], function() {
 				return 'hsl(' + hue + ', 80%, 45%)';
 			},
 		},
+		// The image's width in pixels; its height follows (Image).
+		scale: { label: 'scale', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
+		// Degrees clockwise.
+		rotation: { label: 'rotation', convert: function(v) { var n = num(v); return n === null ? null : Math.round(n * 10) / 10; } },
 		width: { label: 'width', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 		height: { label: 'height', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 	};
@@ -70,6 +74,43 @@ define([], function() {
 			attrs[field] = converted;
 			model.set(attrs);
 			return true;
+		},
+
+		/**
+		 * Run from a widget's onModelChange (with changedAttributes()) and
+		 * onRender (with {}). inputs lists each property input as
+		 * {field, prop, shown, label}: the inlet's field, the model field
+		 * holding its chosen property, and the fields the body shows (the
+		 * property's current value and its name). A new value at an inlet
+		 * sets its property; the display and the inlet's tooltip follow
+		 * the menu and the property's field (e.g. dragging changes x).
+		 * view.lastPropIns must exist before the widget's defaults are set.
+		 */
+		update: function(view, inputs, fieldMap, changed) {
+			var self = this, model = view.model;
+			_.each(inputs, function(inp) {
+				var property = model.get(inp.prop);
+				// Act only on a new value: onModelChange runs again with
+				// the same changedAttributes() during a nested set.
+				if (changed[inp.field] !== undefined && changed[inp.field] !== view.lastPropIns[inp.field]) {
+					view.lastPropIns[inp.field] = changed[inp.field];
+					self.apply(model, fieldMap, property, changed[inp.field]);
+				}
+				var label = self.label(property),
+					shown = self.current(model, fieldMap, property);
+				if (model.get(inp.label) !== label) { model.set(inp.label, label); }
+				if (model.get(inp.shown) !== shown) { model.set(inp.shown, shown); }
+				if (!app.server) { view.$('.inlet[data-field="' + inp.field + '"]').attr('title', label); }
+			});
+		},
+
+		/**
+		 * From a widget's setFromModel: a patch's saved last values aren't
+		 * applied again on load (the element may have been dragged since).
+		 */
+		remember: function(view, inputs, savedModel) {
+			if (!savedModel) { return; }
+			_.each(inputs, function(inp) { view.lastPropIns[inp.field] = savedModel[inp.field]; });
 		},
 
 		/** The current value of property's field, for the body display. */

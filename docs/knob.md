@@ -48,7 +48,7 @@ To show only the dial, for an installation or a demo, use **Show/Hide Widgets** 
 
 ## Example patches
 
-- **Knob → Image** (X) — slide a picture across the screen, as in the animation.
+- **Knob → Image** (x) — slide a picture across the screen, as in the animation.
 - **Knob → AnalogOut** — a dimmer: output range 0-255.
 - **Knob → Servo** — point a servo by hand: output range 0-180.
 - **Knob → IfThen** — try out a sensor-driven patch before the sensor is wired: the knob stands in for it.

@@ -59,6 +59,6 @@ Several OSCIn widgets can share one port: each one picks out only the messages f
 ## Example patches
 
 - **OSCIn → Servo** — a fader on a phone (TouchOSC) or in Max turns a servo, as in the picture.
-- **OSCIn ×2 → Image** (X and Y) — an XY pad moves a picture around the screen: one OSCIn per axis.
+- **OSCIn ×2 → Image** (x and y) — an XY pad moves a picture around the screen: one OSCIn per axis.
 - **OSCIn → IfThen → Scene** (trigger) — a button in another application starts a light show.
 - **OSCOut in one NTK → OSCIn in another** — connect two NTKs on different computers (see [OSCOut](oscout.md)).

@@ -83,7 +83,7 @@ AnalogIn works in a patch pushed to the board: the board reads the pin itself, w
 ## Example patches
 
 - **AnalogIn (knob) → AnalogOut** — a dimmer: set the AnalogIn's output range to 0-255.
-- **AnalogIn (knob) → Image** (X) — move a picture across the screen, as in the animation above.
+- **AnalogIn (knob) → Image** (x) — move a picture across the screen, as in the animation above.
 - **AnalogIn (light sensor) → IfThen → DigitalOut** — a night light: turn on **inv** so dark reads high.
 - **AnalogIn (distance sensor) → Video** (Play) — a video plays while someone is near.
 - **AnalogIn (flex sensor) → Servo** — with **eas** on, the servo follows the bend without snapping.
