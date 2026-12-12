@@ -1,7 +1,15 @@
 define([],
 function () {
+	// A range field (input/output floor/ceiling) as a number, or its
+	// default when it's blank or not a number.
+	function rangeValue(value, defaultValue) {
+		var n = parseInt(value, 10);
+		return isNaN(n) ? defaultValue : n;
+	}
+
 	// Static signal chain functions
 	return {
+		RANGE_DEFAULTS: { inputFloor: 0, inputCeiling: 1023, outputFloor: 0, outputCeiling: 1023 },
 		/**
 		 * Scales a signal
 		 * Requires that the configuration options are present on the Widget's model
@@ -27,15 +35,20 @@ function () {
 		 * @return {number}
 		 */
 		scale: function(input, model, clampOutput) {
+			// A blank or non-numeric range field counts as its default
+			// (0 / 1023) - parseInt('') made every value NaN (#136).
 			var output,
-				inputCeiling = parseInt(model.inputCeiling, 10),
-				outputCeiling = parseInt(model.outputCeiling, 10),
-				inputFloor = parseInt(model.inputFloor, 10),
-				outputFloor = parseInt(model.outputFloor, 10);
+				inputCeiling = rangeValue(model.inputCeiling, 1023),
+				outputCeiling = rangeValue(model.outputCeiling, 1023),
+				inputFloor = rangeValue(model.inputFloor, 0),
+				outputFloor = rangeValue(model.outputFloor, 0);
 
 			// process data here
 			var inputRange = inputCeiling - inputFloor,
 				outputRange = outputCeiling - outputFloor;
+
+			// Equal input min and max would divide by zero (NaN/Infinity).
+			if(inputRange === 0) return outputFloor;
 
 			var scalingFactor = outputRange / inputRange;
 
@@ -63,7 +76,7 @@ function () {
 
 			if(model.invert) {
 
-				output = (output - (output * 2)) + parseInt(model.outputCeiling, 10);
+				output = (output - (output * 2)) + rangeValue(model.outputCeiling, 1023);
 			}
 
 			return output;

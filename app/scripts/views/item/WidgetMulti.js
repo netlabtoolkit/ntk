@@ -5,8 +5,9 @@ define([
 	'text!tmpl/item/Widget_tmpl.js',
 	'jqueryui',
 	'jquerytouchpunch',
+	'utils/SignalChainFunctions',
 ],
-function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouchpunch ) {
+function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouchpunch, SignalChainFunctions ) {
     'use strict';
 
     // A "more" panel can be wider than the widget body and overlap a
@@ -27,6 +28,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			'click .inlet .unMap': 'unMapInlet',
 			'click .remove': 'removeWidget',
 			'blur .settings input': 'onChangeSettings',
+			'blur input': 'restoreBlankRange',
 		},
 		widgetEvents: {},
 
@@ -705,6 +707,16 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		},
 		destinationModels: [],
 		onSync: function() {},
+		// A min/max range field left blank goes back to its default when
+		// it loses focus, so the field shows the value scaling uses (#136).
+		restoreBlankRange: function() {
+			var model = this.model, defaults = SignalChainFunctions.RANGE_DEFAULTS;
+			_.each(defaults, function(defaultValue, field) {
+				if(!model.has(field)) return;
+				if(isNaN(parseInt(model.get(field), 10))) model.set(field, defaultValue);
+			});
+		},
+
 		onChangeSettings: function(e) {
 
 			// The field that was edited. There is one .settings input per
