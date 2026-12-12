@@ -2,7 +2,7 @@
 
 Put your own HTML and CSS on the screen, and let up to four inputs change its parts - bars that grow, labels that change, blocks that move or fade.
 
-<img src="images/html-body.png" width="135" alt="The HTML widget: four inputs, each row showing the class it sets and its value - .elementa 120, .elementb 70, .elementa 100, .elementb 60">
+<img src="images/html-body.png" width="135" alt="The HTML widget: four inputs, each row showing its value and the class it sets - 120 .elementa, 70 .elementb, 100 .elementa, 60 .elementb">
 
 ## Contents
 
