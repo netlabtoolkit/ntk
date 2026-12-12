@@ -182,6 +182,7 @@ ipcMain.handle('tts-speak', function(event, opts) {
 		voice: opts.voice || '',
 		rate: opts.rate,
 		pitch: opts.pitch,
+		volume: opts.volume,
 	}));
 });
 ipcMain.handle('tts-stop', function(event, opts) { tts.writeExisting(opts.wid, 'stop'); return true; });

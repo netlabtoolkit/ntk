@@ -8,8 +8,8 @@
 //
 // Protocol:
 //   stdin  (one command per line):
-//     speak {"text":"...","voice":"<id>","rate":0.5,"pitch":1.0}
-//                        rate 0..1 (0.5 ~ natural), pitch 0.5..2
+//     speak {"text":"...","voice":"<id>","rate":0.5,"pitch":1.0,"volume":1.0}
+//                        rate 0..1 (0.5 ~ natural), pitch 0.5..2, volume 0..1
 //     stop
 //     voices             re-emit the voice list
 //     quit
@@ -52,7 +52,7 @@ final class TTSHelper: NSObject, AVSpeechSynthesizerDelegate {
         emit(["type": "voices", "voices": voices])
     }
 
-    func speak(text: String, voiceId: String?, rate: Double?, pitch: Double?) {
+    func speak(text: String, voiceId: String?, rate: Double?, pitch: Double?, volume: Double?) {
         synth.stopSpeaking(at: .immediate)
         guard !text.isEmpty else { return }
         let u = AVSpeechUtterance(string: text)
@@ -61,6 +61,7 @@ final class TTSHelper: NSObject, AVSpeechSynthesizerDelegate {
         }
         if let r = rate { u.rate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, Float(r))) }
         if let p = pitch { u.pitchMultiplier = max(0.5, min(2.0, Float(p))) }
+        if let vol = volume { u.volume = max(0.0, min(1.0, Float(vol))) }
         synth.speak(u)
     }
 
@@ -101,7 +102,8 @@ DispatchQueue.global(qos: .userInitiated).async {
                 let voice = obj["voice"] as? String
                 let rate = obj["rate"] as? Double
                 let pitch = obj["pitch"] as? Double
-                DispatchQueue.main.async { helper.speak(text: text, voiceId: voice, rate: rate, pitch: pitch) }
+                let volume = obj["volume"] as? Double
+                DispatchQueue.main.async { helper.speak(text: text, voiceId: voice, rate: rate, pitch: pitch, volume: volume) }
             } else {
                 emit(["type": "error", "message": "speak: bad JSON"])
             }

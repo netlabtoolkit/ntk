@@ -1,8 +1,8 @@
 /**
  * Property inputs (plans/property-inputs.md): an input with a property
  * menu in the "more" panel instead of one fixed job, so the same slot can
- * drive x, y, opacity, font size and so on. Used by Text, Image, Video and
- * Audio (2026-12-12); HTML has its own version of the idea (each input
+ * drive x, y, opacity, font size and so on. Used by Text, Image, Video,
+ * Audio and SpeechOut (2026-12-12); HTML has its own version of the idea (each input
  * sets a property of the elements with a class) and uses only the number
  * dragging here (enableScrub without a fieldMap).
  *
@@ -65,6 +65,20 @@ define([], function() {
 		time: { label: 'time', scrubStep: 4, scrubMin: 0, scrubMax: 1023, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(1023, n)); } },
 		// 0 (silent) to 100 (full).
 		volume: { label: 'volume', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)); } },
+		// Speaking rate as a percent of the fastest: 50 is natural, 10
+		// very slow (SpeechOut). The model holds 0.1-1.
+		rate: {
+			label: 'rate', scrubStep: 1, scrubMin: 10, scrubMax: 100,
+			convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.min(100, n)) / 100; },
+			show: function(v) { return Math.round((parseFloat(v) || 0) * 100); },
+		},
+		// Voice pitch in percent: 100 is normal, 50 an octave down, 200 up
+		// (SpeechOut). The model holds 0.5-2.
+		pitch: {
+			label: 'pitch', scrubStep: 1, scrubMin: 50, scrubMax: 200,
+			convert: function(v) { var n = num(v); return n === null ? null : Math.max(50, Math.min(200, n)) / 100; },
+			show: function(v) { return Math.round((parseFloat(v) || 0) * 100); },
+		},
 		width: { label: 'width', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 		height: { label: 'height', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 	};
