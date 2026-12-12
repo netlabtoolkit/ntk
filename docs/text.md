@@ -66,7 +66,7 @@ The second and third inputs each have a menu under **Inputs** in the more panel 
 | color | a color name or `#rrggbb`, or a number from 0 to 1023 that picks a hue around the color wheel |
 | width, height | the box's size in pixels |
 
-The body shows each input's property and its current value, e.g. `285 x`, and hovering over the input shows its property. To try a property without wiring anything in, **drag its number in the body up or down**: by 2 per pixel (1 for opacity, a quarter for font size), or ten times as fast with Shift held. The number is highlighted while you drag. Color has no number to drag. You can still drag the box or type in the more panel; the next value that arrives sets the property again. Changing a menu keeps the cable: from then on the value drives the new property, and the old one stays where it was.
+The body shows each input's property and its current value, e.g. `285 x`, and hovering over the input shows its property. To try a property without wiring anything in, **drag its number in the body up or down**: by 2 per pixel (1 for opacity, a quarter for font size), or ten times as fast with Shift held. The number is highlighted while you drag. Dragging color goes around the color wheel; a color set by a number shows that number (0-1023) in the body. You can still drag the box or type in the more panel; the next value that arrives sets the property again. Changing a menu keeps the cable: from then on the value drives the new property, and the old one stays where it was.
 
 A patch saved before property inputs existed loads with its X and Y cables on these two inputs, set to x and y.
 

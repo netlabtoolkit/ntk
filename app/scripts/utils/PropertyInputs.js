@@ -38,6 +38,14 @@ define([], function() {
 		// around the color wheel (0-1023), so a sensor can drive it.
 		color: {
 			label: 'color',
+			// A hue from a number shows as that number (0-1023), so it
+			// can be dragged; a named or #rrggbb color is dragged from 0.
+			show: function(v) {
+				var m = /^hsl\(\s*([\d.]+)/.exec(String(v || ''));
+				return m ? Math.round(parseFloat(m[1]) / 360 * 1023) : v;
+			},
+			scrubStep: 4,
+			scrubFrom: 0,
 			convert: function(v) {
 				if (v === undefined || v === null || v === '') { return null; }
 				var n = num(v);
@@ -122,8 +130,8 @@ define([], function() {
 		 * that with Shift held. The
 		 * number's element needs class "propScrub" and data-input = the
 		 * input's index in inputs. Call once from onRender; the number is
-		 * highlighted while it's being dragged. Properties that aren't a
-		 * number (color) are left alone.
+		 * highlighted while it's being dragged. Color drags through the
+		 * hues (4 per pixel, 0-1023 around the wheel).
 		 */
 		enableScrub: function(view, inputs, fieldMap) {
 			if (app.server) { return; }
@@ -133,12 +141,15 @@ define([], function() {
 				if (!inp || e.button !== 0) { return; }
 				var property = view.model.get(inp.prop);
 				var start = parseFloat(self.current(view.model, fieldMap, property));
-				if (property === 'color' || isNaN(start)) { return; }
+				var p = PROPERTIES[property] || {};
+				if (isNaN(start)) {
+					if (p.scrubFrom === undefined) { return; }
+					start = p.scrubFrom;
+				}
 				e.preventDefault();
 				e.stopPropagation();
 				var $num = $(this).addClass('scrubbing'), startY = e.clientY;
 				var move = function(ev) {
-					var p = PROPERTIES[property] || {};
 					var step = (p.scrubStep || 2) * (ev.shiftKey ? 10 : 1);
 					var value = start + (startY - ev.clientY) * step;
 					// Dragging doesn't take x or y off the screen; a wired-in
