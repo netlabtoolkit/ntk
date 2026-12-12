@@ -1,6 +1,6 @@
 # Property inputs
 
-Status: Text done 2026-12-12 (its X and Y inputs became two property inputs, shared code in `app/scripts/utils/PropertyInputs.js`, old patches' X/Y cables moved by PatchLoader's `renamedInlets`). Image done 2026-12-12 too (all four inputs, plus a new rotation property). HTML still has its own version (2870aa4); Video and Audio not started.
+Status: Text done 2026-12-12 (its X and Y inputs became two property inputs, shared code in `app/scripts/utils/PropertyInputs.js`, old patches' X/Y cables moved by PatchLoader's `renamedInlets`). Image, Video and Audio done 2026-12-12 too (Image: all four inputs + rotation; Video: the three under Play, + volume, x, y, scale, rotation; Audio: the two under Play, + time). Every converted widget, and HTML, lets you drag a body number to change it. HTML keeps its own class-based version (2870aa4). Not done: Audio pan.
 
 ## Contents
 

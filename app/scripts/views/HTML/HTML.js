@@ -3,8 +3,9 @@ define([
 	'rivets',
 	'views/item/WidgetMulti',
 	'text!./template.js',
+	'utils/PropertyInputs',
 ],
-function(Backbone, rivets, WidgetView, Template){
+function(Backbone, rivets, WidgetView, Template, PropertyInputs){
     'use strict';
 
     var HTML_INPUTS = [
@@ -92,6 +93,9 @@ function(Backbone, rivets, WidgetView, Template){
                 this.$( '.detachedEl' ).css( 'cursor', 'move' );
                 this.$( '.detachedEl' ).css( 'position', 'fixed' );
                 this.$( '.detachedEl' ).draggable({ cursor: "move" });
+                // Drag an input's number in the body to try it with
+                // nothing wired in (numeric properties only).
+                PropertyInputs.enableScrub(this, HTML_INPUTS, null);
 
                 this.domReady = true;
             }

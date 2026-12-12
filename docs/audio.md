@@ -2,7 +2,7 @@
 
 Play a sound file, started and stopped by a sensor, a button or another widget.
 
-<img src="images/audio-body.png" width="149" alt="The Audio widget: the trigger port on the left of the title bar and the next port on the right, the Play value 0 with its play button, Volume 100, Speed 100 and the Loop checkbox">
+<img src="images/audio-body.png" width="149" alt="The Audio widget: the trigger port on the left of the title bar and the next port on the right, the Play value 0 with its play button, then two property inputs showing 100 volume and 100 speed, and the Loop checkbox">
 
 Audio plays one sound file - one of the samples that come with NTK, or any file on your computer. It can play while an input is held high (a button held down, someone standing in front of a sensor), or play the whole clip through when it's started, and tell the next widget when it has finished.
 
@@ -11,7 +11,7 @@ Audio plays one sound file - one of the samples that come with NTK, or any file 
 - [Trying it](#Trying-it)
 - [Two ways to play](#Two-ways-to-play)
 - [Trigger and next](#Trigger-and-next)
-- [Inlets](#Inlets)
+- [Inputs](#Inputs)
 - [Settings in the more panel](#Settings-in-the-more-panel)
 - [Notes](#Notes)
 
@@ -33,17 +33,25 @@ The two small ▸ ports on the title bar chain Audio with other steps:
 
 Wire **next** into the **trigger** of the following step - another Audio, a [Scene](https://www.netlabtoolkit.org/documentation/widgets/scene/), a [SpeechOut](https://www.netlabtoolkit.org/documentation/widgets/speechout/) - and it begins as soon as the sound has finished.
 
-## Inlets
+## Inputs
 
 - **trigger** - on the title bar (see above).
 - **Play** - plays while above the threshold.
-- **Volume** - 0 to 100.
-- **Speed** - 100 is normal speed, 50 half speed, 200 double.
+- The two inputs under Play are **property inputs**: each has a menu under **Inputs** in the more panel that says what it sets. They start as **volume** and **speed**.
+
+| Property | What the value does |
+|---|---|
+| volume | 0 (silent) to 100 (full) |
+| speed | 100 is normal speed, 50 half speed, 200 double |
+| time | jumps to a point in the sound: 0 is the start and 1023 the end, whatever its length |
+
+The body shows each input's property and its current value, e.g. `60 volume`, and hovering over an input shows its property. To try a property without wiring anything in, **drag its number in the body up or down**: by 2 per pixel (1 for volume and opacity, 4 for time), or ten times as fast with Shift held. The number is highlighted while you drag. Changing a menu keeps the cable: from then on the value drives the new property, and the old one stays where it was. A patch saved before property inputs existed loads with its Volume and Speed cables on the same inputs.
 
 ## Settings in the more panel
 
-<img src="images/audio-more.png" width="228" alt="The Audio more panel: the continuous checkbox, threshold 512, the audio file name song_part5.wav and the Browse button">
+<img src="images/audio-more.png" width="228" alt="The Audio more panel: the Inputs menus for inputs 2 and 3 (volume, speed), the continuous checkbox, threshold 512, the audio file name song_part5.wav and the Browse button">
 
+- **Inputs** - what the two inputs under Play set (see **Inputs**).
 - **continuous** - plays all the time, whatever Play is doing. Combine with Loop for a background sound.
 - **threshold** - the level Play and trigger have to rise past (512 by default).
 - **audio file** - one of the samples that come with NTK: `song_part1.wav` to `song_part6.wav`.
@@ -51,5 +59,5 @@ Wire **next** into the **trigger** of the following step - another Audio, a [Sce
 
 ## Notes
 
-- **Loop** is in the body, under Speed, so it can be switched while you try things.
+- **Loop** is in the body, under the property inputs, so it can be switched while you try things.
 - A file picked with Browse is saved in the patch as a path on your computer, so a patch shared with someone else needs the file at the same place.

@@ -15,8 +15,8 @@
     <div class="widgetBody">
         <div class="widgetBodyLeft">
             <div class="inletValue"><span rv-text="widget:play | rounded">100</span> <span rv-text="widget:playText">Pause</span><span class="playToggle" rv-class-playing="widget:isPlaying" title="Play / stop"></span></div>
-            <div class="inletValue"><span rv-text="widget:volume | rounded">100</span> Volume</div>
-            <div class="inletValue"><span rv-text="widget:speed | rounded">100</span> Speed</div>
+            <div class="inletValue"><span class="propScrub" data-input="0" title="drag up or down to change (Shift: faster)" rv-text="widget:prop1Shown | roundedOrFragment"></span> <span rv-text="widget:prop1Label"></span></div>
+            <div class="inletValue"><span class="propScrub" data-input="1" title="drag up or down to change (Shift: faster)" rv-text="widget:prop2Shown | roundedOrFragment"></span> <span rv-text="widget:prop2Label"></span></div>
             <div class="inletValue"><input class="loop" type="checkbox" rv-checked="widget:loop" /> Loop</div>
         </div>
     </div>
@@ -24,6 +24,18 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
+            <strong>Inputs</strong><br>
+            <label>input 2</label> <select rv-value="widget:audioProperty1" title="what input 2 sets">
+                <option value="volume">volume</option>
+                <option value="speed">speed</option>
+                <option value="time">time</option>
+            </select><br>
+            <label>input 3</label> <select rv-value="widget:audioProperty2" title="what input 3 sets">
+                <option value="volume">volume</option>
+                <option value="speed">speed</option>
+                <option value="time">time</option>
+            </select><br>
+            <hr>
             <label>continuous</label> <input class="continuous" type="checkbox" rv-checked="widget:continuous" /><br>
             <label>threshold</label> <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:threshold"><br>
             <label>audio file</label> <input class="srcFile" type="text" rv-value="widget:srcFile"><br>

@@ -1,9 +1,10 @@
 /**
  * Property inputs (plans/property-inputs.md): an input with a property
  * menu in the "more" panel instead of one fixed job, so the same slot can
- * drive x, y, opacity, font size and so on. Used by Text (its two middle
- * inputs) and Image (all four), 2026-12-12; HTML has its own older version
- * of the idea, to move here later, then Video and Audio.
+ * drive x, y, opacity, font size and so on. Used by Text, Image, Video and
+ * Audio (2026-12-12); HTML has its own version of the idea (each input
+ * sets a property of the elements with a class) and uses only the number
+ * dragging here (enableScrub without a fieldMap).
  *
  * A widget lists its property inputs and which of its own model fields
  * each property sets, e.g. Text's {x: 'left', y: 'top', ...}. A value
@@ -27,7 +28,7 @@ define([], function() {
 	var PROPERTIES = {
 		x: { label: 'x', scrubMin: 0, convert: function(v) { var n = num(v); return n === null ? null : Math.round(n); } },
 		y: { label: 'y', scrubMin: 0, convert: function(v) { var n = num(v); return n === null ? null : Math.round(n); } },
-		opacity: { label: 'opacity', scrubStep: 1, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)); } },
+		opacity: { label: 'opacity', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)); } },
 		fontSize: {
 			label: 'font size',
 			scrubStep: 0.25,
@@ -58,6 +59,12 @@ define([], function() {
 		scale: { label: 'scale', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 		// Degrees clockwise.
 		rotation: { label: 'rotation', convert: function(v) { var n = num(v); return n === null ? null : Math.round(n * 10) / 10; } },
+		// Playback speed in percent: 100 is normal, 50 half, 200 double.
+		speed: { label: 'speed', scrubMin: 0, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(1600, n)); } },
+		// Where to play from, 0-1023 across the whole clip.
+		time: { label: 'time', scrubStep: 4, scrubMin: 0, scrubMax: 1023, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(1023, n)); } },
+		// 0 (silent) to 100 (full).
+		volume: { label: 'volume', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)); } },
 		width: { label: 'width', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 		height: { label: 'height', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 	};
@@ -140,8 +147,12 @@ define([], function() {
 				var inp = inputs[parseInt($(this).attr('data-input'), 10)];
 				if (!inp || e.button !== 0) { return; }
 				var property = view.model.get(inp.prop);
-				var start = parseFloat(self.current(view.model, fieldMap, property));
-				var p = PROPERTIES[property] || {};
+				var p = PROPERTIES[property];
+				// Without a fieldMap (HTML) the drag sets the input's own
+				// value, as if it had come in through a cable.
+				var start = parseFloat(fieldMap ? self.current(view.model, fieldMap, property) : view.model.get(inp.field));
+				if (!p) { return; }
+				if (isNaN(start) && !fieldMap) { start = 0; }
 				if (isNaN(start)) {
 					if (p.scrubFrom === undefined) { return; }
 					start = p.scrubFrom;
@@ -155,7 +166,9 @@ define([], function() {
 					// Dragging doesn't take x or y off the screen; a wired-in
 					// value still can (to slide something in from off-screen).
 					if (p.scrubMin !== undefined) { value = Math.max(p.scrubMin, value); }
-					self.apply(view.model, fieldMap, property, value);
+					if (p.scrubMax !== undefined) { value = Math.min(p.scrubMax, value); }
+					if (fieldMap) { self.apply(view.model, fieldMap, property, value); }
+					else { view.model.set(inp.field, Math.round(value)); }
 				};
 				var up = function() {
 					$num.removeClass('scrubbing');

@@ -12,10 +12,10 @@
     </div>
     <div class="widgetBody">
         <div class="widgetBodyLeft">
-            <div class="inletValue">.<span rv-text="widget:inputElementClass"></span> <span rv-text="widget:in"></span></div>
-            <div class="inletValue">.<span rv-text="widget:inputElementClass2"></span> <span rv-text="widget:in2"></span></div>
-            <div class="inletValue">.<span rv-text="widget:inputElementClass3"></span> <span rv-text="widget:in3"></span></div>
-            <div class="inletValue">.<span rv-text="widget:inputElementClass4"></span> <span rv-text="widget:in4"></span></div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass"></span> <span class="propScrub" data-input="0" title="drag up or down to change (Shift: faster)" rv-text="widget:in | roundedOrFragment"></span></div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass2"></span> <span class="propScrub" data-input="1" title="drag up or down to change (Shift: faster)" rv-text="widget:in2 | roundedOrFragment"></span></div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass3"></span> <span class="propScrub" data-input="2" title="drag up or down to change (Shift: faster)" rv-text="widget:in3 | roundedOrFragment"></span></div>
+            <div class="inletValue">.<span rv-text="widget:inputElementClass4"></span> <span class="propScrub" data-input="3" title="drag up or down to change (Shift: faster)" rv-text="widget:in4 | roundedOrFragment"></span></div>
         </div>
     </div>
 

@@ -3,9 +3,20 @@ define([
 		'rivets',
 		'views/item/WidgetMulti',
 		'text!./template.js',
+		'utils/PropertyInputs',
 	],
-	function(Backbone, rivets, WidgetView, Template) {
+	function(Backbone, rivets, WidgetView, Template, PropertyInputs) {
 		'use strict';
+
+		// The two inputs under Play are property inputs
+		// (plans/property-inputs.md, 2026-12-12): each one's menu in the
+		// more panel says what it sets. They start as volume and speed,
+		// the old fixed inputs.
+		var PROPERTY_INPUTS = [
+			{field: 'prop1', prop: 'audioProperty1', shown: 'prop1Shown', label: 'prop1Label'},
+			{field: 'prop2', prop: 'audioProperty2', shown: 'prop2Shown', label: 'prop2Label'},
+		];
+		var FIELD_MAP = {volume: 'volume', speed: 'speed', time: 'time'};
 
 		// done stays at 1023 this long - long enough to see, like SpeechOut's.
 		var DONE_MS = 200;
@@ -20,9 +31,12 @@ define([
 			ins: [
 				{title: 'trigger', to: 'start', header: true},
 				{title: 'Play', to: 'play'},
-				{title: 'Volume', to: 'volume'},
-				{title: 'Speed', to: 'speed'},
+				{title: 'volume', to: 'prop1'},
+				{title: 'speed', to: 'prop2'},
 			],
+			// A patch saved before the property inputs has its cables on
+			// the old fixed inputs' fields (PatchLoader moves them).
+			renamedInlets: {volume: 'prop1', speed: 'prop2'},
 			outs: [
 				{title: 'next', from: 'done', to: 'out1', header: true},
 			],
@@ -45,6 +59,7 @@ define([
 				// Read by onModelChange, which the set below already fires.
 				this.lastStart = 0;
 				this.doneTimer = null;
+				this.lastPropIns = {};
 
 				this.model.set({
 					src: 'assets/audio/song_part5.wav',
@@ -63,6 +78,11 @@ define([
 					toggle: 0,
 					volume: 100.0,
 					speed: 100.0,
+					time: 0,
+					prop1: '',
+					prop2: '',
+					audioProperty1: 'volume',
+					audioProperty2: 'speed',
 					loop: false,
 					continuous: false,
 					threshold: 512,
@@ -98,7 +118,15 @@ define([
 						this.model.set('playText', "Play");
 					}
 					this.domReady = true;
+					PropertyInputs.enableScrub(this, PROPERTY_INPUTS, FIELD_MAP);
 				}
+				PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
+			},
+
+			// A patch's saved last input values aren't applied again on load.
+			setFromModel: function(model) {
+				PropertyInputs.remember(this, PROPERTY_INPUTS, model);
+				return WidgetView.prototype.setFromModel.call(this, model);
 			},
 
 			onRemove: function() {
@@ -106,6 +134,7 @@ define([
 			},
 
 			onModelChange: function(model, options) {
+				PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, model.changedAttributes() || {});
 				// start rising past the threshold plays from the beginning.
 				// Compared with the last value handled, not just "listed as
 				// changed": Backbone fires this again with the same changes
@@ -123,6 +152,13 @@ define([
 				}
 
 				if (this.domReady) {
+					// time: 0-1023 across the whole clip, like Video's.
+					if (!app.server && model.changedAttributes().time !== undefined) {
+						var el = this.$(".audio")[0], duration = el.duration || 0;
+						var t = parseFloat(this.model.get('time')) || 0;
+						if (duration) { el.currentTime = Math.max(0, Math.min(duration, t / 1023 * duration)); }
+					}
+
 					if (!app.server && (model.changedAttributes().play !== undefined || model.changedAttributes().volume !== undefined || model.changedAttributes().speed !== undefined)) {
 						var play = parseInt(this.model.get('play'), 10);
 						var volume = Math.min(parseFloat(this.model.get('volume')) / 100, 1.0);

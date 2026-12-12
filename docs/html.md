@@ -37,6 +37,8 @@ Each input has two settings in the more panel:
 
 Several inputs can set different properties of the same class: in the default display, input 1 sets `elementa`'s width and input 3 its opacity.
 
+To try an input without wiring anything in, **drag its number in the body up or down**: by 2 per pixel (1 for opacity), or ten times as fast with Shift held. The number is highlighted while you drag. Inputs set to bgcolor, text or html have no number to drag.
+
 An input acts when its value changes, so after loading a patch the elements look as the HTML and CSS describe until the first value arrives.
 
 ## Properties
