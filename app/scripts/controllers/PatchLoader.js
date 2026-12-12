@@ -72,6 +72,13 @@ function(app){
 					continue;
 				}
 
+				// A cable saved to an input that has since been renamed
+				// (Text's X / Y became property inputs, 2026-12-12) goes
+				// to the input's new field. Changed in place, so the next
+				// save has the new name.
+				var renamed = widgetView.renamedInlets && mappings[i].map && widgetView.renamedInlets[mappings[i].map.destinationField];
+				if(renamed) { mappings[i].map.destinationField = renamed; }
+
 				// If we have both it means that we are looking at a widget to widget mapping (not a device model)
 				if(modelSourceView && widgetView) {
 

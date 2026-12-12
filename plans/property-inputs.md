@@ -1,6 +1,6 @@
 # Property inputs
 
-Status: planned 2026-12-09, after the 2026-12-11 workshop. Not started. The HTML widget already works this way (2870aa4).
+Status: Text done 2026-12-12 (its X and Y inputs became two property inputs, shared code in `app/scripts/utils/PropertyInputs.js`, old patches' X/Y cables moved by PatchLoader's `renamedInlets`). HTML still has its own version (2870aa4); Image, Video and Audio not started.
 
 ## Contents
 

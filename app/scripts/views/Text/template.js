@@ -15,8 +15,8 @@
     <div class="widgetBody">
         <div class="widgetBodyLeft">
             <div class="inletValue"><span rv-text="widget:text"></span> Text</div>
-            <div class="inletValue"><span rv-text="widget:left | rounded">100</span> X</div>
-            <div class="inletValue"><span rv-text="widget:top | rounded">100</span> Y</div>
+            <div class="inletValue"><span rv-text="widget:prop1Shown | roundedOrFragment">100</span> <span rv-text="widget:prop1Label">x</span></div>
+            <div class="inletValue"><span rv-text="widget:prop2Shown | roundedOrFragment">100</span> <span rv-text="widget:prop2Label">y</span></div>
             <div class="inletValue textValue" title="replaces {value} in the text"><span rv-text="widget:value"></span> Value</div>
         </div>
     </div>
@@ -30,6 +30,26 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
+            <strong>Inputs</strong><br>
+            <label class="narrowLabel wordLabel" title="the second input on the left">input 2</label> <select rv-value="widget:textProperty1" title="what the second input sets">
+                <option value="x">x</option>
+                <option value="y">y</option>
+                <option value="opacity">opacity</option>
+                <option value="fontSize">font size</option>
+                <option value="color">colour</option>
+                <option value="width">width</option>
+                <option value="height">height</option>
+            </select><br>
+            <label class="narrowLabel wordLabel" title="the third input on the left">input 3</label> <select rv-value="widget:textProperty2" title="what the third input sets">
+                <option value="x">x</option>
+                <option value="y">y</option>
+                <option value="opacity">opacity</option>
+                <option value="fontSize">font size</option>
+                <option value="color">colour</option>
+                <option value="width">width</option>
+                <option value="height">height</option>
+            </select>
+            <hr>
             <strong>Text Box</strong><br>
             <button class="toggleDisplay" type="button">Hide text display</button><br>
             <div class="inletValue"><input class="appendText" type="checkbox" rv-checked="widget:appendText" /> Append new text</div>

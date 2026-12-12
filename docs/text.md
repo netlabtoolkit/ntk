@@ -2,7 +2,7 @@
 
 The Text widget shows text on the canvas in a movable, resizable box — and passes that text straight through its outlet, so it can sit inline in a chain of text widgets instead of being a dead end.
 
-<img src="images/text-body.png" width="152" alt="The Text widget: trigger port at top left and next port at top right, inlets for the text, X and Y position and value, showing X 285, Y 50 and value 21">
+<img src="images/text-body.png" width="152" alt="The Text widget: trigger port at top left and next port at top right, inlets for the text, two property inputs set to x and y, and value, showing 285 x, 50 y and value 21">
 
 Use it as a label, a live readout of an incoming string, a scratch area you type into, a Markdown viewer for the output of an LLM or SpeechIn, or to build a prompt around a sensor reading.
 
@@ -11,6 +11,7 @@ Use it as a label, a live readout of an incoming string, a scratch area you type
 - [The on-canvas text box](#The-on-canvas-text-box)
 - [How it works](#How-it-works)
 - [Inserting a value](#Inserting-a-value)
+- [Property inputs](#Property-inputs)
 - [Trigger and next](#Trigger-and-next)
 - [Import export](#Import-export)
 - [Settings in the more panel](#Settings-in-the-more-panel)
@@ -32,7 +33,7 @@ When you place a Text widget, a separate box appears on the canvas (not attached
 - By default each new value **replaces** what's shown. Turn on **Append new text** to keep a running log instead.
 - The **in** value is also sent straight out the **out** outlet unchanged — so `SpeechIn → Text → SpeechOut` shows the text *and* passes it along.
 - Typing settles for about 400ms after your last keystroke before the outlet (and the on-canvas box) actually updates, so a fast typist doesn't push a new value out the wire for every character.
-- Position can be driven live through the **X Position** and **Y Position** inlets. Opacity is set in the "more" panel.
+- The two middle inputs are **property inputs**: they move the box (x and y) to start with, and can set its opacity, font size, colour, width or height instead - see below.
 - The **value** inlet puts a number or word into the text - see below.
 
 ## Inserting a value
@@ -52,6 +53,22 @@ With 21 arriving on **value**, the box shows - and the outlet sends - "The room 
 - The widget body shows the latest value next to **Value**.
 
 **With an LLM, decide when it asks.** A sensor changes all the time, and the LLM's auto-send fires once a changing prompt has been still for its settle time - so it would ask again whenever the reading settles. To ask only when you want, use the Text widget's **trigger** (below).
+
+## Property inputs
+
+The second and third inputs each have a menu under **Inputs** in the more panel that says what they set. They start as **x** and **y**, so a new Text widget works as before; pick another property to drive something else with the same input:
+
+| Property | What the value does |
+|---|---|
+| x, y | the box's position in pixels |
+| opacity | 0 (invisible) to 100 (solid) |
+| font size | the text size in pixels |
+| colour | a colour name or `#rrggbb`, or a number from 0 to 1023 that picks a hue around the colour wheel |
+| width, height | the box's size in pixels |
+
+The body shows each input's property and its current value, e.g. `285 x`, and hovering over the input shows its property. You can still drag the box or type in the more panel; the next value that arrives sets the property again. Changing a menu keeps the cable: from then on the value drives the new property, and the old one stays where it was.
+
+A patch saved before property inputs existed loads with its X and Y cables on these two inputs, set to x and y.
 
 ## Trigger and next
 
@@ -78,8 +95,9 @@ Below the buttons a small readout analyses the text, updating live as it changes
 
 ## Settings in the more panel
 
-<img src="images/text-more.png" width="262" alt="The Text more panel: Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
+<img src="images/text-more.png" width="262" alt="The Text more panel: the Inputs menus for input 2 (x) and input 3 (y), Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
 
+- **Inputs** — what the second and third inputs set (see **Property inputs**).
 - **Hide text display / Show text display** — toggle the on-canvas box. Hide it when you're using the widget only as an inline pass-through or a prompt source and don't want the box in the way. The state is saved with the patch.
 - **Append new text** — add each incoming value to the end instead of replacing.
 - **width** / **height** — box size in pixels. Also set by dragging the resize handle.

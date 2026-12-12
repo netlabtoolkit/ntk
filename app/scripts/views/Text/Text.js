@@ -4,9 +4,23 @@ define([
 	'views/item/WidgetMulti',
 	'text!./template.js',
 	'utils/miniMarkdown',
+	'utils/PropertyInputs',
 ],
-function(Backbone, rivets, WidgetView, Template, miniMarkdown){
+function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
     'use strict';
+
+    // The two middle inputs are property inputs (plans/property-inputs.md,
+    // 2026-12-12): each one's menu in the more panel says what it sets.
+    // They start as x and y, the old X Position / Y Position inputs.
+    var PROPERTY_INPUTS = [
+        {field: 'prop1', prop: 'textProperty1', shown: 'prop1Shown', label: 'prop1Label'},
+        {field: 'prop2', prop: 'textProperty2', shown: 'prop2Shown', label: 'prop2Label'},
+    ];
+    // Which of Text's own fields each property sets.
+    var FIELD_MAP = {
+        x: 'left', y: 'top', opacity: 'opacity', fontSize: 'displayFontSize',
+        color: 'displayFontColor', width: 'displayWidth', height: 'displayHeight',
+    };
 
 	return WidgetView.extend({
 		typeID: 'Text',
@@ -24,8 +38,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
 		ins: [
 			{title: 'trigger', to: 'inStart', header: true},
 			{title: 'in', to: 'in'},
-			{title: 'X Position', to: 'left'},
-			{title: 'Y Position', to: 'top'},
+			{title: 'x', to: 'prop1'},
+			{title: 'y', to: 'prop2'},
 			{title: 'value', to: 'value'},
 		],
 		// The text (typed, or from the 'in' inlet) with the 'value' inlet
@@ -36,6 +50,9 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
 			{title: 'next', from: 'done', to: 'out2', header: true},
 			{title: 'out', from: 'sent', to: 'out1'},
 		],
+		// A patch saved before the property inputs has its cables on the
+		// old X / Y inputs' fields (PatchLoader moves them).
+		renamedInlets: {left: 'prop1', top: 'prop2'},
 		sources: [],
         widgetEvents: {
             // .detachedEl is re-parented out of this.$el in onRender, so
@@ -63,6 +80,12 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
         // the patch loads.
         setFromModel: function(model) {
             this._lastTrigger = parseFloat(model && model.inStart) || 0;
+            // Nor does a property input's saved last value get applied
+            // again: the box may have been dragged since.
+            if (model) {
+                this.lastPropIns.prop1 = model.prop1;
+                this.lastPropIns.prop2 = model.prop2;
+            }
             return WidgetView.prototype.setFromModel.call(this, model);
         },
 
@@ -101,6 +124,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
 			WidgetView.prototype.initialize.call(this, options);
 
             var self = this;
+            // Before the defaults below: setting them runs onModelChange.
+            this.lastPropIns = {};
             this.lastFilled = undefined;
             this._lastTrigger = 0;
             // Settles ~400ms after the last keystroke before actually
@@ -157,6 +182,10 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
                 displayCollapsed: false,
                 in: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.",
                 value: '',
+                prop1: '',
+                prop2: '',
+                textProperty1: 'x',
+                textProperty2: 'y',
 
 
 			});
@@ -168,7 +197,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
 
 		},
 
-        onRender: function() {
+        onRenderText: function() {
 			WidgetView.prototype.onRender.call(this);
             var self = this;
             if(!app.server) {
@@ -272,8 +301,36 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown){
             this.$('.toggleDisplay').text(visible ? 'Hide text display' : 'Show text display');
         },
 
+        // A property input: a new value sets its property's field; a
+        // changed menu, or the field moving (dragging the box), updates
+        // what the body shows. The inlet's tooltip follows the menu.
+        updatePropertyInputs: function(changed) {
+            var self = this, model = this.model;
+            _.each(PROPERTY_INPUTS, function(inp) {
+                var property = model.get(inp.prop);
+                // Act only on a new value: onModelChange runs again with
+                // the same changedAttributes() during a nested set.
+                if (changed[inp.field] !== undefined && changed[inp.field] !== self.lastPropIns[inp.field]) {
+                    self.lastPropIns[inp.field] = changed[inp.field];
+                    PropertyInputs.apply(model, FIELD_MAP, property, changed[inp.field]);
+                }
+                var label = PropertyInputs.label(property),
+                    shown = PropertyInputs.current(model, FIELD_MAP, property);
+                if (model.get(inp.label) !== label) { model.set(inp.label, label); }
+                if (model.get(inp.shown) !== shown) { model.set(inp.shown, shown); }
+                if (!app.server) { self.$('.inlet[data-field="' + inp.field + '"]').attr('title', label); }
+            });
+        },
+
+        // The full render, then the property inputs' labels and tooltips.
+        onRender: function() {
+            this.onRenderText();
+            this.updatePropertyInputs({});
+        },
+
         onModelChange: function(model) {
             var changed = model.changedAttributes() || {};
+            this.updatePropertyInputs(changed);
             // Runs on the server too - the outlet comes from 'filled'.
             // Only when it actually differs: a set() here re-runs this
             // handler with the same changedAttributes (see CLAUDE.md).
