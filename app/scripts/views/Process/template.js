@@ -12,7 +12,7 @@
 
     <div class="widgetBody">
         <div class="dialwrapper" style="position:relative;">
-            <div class="display invalue" rv-text="widget:in | rounded">100</div>
+            <div class="display invalue" rv-text="widget:in | roundedOrFragment" rv-title="widget:in">100</div>
             <div class="display outvalue" rv-text="widget:out | rounded">1023</div>
             <div style="position:relative;"><input type="text" class="dial" rv-value="widget:in" rv-knob="widget:in"/></div>
         </div>
@@ -41,7 +41,8 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label class="narrowLabel">math</label>
+            <label class="narrowLabel wordLabel">text</label> <input type="checkbox" rv-checked="widget:numberFromText" title="use the first number in a text input - &quot;temp: 21.5 C&quot; gives 21.5"> number in it<br>
+            <label class="narrowLabel wordLabel">math</label>
             <select rv-value="widget:mathOperator">
                 <option value="none">none</option>
                 <option value="+">+</option>

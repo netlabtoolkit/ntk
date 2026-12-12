@@ -458,6 +458,17 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
                 if (isNaN(value)) return String(value);
                 return Number(value).toFixed(0);
             }
+            // A number rounded, or the start of a text value - for a
+            // small display that a text input passes through (Process's
+            // input, #160): "test200" shows as "test2…".
+            rivets.formatters.roundedOrFragment = function (value){
+                if (value === undefined || value === null || value === '') return '--';
+                if (isNaN(value)) {
+                    var text = String(value).replace(/\s+/g, ' ').trim();
+                    return text.length > 6 ? text.slice(0, 5) + '\u2026' : text;
+                }
+                return Number(value).toFixed(0);
+            }
             rivets.formatters.rounded = function (value){
                 if (isNaN(value)) return '--';
                 else return Number(value).toFixed(0);

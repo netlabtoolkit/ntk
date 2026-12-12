@@ -13,6 +13,7 @@ In the patch above, FaceTrack's **x** (where your face is across the camera imag
 - [How it works](#How-it-works)
 - [The output range](#The-output-range)
 - [inv smo and eas](#inv-smo-and-eas)
+- [Number from text](#Number-from-text)
 - [Math](#Math)
 - [Settings in the more panel](#Settings-in-the-more-panel)
 - [Notes](#Notes)
@@ -47,16 +48,25 @@ The three buttons under the range change how the output behaves. Each is grey wh
 - **smo** (smoothing) — steadies a jittery value. A value sitting still stops flickering, while a real change still comes through quickly. How strong it is is set by **smooth** in the more panel.
 - **eas** (easing) — makes the output glide to each new value instead of jumping, fast at first and slowing as it arrives. Good for anything that moves on the screen or a servo that shouldn't snap. How slow it is is set by **ease** in the more panel.
 
+## Number from text
+
+Turn on **text: number in it** in the more panel when the input is text with a number inside it, such as `temp: 21.5 C` from CloudIn, OSCIn, an LLM or SpeechIn. Process uses the first number it finds (21.5) and everything else works on that number. Text with no number in it keeps the last number found. A plain number goes straight through, so it's safe to leave on.
+
+The top number in the dial shows the start of the text as it arrives (`test200` shows as `test2…`), and the big number under it the number Process took from it. Hover over the top number to see the whole text.
+
+It reads `-3`, `+7`, `21.5` and `.5`. A comma ends the number: `1,234` gives 1, and `21,5` gives 21.
+
 ## Math
 
 The **math** menu in the more panel adds, subtracts, multiplies or divides the input by the number beside it, e.g. `* 2` or `+ 100`. It's **none** to start with.
 
-Math happens first, before the range and the buttons, so it works on the value as it arrives. For example, with `/ 4` an input of 1000 becomes 250, and that 250 then goes through the output range. Dividing by 0 is ignored.
+Math happens first (after **number from text**), before the range and the buttons, so it works on the value as it arrives. For example, with `/ 4` an input of 1000 becomes 250, and that 250 then goes through the output range. Dividing by 0 is ignored.
 
 ## Settings in the more panel
 
-<img src="images/process-more.png" width="192" alt="The Process more panel: math none with 0, input range min 0 and max 1023, ease 30 and smooth 250">
+<img src="images/process-more.png" width="192" alt="The Process more panel: text number in it unchecked, math none with 0, input range min 0 and max 1023, ease 30 and smooth 250">
 
+- **text: number in it** — use the first number in a text input (see **Number from text**). Off by default.
 - **math** — an operation and a number to apply to the input (see **Math**).
 - **input range min / max** — the part of the input to use, 0 and 1023 by default. If what's feeding Process only moves between, say, 200 and 800, set `200` and `800` so that part fills the whole output range. For a widget that sends something other than 0-1023, set its real range, e.g. `0` and `5` for FaceTrack's **faces**.
 - **ease** — how slowly **eas** glides, 30 by default. Higher is slower.
@@ -73,5 +83,6 @@ Math happens first, before the range and the buttons, so it works on the value a
 - **FaceTrack (x) → Process → Servo** — a head that follows your face, as in the picture: **inv** on, output range 0-180.
 - **Knob → Process → AnalogOut** — a dimmer: output range 0-255.
 - **CloudIn → Process → Servo** — a dial that shows a value from the internet, with **smo** and **eas** on so it moves calmly.
+- **SpeechIn → Process → Servo** — say "turn to 90" and the servo turns to 90 degrees: **text: number in it** on, input and output range both 0-180.
 - **Tween → Process → Image** (X) — the same animation, stretched across a different part of the screen.
 - **FaceTrack (faces) → Process → AnalogOut** — an LED that gets brighter the more people are in view: input range 0-5, output range 0-255.
