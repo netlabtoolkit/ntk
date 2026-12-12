@@ -1012,6 +1012,18 @@ _ap_mode_active = False  # set by run() - gates the RSSI log in run_server()
 ENOTCONN = 128
 CONNECTION_GRACE_PERIOD_S = 2
 
+# A client that sends nothing for this long is gone (#162). NTK sends a
+# version request every 5 s as a heartbeat (NetworkModel.js), so a live
+# NTK is never this quiet. A Mac that goes to sleep - or loses WiFi -
+# leaves its connection open but silent, and with nothing for the board
+# to send it either (no inputs reporting), the board waited on it
+# forever, still "controlled": NTK's reconnect after waking was never
+# answered ("in use by another computer"), as a board serves one client
+# at a time. Shorter than NTK's own 15 s (HEARTBEAT_TIMEOUT_MS), so the
+# board has always let go by the time NTK gives up and reconnects; still
+# two missed heartbeats plus margin, so a WiFi hiccup doesn't drop it.
+CLIENT_SILENCE_TIMEOUT_S = 12
+
 
 # How long send_all() will keep retrying on EAGAIN (ordinary
 # backpressure - see below) before giving up and treating the
@@ -1565,6 +1577,7 @@ def run_server():
             firmata.feed(_peeked_leftover)
         conn.settimeout(0)
         connected_at = time.monotonic()
+        last_heard_at = connected_at
         _reset_display_text_state()
 
         try:
@@ -1593,6 +1606,7 @@ def run_server():
                         disconnected = True  # peer closed the connection cleanly
                         print("(disconnect reason: recv_into returned 0)")
                     else:
+                        last_heard_at = time.monotonic()
                         firmata.feed(read_buffer[:n])
                 except OSError as e:
                     # EAGAIN just means "no data available right now" on
@@ -1611,6 +1625,10 @@ def run_server():
                         disconnected = True
                         print("(disconnect reason: recv_into errno", e.errno, "in_grace_period", in_grace_period, ")")
 
+                if not disconnected and time.monotonic() - last_heard_at > CLIENT_SILENCE_TIMEOUT_S:
+                    disconnected = True
+                    print("(disconnect reason: nothing from NTK for %d s - its computer slept or lost WiFi)" % CLIENT_SILENCE_TIMEOUT_S)
+
                 if not disconnected:
                     try:
                         firmata.update()
@@ -1627,6 +1645,7 @@ def run_server():
                     # recv_into branch earlier this same iteration), so
                     # checking them here is never more than one loop
                     # iteration stale.
+                    handled = True
                     if firmata.pending_push_patch is not None:
                         _handle_push_patch_request(firmata)
                     elif firmata.pull_patch_requested:
@@ -1637,6 +1656,12 @@ def run_server():
                         _handle_display_text_request(firmata)
                     elif firmata.pending_neopixel_config is not None:
                         _handle_neopixel_request(firmata)
+                    else:
+                        handled = False
+                    # A request (a Push can take a while) came from NTK and
+                    # held this loop - not silence.
+                    if handled:
+                        last_heard_at = time.monotonic()
 
                 # Unconditional, not part of the elif chain above - the
                 # strip free-runs its pattern off time.monotonic() every
