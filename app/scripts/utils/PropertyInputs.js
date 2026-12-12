@@ -72,21 +72,22 @@ define([], function() {
 			convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)) / 100; },
 			show: function(v) { return Math.round((parseFloat(v) || 0) * 100); },
 		},
-		// Voice pitch, 0-200 with 100 normal (SpeechOut). The model holds
-		// Apple's multiplier, 0.5-2: 0-100 covers 0.5-1 (0 is an octave
-		// down, the lowest it goes), 100-200 covers 1-2.
+		// Voice pitch, 0-100 with 50 normal, like rate and volume
+		// (SpeechOut). The model holds Apple's multiplier, 0.5-2: 0-50
+		// covers 0.5-1 (0 is an octave down, the lowest it goes), 50-100
+		// covers 1-2 (an octave up).
 		pitch: {
-			label: 'pitch', scrubStep: 1, scrubMin: 0, scrubMax: 200,
+			label: 'pitch', scrubStep: 1, scrubMin: 0, scrubMax: 100,
 			convert: function(v) {
 				var n = num(v);
 				if (n === null) { return null; }
-				n = Math.max(0, Math.min(200, n));
-				return n < 100 ? 0.5 + n / 200 : n / 100;
+				n = Math.max(0, Math.min(100, n));
+				return n < 50 ? 0.5 + n / 100 : n / 50;
 			},
 			show: function(v) {
 				var m = parseFloat(v);
 				if (isNaN(m)) { return ''; }
-				return Math.round(m < 1 ? (m - 0.5) * 200 : m * 100);
+				return Math.round(m < 1 ? (m - 0.5) * 100 : m * 50);
 			},
 		},
 		width: { label: 'width', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },

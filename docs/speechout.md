@@ -36,7 +36,7 @@ Once downloaded, they appear in SpeechOut's **voice** menu under a **Premium** /
 
 ## How it works
 
-<img src="images/speechout-body.png" width="152" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text to speak beside the text input with the speaker (mute) button at the top right, two property inputs showing 50 rate and 150 pitch, the play triangle and the engine name">
+<img src="images/speechout-body.png" width="152" alt="The SpeechOut widget: the trigger port on the left of the title bar and the next port on the right, the text to speak beside the text input with the speaker (mute) button at the top right, two property inputs showing 50 rate and 75 pitch, the play triangle and the engine name">
 
 - Type text into the field in the "more" panel, or wire a string into the **text** inlet.
 - **Click the play triangle** to speak it. The triangle becomes a pulsing red square while speaking — click again to stop.
@@ -61,10 +61,10 @@ The two inputs under **text** are **property inputs**: each has a menu under **I
 | Property | What the value does |
 |---|---|
 | rate | how fast it talks: 50 is natural, 0 the slowest, 100 the fastest |
-| pitch | how high the voice is: 100 is normal, 0 the lowest (an octave down), 200 the highest (an octave up) |
+| pitch | how high the voice is: 50 is normal, 0 the lowest (an octave down), 100 the highest (an octave up) |
 | volume | 0 (silent) to 100 (full) |
 
-A new value is used from the next thing SpeechOut says; a sentence already being spoken keeps its voice. So a distance sensor on rate can make it talk faster as someone comes closer: set the sensor's output range to 30-90.
+All three run from 0 to 100, with the middle as normal for rate and pitch, so a widget sending 0-100 covers the whole range. A new value is used from the next thing SpeechOut says; a sentence already being spoken keeps its voice. So a distance sensor on rate can make it talk faster as someone comes closer: set the sensor's output range to 30-90.
 
 The body shows each input's property and its current value, e.g. `50 rate`, and hovering over an input shows its property. To try one without wiring anything in, **drag its number in the body up or down**: by 1 per pixel, or 10 with Shift held. The rate, pitch and volume sliders in the more panel set the same values.
 
