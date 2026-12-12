@@ -72,12 +72,22 @@ define([], function() {
 			convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.min(100, n)) / 100; },
 			show: function(v) { return Math.round((parseFloat(v) || 0) * 100); },
 		},
-		// Voice pitch in percent: 100 is normal, 50 an octave down, 200 up
-		// (SpeechOut). The model holds 0.5-2.
+		// Voice pitch, 0-200 with 100 normal (SpeechOut). The model holds
+		// Apple's multiplier, 0.5-2: 0-100 covers 0.5-1 (0 is an octave
+		// down, the lowest it goes), 100-200 covers 1-2.
 		pitch: {
-			label: 'pitch', scrubStep: 1, scrubMin: 50, scrubMax: 200,
-			convert: function(v) { var n = num(v); return n === null ? null : Math.max(50, Math.min(200, n)) / 100; },
-			show: function(v) { return Math.round((parseFloat(v) || 0) * 100); },
+			label: 'pitch', scrubStep: 1, scrubMin: 0, scrubMax: 200,
+			convert: function(v) {
+				var n = num(v);
+				if (n === null) { return null; }
+				n = Math.max(0, Math.min(200, n));
+				return n < 100 ? 0.5 + n / 200 : n / 100;
+			},
+			show: function(v) {
+				var m = parseFloat(v);
+				if (isNaN(m)) { return ''; }
+				return Math.round(m < 1 ? (m - 0.5) * 200 : m * 100);
+			},
 		},
 		width: { label: 'width', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 		height: { label: 'height', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
