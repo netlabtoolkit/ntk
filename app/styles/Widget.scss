@@ -732,6 +732,46 @@ body.ntk-monitoring .monitorBlockOverlay {
 	z-index: 1;
 }
 
+// #158: which widget a display box belongs to (WidgetMulti.linkDisplayBox).
+// Hovering either one outlines both; double-clicking the name flashes
+// the widget.
+.widget.linkHighlight > .widgetAuthoring,
+.detachedEl.linkHighlight {
+	outline: 2px solid #ffb300;
+	outline-offset: 2px;
+}
+@keyframes linkFlash {
+	0%, 100% { outline-color: transparent; }
+	50%      { outline-color: #ffb300; }
+}
+.widget.linkFlash > .widgetAuthoring {
+	outline: 3px solid #ffb300;
+	outline-offset: 3px;
+	animation: linkFlash 0.4s ease-in-out 3;
+}
+// The name on boxes without a drag bar: a tag floating over the box's
+// top-left corner, shown while the box (or its widget) is hovered.
+.displayNameTag {
+	display: none;
+	position: fixed;
+	z-index: 40;
+	max-width: 160px;
+	padding: 1px 6px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font: 11px/16px sans-serif;
+	color: #000;
+	background: #ffb300;
+	border-radius: 0 0 4px 0;
+	cursor: pointer;
+	pointer-events: auto;
+}
+.displayNameTag.shown { display: block; }
+// A presentation (Full Screen) shows the content only.
+:fullscreen .displayNameTag { display: none !important; }
+:fullscreen .linkHighlight, :fullscreen .linkHighlight > .widgetAuthoring { outline: none !important; }
+
 .detachedEl {
 	position: fixed;
 
@@ -2301,19 +2341,34 @@ body.ntk-monitoring .monitorBlockOverlay {
         pointer-events: auto;
         &:hover { color: #000; }
     }
+    // The widget's header name, after the minimize triangle (#158).
+    .displayName {
+        position: absolute;
+        left: 16px;
+        top: 0;
+        max-width: 40%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font: bold 9px/13px sans-serif;
+        color: #555;
+        cursor: move;
+    }
     .collapsedLabel { display: none; }
     // Minimized: a 150x20 bar (Text.js sets the size) - triangle, then
     // the start of the text so you can tell boxes apart.
     &.collapsed {
         .displayScroll, .ui-resizable-handle { display: none; }
-        .detachedDrag { height: 100%; border-bottom: none; background: #ececec; }
+        .detachedDrag { height: 100%; border-bottom: none; background: #ececec; display: flex; align-items: center; padding-left: 18px; box-sizing: border-box; }
+        // Name, then the start of the text, in a row.
+        .displayName { position: static; flex: none; max-width: 45%; margin-right: 6px; font-size: 11px; line-height: 18px; }
         .displayCollapse { width: 18px; height: 18px; line-height: 18px; font-size: 13px; }
         .collapsedLabel {
             display: block;
-            position: absolute;
-            left: 18px;
-            right: 4px;
-            top: 0;
+            position: static;
+            flex: 1;
+            min-width: 0;
+            padding-right: 4px;
             line-height: 18px;
             font-size: 11px;
             color: #444;
