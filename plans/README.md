@@ -419,6 +419,14 @@ and shipped. Its historical step-by-step plan is at
   GitHub), plus ideas for faster doc drafting. Parked until more docs
   are written.
 
+## LLM help
+
+- **[LLM help](llm-help.md)** — a Help panel where someone stuck on a
+  patch asks a question and gets an answer that knows every widget
+  (from `docs/*.md`) and sees their patch and its live state. Reuses
+  `llmProxy.js`; Ollama needs an explicit `num_ctx` and the
+  index + selected-pages route. Plan only (Phil, 2026-12-12).
+
 ## Blue-sky directions
 
 - **[Grid observer](grid-observer.md)** — a live patch as a digital twin:
