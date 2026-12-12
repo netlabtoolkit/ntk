@@ -12,6 +12,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
     // The two middle inputs are property inputs (plans/property-inputs.md,
     // 2026-12-12): each one's menu in the more panel says what it sets.
     // They start as x and y, the old X Position / Y Position inputs.
+    var DARK = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : {matches: false};
+
     var PROPERTY_INPUTS = [
         {field: 'prop1', prop: 'textProperty1', shown: 'prop1Shown', label: 'prop1Label'},
         {field: 'prop2', prop: 'textProperty2', shown: 'prop2Shown', label: 'prop2Label'},
@@ -254,6 +256,12 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
                     self.model.set('displayCollapsed', !self.model.get('displayCollapsed'));
                 });
 
+                // The default text colour follows a switch between light
+                // and dark Appearance (see applyFontStyles).
+                if(!this._onScheme && DARK.addListener) {
+                    this._onScheme = function() { self.applyFontStyles(); };
+                    DARK.addListener(this._onScheme);
+                }
                 this.textDiv = $box.find('.displaytext');
                 this.$scroll = $box.find('.displayScroll');
                 this.domReady = true;
@@ -281,6 +289,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
 
         onRemove: function() {
             if(this._onWheel) { document.removeEventListener('wheel', this._onWheel, { passive: false }); }
+            if(this._onScheme && DARK.removeListener) { DARK.removeListener(this._onScheme); }
             // The box lives outside this.$el now, so this.remove() won't
             // take it - clear it explicitly.
             if(this.$box) { this.$box.remove(); }
@@ -557,6 +566,10 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
             var style = m.get('displayFontItalic') ? 'italic' : 'normal';
             var weight = m.get('displayFontBold') ? 'bold' : 'normal';
             var color = m.get('displayFontColor');
+            // In dark mode the default black is left to the stylesheet's
+            // light grey (darkMode.scss); any other colour shows as chosen.
+            var c = String(color || '').replace(/\s+/g, '').toLowerCase();
+            if (DARK.matches && (c === '' || c === '#000000' || c === '#000' || c === 'black')) { color = ''; }
 
             this.textDiv.css({
                 'font-family': family,
