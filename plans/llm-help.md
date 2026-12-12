@@ -1,6 +1,6 @@
 # LLM help
 
-**Status:** plan only, not started (Phil, 2026-12-12). Issue: see `plans/README.md`.
+**Status:** plan only, not started (Phil, 2026-12-12).
 
 A help panel in NTK where someone stuck on a patch can ask a question in plain words ("why doesn't my servo move when I turn the knob?", "how do I make an LED fade in when someone comes close?") and get an answer that knows every widget and can see their actual patch. NTK's users are designers, not programmers: they often don't know which widget exists for a job, or why a wiring that looks right does nothing. A teacher at their shoulder is the model; this is the next best thing outside a workshop.
 
