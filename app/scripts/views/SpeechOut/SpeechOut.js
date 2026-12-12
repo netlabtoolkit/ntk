@@ -247,7 +247,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				window.ntkElectron.ttsSpeak(this.model.get('wid'), {
 					text: text,
 					voice: this.model.get('voice'),
-					rate: parseFloat(this.model.get('rate')) || 0.5,
+					rate: this.rateValue(),
 					pitch: this.pitchValue(),
 					volume: this.volumeValue(),
 				});
@@ -255,7 +255,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			} else if(this.engine === 'web' && this.msg) {
 				window.speechSynthesis.cancel();
 				this.msg.text = text;
-				this.msg.rate = (parseFloat(this.model.get('rate')) || 0.5) * 2; // web rate 0.1..10, ~1 = normal
+				this.msg.rate = Math.max(0.1, this.rateValue() * 2); // web rate 0.1..10, ~1 = normal
 				this.msg.pitch = this.pitchValue();   // web pitch 0..2, 1 = normal
 				this.msg.volume = this.volumeValue();
 				var voices = window.speechSynthesis.getVoices();
@@ -263,6 +263,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				if(v) { this.msg.voice = v; this.msg.lang = v.lang; }
 				window.speechSynthesis.speak(this.msg);
 			}
+		},
+
+		// 0-1, 0.5 natural. A rate of 0 is the slowest, not "unset".
+		rateValue: function() {
+			var r = parseFloat(this.model.get('rate'));
+			return isNaN(r) ? 0.5 : Math.max(0, Math.min(1, r));
 		},
 
 		// 0.5-2, 1 normal.

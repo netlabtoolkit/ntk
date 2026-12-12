@@ -65,11 +65,11 @@ define([], function() {
 		time: { label: 'time', scrubStep: 4, scrubMin: 0, scrubMax: 1023, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(1023, n)); } },
 		// 0 (silent) to 100 (full).
 		volume: { label: 'volume', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)); } },
-		// Speaking rate as a percent of the fastest: 50 is natural, 10
-		// very slow (SpeechOut). The model holds 0.1-1.
+		// Speaking rate, 0-100: 50 is natural, 0 the slowest Apple allows
+		// (SpeechOut). The model holds 0-1.
 		rate: {
-			label: 'rate', scrubStep: 1, scrubMin: 10, scrubMax: 100,
-			convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.min(100, n)) / 100; },
+			label: 'rate', scrubStep: 1, scrubMin: 0, scrubMax: 100,
+			convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)) / 100; },
 			show: function(v) { return Math.round((parseFloat(v) || 0) * 100); },
 		},
 		// Voice pitch, 0-200 with 100 normal (SpeechOut). The model holds

@@ -49,7 +49,7 @@
             <label>voice</label><br>
             <select class="voice"></select>
             <label>rate</label>
-            <input class="rate" type="range" min="0.1" max="1" step="0.05" rv-value="widget:rate"><br>
+            <input class="rate" type="range" min="0" max="1" step="0.05" rv-value="widget:rate"><br>
             <label>pitch</label>
             <input class="rate" type="range" min="0.5" max="2" step="0.05" rv-value="widget:pitch"><br>
             <label>volume</label>

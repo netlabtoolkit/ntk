@@ -60,7 +60,7 @@ The two inputs under **text** are **property inputs**: each has a menu under **I
 
 | Property | What the value does |
 |---|---|
-| rate | how fast it talks: 50 is natural, 10 very slow, 100 very fast |
+| rate | how fast it talks: 50 is natural, 0 the slowest, 100 the fastest |
 | pitch | how high the voice is: 100 is normal, 0 the lowest (an octave down), 200 the highest (an octave up) |
 | volume | 0 (silent) to 100 (full) |
 
