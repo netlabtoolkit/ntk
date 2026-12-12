@@ -484,16 +484,6 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
-- **Decide widget in dark mode** — after the workshop (Phil,
-  2026-12-11): Decide doesn't adapt well to dark mode. Its rules in
-  `app/styles/Widget.scss` (the `.decide` block, around line 3120-3270)
-  hardcode light colours - `#eee` bars, `#fff` backgrounds, `#777` /
-  `#c62828` text, `#c8e6c9` highlight, `#98a6ac` borders - and
-  `app/styles/darkMode.scss` has no Decide rules. Add dark-mode
-  overrides there (or switch those colours to the variables the other
-  widgets use), then check the widget and its more panel in both
-  appearances.
-
 - **Saving shouldn't reload the patch** — after the workshop (found
   2026-12-10): a save (`saveCurrentPatch` -> nlMultiClientSync's
   `loadPatch` -> `setMaster`) sends the whole patch back to every
