@@ -14,6 +14,12 @@
 // Category colors in widget headers are left as they are; they read
 // well on dark.
 
+// Decide's answer flash, from a dim amber instead of the light pale yellow.
+@keyframes decideFlashDark {
+	0%   { background-color: #6b5a1a; }
+	100% { background-color: transparent; }
+}
+
 @media (prefers-color-scheme: dark) {
 
 	// ---- canvas and widgets ----
@@ -49,6 +55,36 @@
 	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
 	.detachedEl.textDisplay * { color: inherit !important; }
 	.detachedEl.textDisplay .detachedDrag { background-color: #3a3d44 !important; border-bottom-color: #4a4d55 !important; }
+
+	// ---- Decide ----
+	// Its light colors are hardcoded in Widget.scss's .decide block.
+	// Answer lines: a dark green confidence bar; low/held lines dimmer.
+	.decide .decideLine .decideBar { background-color: #2f5a33 !important; }
+	.decide .decideLine.low, .decide .decideLine.held { color: #8a8f98 !important; }
+	.decide .decideLine.low .decideBar, .decide .decideLine.held .decideBar { background-color: #3a3d44 !important; }
+	.decide .decideLine.flash { animation-name: decideFlashDark !important; }
+	// Decide / Generate / Use / Keep / Test all buttons.
+	.decide .decideButton, .decide .widgetBottom .content .decideGenerate, .decide .widgetBottom .content .decideKeep, .decide .widgetBottom .content .decideTestAll {
+		background-color: #3a3d44 !important; color: #eee !important; border-color: #5a5d66 !important;
+	}
+	.decide .widgetBottom .content .decideUse { background-color: #2f5a33 !important; color: #eee !important; border-color: #4f7a53 !important; }
+	.decide .decideButton.busy, .decide .widgetBottom .content .busy { background-color: #3f4778 !important; }
+	// Status and hint text, and red errors brightened to read on dark.
+	.decide .decideStatus, .decide .widgetBottom .content .decideHint, .decide .widgetBottom .content .decideGenStatus,
+	.decide .widgetBottom .content .decideTestSummary, .decide .widgetBottom .content .decideIntended { color: #9aa0aa !important; }
+	.decide .decideStatus.error, .decide .widgetBottom .content .decideGenStatus.error, .decide .widgetBottom .content .decideErrors { color: #ff7b72 !important; }
+	// Script editor and its line-number gutter, as Scene's.
+	.decide .widgetBottom .content .decideEditor { background: #1c1d20 !important; }
+	.decide .widgetBottom .content .decideGutter { background: #24262b !important; color: #7a808a !important; border-color: #4a4d55 !important; }
+	.decide .widgetBottom .content .decideGutter .error { background: #c62828 !important; color: #fff !important; }
+	// Generate's preview of the new questions (pale yellow in light mode).
+	.decide .widgetBottom .content .decidePreview { background: #2e2a1a !important; border-color: #6b5a1a !important; }
+	.decide .widgetBottom .content .decidePreviewNotes { color: #e0c36a !important; }
+	// Test results.
+	.decide .widgetBottom .content .decideTests li:hover { background: #33363d !important; }
+	.decide .widgetBottom .content .decideTests .decideMark { color: #8a8f98 !important; }
+	.decide .widgetBottom .content .decideTests li.pass .decideMark { color: #81c784 !important; }
+	.decide .widgetBottom .content .decideTests li.fail .decideMark { color: #ff7b72 !important; }
 
 	// ---- Add Widgets panel ----
 	#toolBarRegion .addWidgets { background-color: #24262b !important; }
