@@ -33,7 +33,7 @@ When you place a Text widget, a separate box appears on the canvas (not attached
 - By default each new value **replaces** what's shown. Turn on **Append new text** to keep a running log instead.
 - The **in** value is also sent straight out the **out** outlet unchanged — so `SpeechIn → Text → SpeechOut` shows the text *and* passes it along.
 - Typing settles for about 400ms after your last keystroke before the outlet (and the on-canvas box) actually updates, so a fast typist doesn't push a new value out the wire for every character.
-- The two middle inputs are **property inputs**: they move the box (x and y) to start with, and can set its opacity, font size, colour, width or height instead - see below.
+- The two middle inputs are **property inputs**: they move the box (x and y) to start with, and can set its opacity, font size, color, width or height instead - see below.
 - The **value** inlet puts a number or word into the text - see below.
 
 ## Inserting a value
@@ -63,7 +63,7 @@ The second and third inputs each have a menu under **Inputs** in the more panel 
 | x, y | the box's position in pixels |
 | opacity | 0 (invisible) to 100 (solid) |
 | font size | the text size in pixels |
-| colour | a colour name or `#rrggbb`, or a number from 0 to 1023 that picks a hue around the colour wheel |
+| color | a color name or `#rrggbb`, or a number from 0 to 1023 that picks a hue around the color wheel |
 | width, height | the box's size in pixels |
 
 The body shows each input's property and its current value, e.g. `285 x`, and hovering over the input shows its property. You can still drag the box or type in the more panel; the next value that arrives sets the property again. Changing a menu keeps the cable: from then on the value drives the new property, and the old one stays where it was.

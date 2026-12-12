@@ -53,8 +53,8 @@
 	.widget a { color: #7fb8ff !important; }
 	#patcherRegion svg path { stroke: #9aa0aa; }
 	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
-	// Not !important: a font colour chosen in the Text widget (more panel
-	// or a colour property input) is set inline and must win. Text.js
+	// Not !important: a font color chosen in the Text widget (more panel
+	// or a color property input) is set inline and must win. Text.js
 	// leaves the default black off in dark mode, so this light grey shows.
 	.detachedEl.textDisplay .displaytext { color: #eee; }
 	.detachedEl.textDisplay .displaytext blockquote { color: #bbb; border-left-color: #555; }

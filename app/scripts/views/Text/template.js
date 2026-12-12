@@ -36,7 +36,7 @@
                 <option value="y">y</option>
                 <option value="opacity">opacity</option>
                 <option value="fontSize">font size</option>
-                <option value="color">colour</option>
+                <option value="color">color</option>
                 <option value="width">width</option>
                 <option value="height">height</option>
             </select><br>
@@ -45,7 +45,7 @@
                 <option value="y">y</option>
                 <option value="opacity">opacity</option>
                 <option value="fontSize">font size</option>
-                <option value="color">colour</option>
+                <option value="color">color</option>
                 <option value="width">width</option>
                 <option value="height">height</option>
             </select>

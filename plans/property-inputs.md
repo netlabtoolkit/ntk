@@ -16,7 +16,7 @@ Status: Text done 2026-12-12 (its X and Y inputs became two property inputs, sha
 
 ## The idea
 
-A widget has room for about four inputs in its body. Today each has one fixed job (X, Y, opacity, speed...), so a widget can offer only as many controls as it has slots, and every new control costs a slot. With **property inputs**, an input has a **property** menu in the "more" panel instead: the same slot can drive x, y, opacity, scale, colour and so on, whichever the patch needs. A widget offers many more controls without growing.
+A widget has room for about four inputs in its body. Today each has one fixed job (X, Y, opacity, speed...), so a widget can offer only as many controls as it has slots, and every new control costs a slot. With **property inputs**, an input has a **property** menu in the "more" panel instead: the same slot can drive x, y, opacity, scale, color and so on, whichever the patch needs. A widget offers many more controls without growing.
 
 ## Where it came from
 
@@ -26,7 +26,7 @@ The HTML widget (2026-12-09) had one input plus fixed X, Y and opacity inputs. I
 
 | Widget | Inputs now | With property inputs |
 |---|---|---|
-| Text | trigger (header), in, X, Y, value | in, value + 2 property inputs: x, y, opacity, font size, colour, width, height |
+| Text | trigger (header), in, X, Y, value | in, value + 2 property inputs: x, y, opacity, font size, color, width, height |
 | Image | X, Y, opacity, scale, image | property inputs from the top, defaulting to x, y, opacity, scale (Phil: the top input is a property input defaulting to x); image stays fixed |
 | Video | trigger (header), play, speed, time, opacity, next (header) | play + 3 property inputs: speed, time, opacity, x, y, scale, volume |
 | Audio | trigger (header), play, volume, speed, next (header) | play + 2 property inputs: volume, speed, pan |
@@ -41,7 +41,7 @@ Check each widget's current inputs before starting; the table is from 2026-12-09
 - **The inlet's tooltip** follows the property too (e.g. "x"), not "in 2".
 - **One menu per input** in the "more" panel, grouped as HTML's are (input name, then its menu).
 - **The same property behaves the same in every widget**: x and y in pixels, opacity 0-100, scale as the widget's existing scale does today. A property a widget can't support isn't in its menu.
-- **Each widget's own extras are in its menu too** (Phil, 2026-12-09): Text's font size, colour, width and height, Video's volume, Audio's pan, and so on, after the shared properties.
+- **Each widget's own extras are in its menu too** (Phil, 2026-12-09): Text's font size, color, width and height, Video's volume, Audio's pan, and so on, after the shared properties.
 - **Dragging still works** (Phil, 2026-12-09): an element driven by an x or y input can still be dragged by hand; the next input value moves it again.
 - **Changing a property** leaves the cable in place; the value now drives the new property. The old property keeps whatever it was last set to.
 - **Act on new values only.** Follow HTML's per-input last-value check, because onModelChange runs again with the same changedAttributes() during a nested set (CLAUDE.md), and the last-value store must exist before initialize() sets the defaults.
@@ -50,7 +50,7 @@ Check each widget's current inputs before starting; the table is from 2026-12-09
 
 A small module (e.g. `app/scripts/utils/PropertyInputs.js`) with:
 
-- the list of properties, each with its label, unit and how to apply it to an element (x/y as left/top in pixels, opacity 0-100 to 0-1, scale, colour...);
+- the list of properties, each with its label, unit and how to apply it to an element (x/y as left/top in pixels, opacity 0-100 to 0-1, scale, color...);
 - a template snippet or helper for the property menu, so every widget's menu lists the same names in the same order;
 - `apply(element, property, value)`.
 

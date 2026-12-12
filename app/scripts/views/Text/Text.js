@@ -256,7 +256,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
                     self.model.set('displayCollapsed', !self.model.get('displayCollapsed'));
                 });
 
-                // The default text colour follows a switch between light
+                // The default text color follows a switch between light
                 // and dark Appearance (see applyFontStyles).
                 if(!this._onScheme && DARK.addListener) {
                     this._onScheme = function() { self.applyFontStyles(); };
@@ -551,7 +551,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
             this.applyFontStyles();
         },
 
-        // Font family / size / weight / style / colour for the display box.
+        // Font family / size / weight / style / color for the display box.
         // Set on the .displaytext container AND pushed onto the
         // markdown-rendered children: the global `* { font-family }` rule
         // in global.scss (and the browser's own bold on <h1>-<h6>) beat
@@ -567,7 +567,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
             var weight = m.get('displayFontBold') ? 'bold' : 'normal';
             var color = m.get('displayFontColor');
             // In dark mode the default black is left to the stylesheet's
-            // light grey (darkMode.scss); any other colour shows as chosen.
+            // light grey (darkMode.scss); any other color shows as chosen.
             var c = String(color || '').replace(/\s+/g, '').toLowerCase();
             if (DARK.matches && (c === '' || c === '#000000' || c === '#000' || c === 'black')) { color = ''; }
 

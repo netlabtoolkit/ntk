@@ -34,9 +34,9 @@ define([], function() {
 			show: function(v) { return parseInt(v, 10); },
 		},
 		// Text ("red", "#00ff00") is used as it is; a number picks a hue
-		// around the colour wheel (0-1023), so a sensor can drive it.
+		// around the color wheel (0-1023), so a sensor can drive it.
 		color: {
-			label: 'colour',
+			label: 'color',
 			convert: function(v) {
 				if (v === undefined || v === null || v === '') { return null; }
 				var n = num(v);
