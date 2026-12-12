@@ -318,6 +318,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
         onRender: function() {
             this.onRenderText();
             this.updatePropertyInputs({});
+            PropertyInputs.enableScrub(this, PROPERTY_INPUTS, FIELD_MAP);
         },
 
         onModelChange: function(model) {

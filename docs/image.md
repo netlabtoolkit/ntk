@@ -33,7 +33,7 @@ The four inputs start as **x**, **y**, **opacity** and **scale**, from top to bo
 | scale | the picture's width in pixels; the height follows, keeping its proportions |
 | rotation | degrees clockwise, e.g. 0-360 for a full turn |
 
-To try a property without wiring anything in, **drag its number in the body up or down**: up raises it, down lowers it, by 1 per pixel, or 10 with Shift held. The number is highlighted while you drag.
+To try a property without wiring anything in, **drag its number in the body up or down**: up raises it, down lowers it, by 2 per pixel (1 for opacity), or ten times as fast with Shift held. The number is highlighted while you drag.
 
 Values are used as they are, so set the sending widget's output range to suit: e.g. `0` and `800` for x across the screen, `0` and `100` for opacity. Hovering over an input shows its property. You can still drag the picture or type in the more panel; the next value that arrives sets the property again. Changing a menu keeps the cable: from then on the value drives the new property, and the old one stays where it was.
 

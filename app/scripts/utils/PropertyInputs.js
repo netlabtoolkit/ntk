@@ -25,11 +25,12 @@ define([], function() {
 	// this value" (e.g. text arriving at x). show() is the body's display
 	// of the field's current value.
 	var PROPERTIES = {
-		x: { label: 'x', convert: function(v) { var n = num(v); return n === null ? null : Math.round(n); } },
-		y: { label: 'y', convert: function(v) { var n = num(v); return n === null ? null : Math.round(n); } },
-		opacity: { label: 'opacity', convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)); } },
+		x: { label: 'x', scrubMin: 0, convert: function(v) { var n = num(v); return n === null ? null : Math.round(n); } },
+		y: { label: 'y', scrubMin: 0, convert: function(v) { var n = num(v); return n === null ? null : Math.round(n); } },
+		opacity: { label: 'opacity', scrubStep: 1, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(100, n)); } },
 		fontSize: {
 			label: 'font size',
+			scrubStep: 0.25,
 			convert: function(v) { var n = num(v); return n === null ? null : Math.max(1, Math.round(n)) + 'px'; },
 			show: function(v) { return parseInt(v, 10); },
 		},
@@ -116,7 +117,9 @@ define([], function() {
 		/**
 		 * Drag a property input's number in the body up or down to change
 		 * it, without anything wired in - a way to try a widget out before
-		 * any hardware is connected. 1 per pixel, 10 with Shift held. The
+		 * any hardware is connected. 2 per pixel (a property's scrubStep
+		 * where that suits it better: opacity 1, font size 0.25), 10 times
+		 * that with Shift held. The
 		 * number's element needs class "propScrub" and data-input = the
 		 * input's index in inputs. Call once from onRender; the number is
 		 * highlighted while it's being dragged. Properties that aren't a
@@ -135,8 +138,13 @@ define([], function() {
 				e.stopPropagation();
 				var $num = $(this).addClass('scrubbing'), startY = e.clientY;
 				var move = function(ev) {
-					var step = ev.shiftKey ? 10 : 1;
-					self.apply(view.model, fieldMap, property, start + (startY - ev.clientY) * step);
+					var p = PROPERTIES[property] || {};
+					var step = (p.scrubStep || 2) * (ev.shiftKey ? 10 : 1);
+					var value = start + (startY - ev.clientY) * step;
+					// Dragging doesn't take x or y off the screen; a wired-in
+					// value still can (to slide something in from off-screen).
+					if (p.scrubMin !== undefined) { value = Math.max(p.scrubMin, value); }
+					self.apply(view.model, fieldMap, property, value);
 				};
 				var up = function() {
 					$num.removeClass('scrubbing');
