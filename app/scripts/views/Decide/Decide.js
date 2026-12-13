@@ -24,6 +24,14 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 	// A new widget's describe box: the description the starter questions
 	// answer, so generate works straight away and shows what to write.
 	var STARTER_REQUEST = 'Turn the lamp on when someone asks for light, dim it if they want to relax, and tell me if they sound annoyed.';
+	// The examples menu above the describe box: picking one puts its
+	// text in the box, to generate from or edit.
+	var EXAMPLE_REQUESTS = {
+		lamp: STARTER_REQUEST,
+		doorbell: 'A video doorbell helper: sort visitors into a delivery, a friend, a salesperson or someone unknown, and flag if they sound urgent.',
+		mood: "Tell me the speaker's mood - happy, sad, angry or calm - and score how positive or negative what they said is, from very negative to very positive.",
+		pet: 'A robot pet: understand the commands come, sit, play and stop, and tell me whether the speaker is praising or scolding it.',
+	};
 
 	var DEFAULT_MODEL = 'tev1:4b';
 	var DEFAULT_BASE_URL = 'http://localhost:11434';
@@ -66,6 +74,7 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			'focus .decideModel': 'fetchModels',
 			'click .decideGenerate': 'generate',
 			'click .decideWiden': 'toggleWide',
+			'change .decideExamples': 'pickExample',
 			'click .decideUse': 'usePreview',
 			'click .decideKeep': 'keepMine',
 			'click .decideSetupKey': 'setupKey',
@@ -604,6 +613,14 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 				this.model.set({genProvider: 'ollama', genModel: storedGenModel('ollama')});
 			}
 			this.fetchGenModels();
+		},
+
+		pickExample: function(e) {
+			var text = EXAMPLE_REQUESTS[e.currentTarget.value];
+			e.currentTarget.value = '';   // back to "examples", so the same one can be picked again
+			if(!text) { return; }
+			this.model.set('request', text);
+			this.$('.decideRequest').val(text);
 		},
 
 		toggleWide: function() {

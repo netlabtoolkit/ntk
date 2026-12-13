@@ -36,7 +36,15 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content" rv-class-decidewide="widget:wide">
-            <div class="decideHeading">describe it, and an AI writes the questions</div>
+            <div class="decideHeading">describe it, and an AI writes the questions
+                <select class="decideExamples" title="Put an example description in the box, to generate from or edit">
+                    <option value="">examples</option>
+                    <option value="lamp">lamp</option>
+                    <option value="doorbell">video doorbell</option>
+                    <option value="mood">mood</option>
+                    <option value="pet">robot pet</option>
+                </select>
+            </div>
             <textarea class="decideRequest" rows="3" rv-value="widget:request" placeholder="describe what Decide should listen for"></textarea>
             <div class="decideGenRow">
                 <button type="button" class="decideGenerate" rv-class-busy="widget:genBusy" title="Ask an AI model to write the questions and some test phrases from your description. You'll see them before they replace anything.">generate</button>
@@ -83,6 +91,8 @@
             <hr>
             <label>model</label> <input class="decideModel" type="text" list="" spellcheck="false" rv-value="widget:model" title="An Ollama decision model. tev1:4b is quick and fits a 16 GB Mac; nimble is more accurate but needs about 18 GB of memory; kev:4b-mlx-bf16 is faster but weaker on score questions."><datalist class="decideModelList"></datalist><br>
             <label>address</label> <input class="decideBaseURL" type="text" spellcheck="false" rv-value="widget:baseURL" title="Where Ollama runs - this Mac (http://localhost:11434) or another computer on the network"><br>
+            <details class="decideBehavior">
+            <summary title="How the outlets react - the defaults suit most patches">behavior</summary>
             <label>confidence</label> <input class="moreParam" type="text" rv-value="widget:threshold" title="0 to 1. A choice (or a yes/no sending 0 or 1023) less sure than this doesn't change its outlet, so outputs don't flicker on unclear text. 0.5 held back almost every wrong answer in testing. Yes/no probabilities and scores always update."><br>
             <label class="decideUnsureLabel">when unsure</label> <select class="decideUnsure" rv-value="widget:unsure" title="What a choice outlet (or a yes/no sending 0 or 1023) does when its answer is below the confidence. Keep: stays as it was - for commands, so unclear speech doesn't switch things off. Send none: sends none (or 0) - for outlets that show what's happening now, so they don't go stale.">
                 <option value="keep">keep the last answer</option>
@@ -93,6 +103,7 @@
             <label>pause (ms)</label> <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:pause" title="How long the text must stay unchanged before deciding, so a sentence still arriving word by word isn't decided on every word"><br>
             <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:triggerThreshold" title="The trigger port decides when its value rises past this (0-1023, 512 by default)"> trigger threshold<br>
             <input type="checkbox" rv-checked="widget:binary" title="Off: a yes/no outlet sends how likely yes is, 0-1023. On: 1023 for yes, 0 for no."> yes/no outlets send 0 or 1023
+            </details>
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/decide/" target="_blank">Widget help</a>
         </div>

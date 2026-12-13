@@ -76,7 +76,7 @@ Mistakes are listed under the box as you type, with the line number marked in re
 
 ## Letting an AI write the questions
 
-Writing good questions is the hard part, so Decide can do it for you. At the top of the **more** panel, describe in plain words what the widget should decide, and click **generate**. A new Decide widget starts with an example already in the box, *Turn the lamp on when someone asks for light, dim it if they want to relax, and tell me if they sound annoyed.*, which the starter questions answer, so you can click **generate** straight away to see how it works. Then replace it with your own, for example *A doorbell that sorts visitors: a delivery, a friend, a salesperson or someone unknown, and flags if they sound urgent*.
+Writing good questions is the hard part, so Decide can do it for you. At the top of the **more** panel, describe in plain words what the widget should decide, and click **generate**. A new Decide widget starts with an example already in the box, *Turn the lamp on when someone asks for light, dim it if they want to relax, and tell me if they sound annoyed.*, which the starter questions answer, so you can click **generate** straight away to see how it works. Edit it, or replace it with your own. The **examples** menu above the box puts other descriptions in it to start from: **lamp**, **video doorbell** (sort visitors into a delivery, a friend, a salesperson or someone unknown, and flag if they sound urgent), **mood** (happy, sad, angry or calm, and a score from very negative to very positive) and **robot pet** (come, sit, play and stop, and whether it's being praised or scolded).
 
 An AI model writes the questions, plus a handful of **test phrases**: examples of what someone might say, with the answers it intends for each. This happens only while you're building the patch; the patch itself runs on the fast decision model alone.
 
@@ -148,6 +148,7 @@ Wire **SpeechIn's next** into Decide's **trigger** along with SpeechIn's text in
 - **test phrases** and **test all** — see "Letting an AI write the questions".
 - **model** — the Ollama decision model. Click the box to pick from the decision models installed.
 - **address** — where Ollama runs: this computer (`http://localhost:11434`) or another computer on the network.
+- **behavior** — click to open the settings that follow, from **confidence** on. They're folded away because the defaults suit most patches.
 - **confidence** and **when unsure** — see above.
 - **hold the others when the first answers none** — see above.
 - **decide when the text changes, when trigger isn't wired** and **pause (ms)** — see "When it decides".

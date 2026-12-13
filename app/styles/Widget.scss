@@ -3353,6 +3353,26 @@ body.ntk-monitoring .monitorBlockOverlay {
             margin: 2px 0;
             font-size: 12px;
         }
+        .decideExamples {
+            float: right;
+            font-size: 10px;
+        }
+        // Folded by default (template's <details>).
+        details.decideBehavior > summary {
+            display: block;
+            list-style: none;
+            cursor: pointer;
+            margin: 2px 0;
+            font-size: 12px;
+            &::-webkit-details-marker { display: none; }
+            // Its own arrow - the page's styles hide the built-in one.
+            &::before {
+                content: '\25B8';   // right-pointing triangle
+                display: inline-block;
+                width: 12px;
+            }
+        }
+        details.decideBehavior[open] > summary::before { content: '\25BE'; }   // down-pointing
         textarea.decideRequest {
             display: block;
             box-sizing: border-box;
