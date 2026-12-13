@@ -7,6 +7,9 @@
  *
  * Text is shown in quotes, so "23" (text) and 23 (a number) look
  * different - a common cause of a patch not doing what you expect.
+ * A value that doesn't change sends nothing along a cable - Decide giving
+ * the same answer twice, say - so the trigger port adds an entry for the
+ * current value whenever it rises (wire Decide's next into it).
  * Called Watch, not Monitor: Monitor is the toolbar's board-monitoring
  * mode.
  */
@@ -14,9 +17,10 @@ define([
 	'backbone',
 	'rivets',
 	'views/item/WidgetMulti',
+	'utils/FormatTemplate',
 	'text!./template.js',
 ],
-function(Backbone, rivets, WidgetView, Template){
+function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 	'use strict';
 
 	var KEEP = 40;   // values remembered; the body shows as many as fit
@@ -29,6 +33,7 @@ function(Backbone, rivets, WidgetView, Template){
 		sources: [],
 
 		ins: [
+			{title: 'trigger', to: 'inTrigger', header: true},
 			{title: 'in', to: 'in'},
 		],
 		outs: [
@@ -56,7 +61,9 @@ function(Backbone, rivets, WidgetView, Template){
 				quoteText: true,      // text in quotes, numbers without
 				showTime: false,      // ms since the value before
 				count: 0,
+				inTrigger: 0,
 			});
+			this.lastTrigger = 0;
 		},
 
 		onRender: function() {
@@ -72,6 +79,17 @@ function(Backbone, rivets, WidgetView, Template){
 			// changedAttributes (see CLAUDE.md).
 			if(c.in !== undefined && !this.sameAsLast(c.in)) {
 				this.record(c.in);
+			}
+			// trigger rising past 512 records the current value again,
+			// even when it hasn't changed. On the rise only (see CLAUDE.md).
+			if(c.inTrigger !== undefined) {
+				var level = parseFloat(this.model.get('inTrigger')) || 0;
+				var rose = this.lastTrigger < 512 && level >= 512;
+				this.lastTrigger = level;
+				// Not when that value has only just arrived on in: a changed
+				// answer comes with its next pulse, and would show twice.
+				var justIn = this.log.length > 0 && this.sameAsLast(this.model.get('in')) && Date.now() - this.lastAt < 100;
+				if(rose && !justIn) { this.record(this.model.get('in'), true); }
 			}
 			if(c.quoteText !== undefined || c.showTime !== undefined) {
 				this.scheduleDraw();
@@ -92,14 +110,15 @@ function(Backbone, rivets, WidgetView, Template){
 			}
 		},
 
-		record: function(value) {
+		record: function(value, triggered) {
 			// Nothing wired yet: the initial empty value isn't a reading.
-			if(value === '' && this.log.length === 0) { return; }
+			if(value === '' && this.log.length === 0 && !triggered) { return; }
 			var now = Date.now();
 			this.log.unshift({
 				value: value,
 				isText: typeof value === 'string',
 				gap: this.lastAt ? now - this.lastAt : null,
+				triggered: !!triggered,
 			});
 			this.lastAt = now;
 			if(this.log.length > KEEP) { this.log.length = KEEP; }
@@ -140,6 +159,11 @@ function(Backbone, rivets, WidgetView, Template){
 			if(typeof v === 'object') {
 				try { return JSON.stringify(v); } catch(e) { return String(v); }
 			}
+			// Numbers to at most 4 decimal places, without trailing
+			// zeros: 0.123456 -> 0.1235, 3.5 stays 3.5.
+			if(typeof v === 'number' && isFinite(v) && v !== Math.round(v)) {
+				return FormatTemplate.toFixed(v, 4).replace(/\.?0+$/, '');
+			}
 			return String(v);
 		},
 
@@ -150,7 +174,7 @@ function(Backbone, rivets, WidgetView, Template){
 			var html = '';
 			for(var i = 0; i < this.log.length; i++) {
 				var e = this.log[i];
-				html += '<div class="watchLine' + (i === 0 ? ' latest' : '') + (e.isText ? ' text' : '') + '">' +
+				html += '<div class="watchLine' + (i === 0 ? ' latest' : '') + (e.isText ? ' text' : '') + (e.triggered ? ' triggered' : '') + '">' +
 					(showTime ? '<span class="watchGap">' + (e.gap === null ? '' : '+' + e.gap) + '</span>' : '') +
 					_.escape(this.show(e)) + '</div>';
 			}

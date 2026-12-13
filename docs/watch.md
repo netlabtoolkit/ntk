@@ -9,6 +9,7 @@ Put a Watch in the middle of a cable to see what's going through it. Whatever ar
 ## Contents
 
 - [How it works](#How-it-works)
+- [Repeated values](#Repeated-values)
 - [Text or number](#Text-or-number)
 - [Settings in the more panel](#Settings-in-the-more-panel)
 - [Notes](#Notes)
@@ -21,6 +22,11 @@ Put a Watch in the middle of a cable to see what's going through it. Whatever ar
 - **pause** freezes the list so you can read it. Values keep passing through and being counted; **resume** shows the latest again.
 - **clear** empties the list and the count.
 - A value is shown as soon as a cable is connected, even before it changes.
+- **Numbers** are shown to at most 4 decimal places: `0.123456` shows as `0.1235`. The value passed on is unchanged.
+
+## Repeated values
+
+A cable only carries a value when it changes: if Decide gives the same answer twice, nothing is sent the second time, so Watch has nothing new to show. To see every time something happens, wire a **next** port into Watch's **trigger** (the ▸ on the left of its title bar): each time trigger rises past 512, Watch adds an entry for its current value, marked ▸, even if it's the same as before. For Decide, wire its **next** into Watch's trigger and its outlet into Watch's inlet, and each decision gets a line.
 
 ## Text or number
 

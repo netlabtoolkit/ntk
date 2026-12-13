@@ -2501,6 +2501,8 @@ body.ntk-monitoring .monitorBlockOverlay {
         .watchLine.latest { color: #000; font-weight: bold; }
         .watchGap { color: #999; font-weight: normal; margin-right: 4px; }
         .watchEmpty { color: #999; font-style: italic; }
+        // Added by trigger, so it may repeat the one below.
+        .watchLine.triggered::before { content: '\25B8'; margin-right: 2px; color: #999; }
         .watchFoot {
             display: flex;
             align-items: center;
