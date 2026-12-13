@@ -28,7 +28,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 	return WidgetView.extend({
 		typeID: 'Watch',
 		className: 'watch',
-		categories: ['logic'],
+		categories: ['UI'],
 		template: _.template(Template),
 		sources: [],
 

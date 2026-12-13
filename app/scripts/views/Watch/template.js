@@ -1,6 +1,6 @@
 <div class="widgetAuthoring">
     <div class="headerPorts headerStart"><div class="inlet headerPort" data-field="inTrigger" alt="trigger" title="trigger: adds an entry for the current value when this rises past 512, even if the value hasn't changed - wire Decide's next here to see every decision">&#9656;</div></div>
-    <div class="widgetTop typeLogic">
+    <div class="widgetTop typeUI">
         <div class="title dragHandle">
             {widget:title} <div class="remove">×</div>
         </div>
