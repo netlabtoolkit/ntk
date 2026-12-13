@@ -81,6 +81,10 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			'change .decideGenProvider': 'onGenProviderChange',
 			'focus .decideGenModel': 'fetchGenModels',
 			'click .decideTests li': 'runTestPhrase',
+			'click .decideKeepTest': 'keepTestAnswers',
+			'click .decideRemoveTest': 'removeTest',
+			'click .decideAddTestButton': 'addTest',
+			'keydown .decideNewTest': 'onNewTestKey',
 			'click .decideTestAll': 'testAll',
 		},
 		// trigger / next are header ports (docs/trigger-and-next.md), as
@@ -780,13 +784,21 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 				var names = this.parsed.questions.map(function(q) { return q.name; }).filter(function(n) { return expect[n] !== undefined; });
 				if(!names.length) { names = _.keys(expect); }
 				var intended = names.map(function(n) { return expect[n]; }).join(', ');
-				var detail = 'Click to try it.' + (want ? ' Meant: ' + want + '.' : '');
+				var detail = 'Click to try it.' + (want ? ' Meant: ' + want + '.' : ' No intended answers yet.');
+				// A phrase you added has no intended answers until you
+				// keep what it gave: it shows what came out, not ✓/✗.
+				var open = r && r.checked === 0;
 				if(r) {
-					checked++;
-					if(r.ok) { right++; }
+					if(!open) {
+						checked++;
+						if(r.ok) { right++; }
+					}
 					detail += ' Got: ' + r.results.map(function(x) { return x.name + '=' + x.got + (x.ok === false ? ' ✗' : ''); }).join(', ') + '.';
 				}
-				return {index: i, phrase: t.phrase, intended: intended ? '(' + intended + ')' : '', mark: r ? (r.ok ? '✓' : '✗') : '·', pass: !!(r && r.ok), fail: !!(r && !r.ok), detail: detail};
+				return {index: i, phrase: t.phrase, intended: intended ? '(' + intended + ')' : '',
+					got: open ? '→ ' + r.results.map(function(x) { return x.got; }).join(', ') : '',
+					canKeep: !!open,
+					mark: r ? (open ? '?' : r.ok ? '✓' : '✗') : '·', pass: !!(r && r.ok && !open), fail: !!(r && !r.ok), detail: detail};
 			}, this);
 			this.model.set({
 				tests: tests,
@@ -817,6 +829,61 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			if(!t) { return; }
 			this.model.set('in', t.phrase);
 			this.decide(false);
+		},
+
+		// Your own test phrases: added with no intended answers, tried at
+		// once (outlets untouched); keep saves what came out as intended.
+		onNewTestKey: function(e) {
+			if(e.key === 'Enter') { e.preventDefault(); this.addTest(); }
+		},
+
+		addTest: function(e) {
+			if(e) { e.preventDefault(); }
+			var $in = this.$('.decideNewTest');
+			var phrase = String($in.val() || '').trim();
+			if(!phrase) { return; }
+			var phrases = (this.model.get('testPhrases') || []).slice();
+			phrases.push({phrase: phrase, expect: {}});
+			$in.val('');
+			this.model.set('testPhrases', phrases);   // clears the marks (onModelChange)
+			this.testAll();
+		},
+
+		keepTestAnswers: function(e) {
+			e.preventDefault();
+			e.stopPropagation();   // not a click on the phrase itself
+			var i = parseInt($(e.currentTarget).closest('li').attr('data-index'), 10);
+			var r = (this._testResults || {})[i];
+			var phrases = (this.model.get('testPhrases') || []).slice();
+			if(!r || !phrases[i]) { return; }
+			var expect = {};
+			r.results.forEach(function(x) { if(x.got !== '') { expect[x.name] = x.got; } });
+			phrases[i] = {phrase: phrases[i].phrase, expect: expect};
+			var results = this._testResults;
+			this.model.set('testPhrases', phrases);
+			// Still right - it's what just came out.
+			this._testResults = results;
+			this._testResults[i] = {ok: true, checked: r.results.length,
+				results: r.results.map(function(x) { return {name: x.name, got: x.got, want: x.got, ok: true}; })};
+			this.renderTests();
+		},
+
+		removeTest: function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+			var i = parseInt($(e.currentTarget).closest('li').attr('data-index'), 10);
+			var phrases = (this.model.get('testPhrases') || []).slice();
+			if(!phrases[i]) { return; }
+			phrases.splice(i, 1);
+			// The other phrases keep their marks, moved up past the gap.
+			var old = this._testResults || {}, kept = {};
+			_.each(old, function(r, k) {
+				k = parseInt(k, 10);
+				if(k < i) { kept[k] = r; } else if(k > i) { kept[k - 1] = r; }
+			});
+			this.model.set('testPhrases', phrases);   // clears the marks (onModelChange)
+			this._testResults = kept;
+			this.renderTests();
 		},
 
 		// Every phrase, one after another, without touching the outlets.

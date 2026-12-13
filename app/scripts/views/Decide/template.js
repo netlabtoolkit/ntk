@@ -80,18 +80,21 @@
                 <code>name: score low &lt; mid &lt; high</code><br>
                 then the question on an indented line
             </div>
-            <div class="decideTests" rv-show="widget:hasTests">
-                <span class="decideHeading">test phrases</span>
-                <button type="button" class="decideTestAll" rv-class-busy="widget:testing" title="Decide on every phrase (the outlets don't change) and mark each one that comes out as intended">test all</button>
-                <span class="decideTestSummary" rv-text="widget:testSummary"></span>
+            <details class="decideTests decideFold">
+                <summary title="Example phrases to check the questions with - folded until you need them">test phrases <span class="decideTestSummary" rv-text="widget:testSummary"></span></summary>
+                <button type="button" class="decideTestAll" rv-show="widget:hasTests" rv-class-busy="widget:testing" title="Decide on every phrase (the outlets don't change) and mark each one that comes out as intended">test all</button>
                 <ul>
-                    <li rv-each-test="widget:tests" rv-data-index="test.index" rv-class-pass="test.pass" rv-class-fail="test.fail" rv-title="test.detail"><span class="decideMark" rv-text="test.mark"></span><span rv-text="test.phrase"></span> <span class="decideIntended" rv-text="test.intended"></span></li>
+                    <li rv-each-test="widget:tests" rv-data-index="test.index" rv-class-pass="test.pass" rv-class-fail="test.fail" rv-title="test.detail"><span class="decideMark" rv-text="test.mark"></span><span rv-text="test.phrase"></span> <span class="decideIntended" rv-text="test.intended"></span><span class="decideGot" rv-text="test.got"></span> <a href="#" class="decideKeepTest" rv-show="test.canKeep" title="These answers are right: keep them as what this phrase should give, so test all checks it from now on">keep</a> <a href="#" class="decideRemoveTest" title="Remove this phrase">×</a></li>
                 </ul>
-            </div>
+                <div class="decideAddTest">
+                    <input class="decideNewTest" type="text" spellcheck="false" placeholder="add a phrase to test…" title="Type something someone might say and press Enter (or add). Decide tries it and shows the answers; click keep if they're right.">
+                    <button type="button" class="decideAddTestButton" title="Add this phrase and try it">add</button>
+                </div>
+            </details>
             <hr>
             <label>model</label> <input class="decideModel" type="text" list="" spellcheck="false" rv-value="widget:model" title="An Ollama decision model. tev1:4b is quick and fits a 16 GB Mac; nimble is more accurate but needs about 18 GB of memory; kev:4b-mlx-bf16 is faster but weaker on score questions."><datalist class="decideModelList"></datalist><br>
             <label>address</label> <input class="decideBaseURL" type="text" spellcheck="false" rv-value="widget:baseURL" title="Where Ollama runs - this Mac (http://localhost:11434) or another computer on the network"><br>
-            <details class="decideBehavior">
+            <details class="decideBehavior decideFold">
             <summary title="How the outlets react - the defaults suit most patches">behavior</summary>
             <label>confidence</label> <input class="moreParam" type="text" rv-value="widget:threshold" title="0 to 1. A choice (or a yes/no sending 0 or 1023) less sure than this doesn't change its outlet, so outputs don't flicker on unclear text. 0.5 held back almost every wrong answer in testing. Yes/no probabilities and scores always update."><br>
             <label class="decideUnsureLabel">when unsure</label> <select class="decideUnsure" rv-value="widget:unsure" title="What a choice outlet (or a yes/no sending 0 or 1023) does when its answer is below the confidence. Keep: stays as it was - for commands, so unclear speech doesn't switch things off. Send none: sends none (or 0) - for outlets that show what's happening now, so they don't go stale.">

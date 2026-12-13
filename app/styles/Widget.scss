@@ -3397,8 +3397,8 @@ body.ntk-monitoring .monitorBlockOverlay {
             float: right;
             font-size: 10px;
         }
-        // Folded by default (template's <details>).
-        details.decideBehavior > summary {
+        // Folded by default (template's <details>): test phrases, behavior.
+        details.decideFold > summary {
             display: block;
             list-style: none;
             cursor: pointer;
@@ -3412,7 +3412,32 @@ body.ntk-monitoring .monitorBlockOverlay {
                 width: 12px;
             }
         }
-        details.decideBehavior[open] > summary::before { content: '\25BE'; }   // down-pointing
+        details.decideFold[open] > summary::before { content: '\25BE'; }   // down-pointing
+        // Test phrases you added: what came out, keep, remove, add.
+        .decideTests {
+            .decideGot { color: #555; }
+            .decideKeepTest, .decideRemoveTest {
+                font-size: 10px;
+                color: #1565c0;
+                text-decoration: none;
+                margin-left: 2px;
+            }
+            .decideRemoveTest { color: #999; }
+            .decideAddTest {
+                display: flex;
+                gap: 4px;
+                margin-top: 4px;
+                input.decideNewTest { flex: 1; font-size: 11px; min-width: 0; }
+            }
+            .decideAddTestButton {
+                padding: 1px 6px;
+                border: 1px solid #98a6ac;
+                border-radius: 3px;
+                background-color: #fff;
+                font-size: 10px;
+                cursor: pointer;
+            }
+        }
         textarea.decideRequest {
             display: block;
             box-sizing: border-box;

@@ -65,6 +65,9 @@
 	.widget .propScrub:hover { background-color: rgba(255, 255, 255, 0.12); }
 	.widget .propScrub.scrubbing { color: #000 !important; }
 
+	.decide .decideTests .decideGot { color: #bbb !important; }
+	.decide .decideTests .decideKeepTest { color: #8ab4f8 !important; }
+
 	// Watch's list is hardcoded black in Widget.scss.
 	.watch .widgetBody .watchLine { color: #999 !important; }
 	.watch .widgetBody .watchLine.latest { color: #eee !important; }
@@ -82,7 +85,7 @@
 	.decide .decideLine.low .decideBar, .decide .decideLine.held .decideBar { background-color: #3a3d44 !important; }
 	.decide .decideLine.flash { animation-name: decideFlashDark !important; }
 	// Decide / Generate / Use / Keep / Test all buttons.
-	.decide .decideButton, .decide .widgetBottom .content .decideGenerate, .decide .widgetBottom .content .decideKeep, .decide .widgetBottom .content .decideTestAll, .decide .widgetBottom .content .decideWiden {
+	.decide .decideButton, .decide .widgetBottom .content .decideGenerate, .decide .widgetBottom .content .decideKeep, .decide .widgetBottom .content .decideTestAll, .decide .widgetBottom .content .decideWiden, .decide .widgetBottom .content .decideAddTestButton {
 		background-color: #3a3d44 !important; color: #eee !important; border-color: #5a5d66 !important;
 	}
 	.decide .widgetBottom .content .decideUse { background-color: #2f5a33 !important; color: #eee !important; border-color: #4f7a53 !important; }

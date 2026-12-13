@@ -86,6 +86,8 @@ An AI model writes the questions, plus a handful of **test phrases**: examples o
 - **Nothing changes until you say so.** The new questions appear in a yellow box, with a note of what each outlet will carry instead (`out1: lights → visitor`) — a cable on out1 will now carry the new answer. Click **use this** to take them, or **keep mine**.
 - **Then it tests them.** After **use this**, Decide runs every test phrase through the decision model (the outlets don't change) and marks each one ✓ if it came out as intended, ✗ if not. Hover over a phrase to see what was meant and what came out. A ✗ usually means a question needs rewording: edit it in the questions box, and click **test all** again.
 - **Click a test phrase** to send it through the widget like real input, outlets included — a quick way to try the rest of your patch.
+- **The test phrases are folded away** under a **test phrases** heading, with the score next to it (`5 of 8 as intended`). Click the heading to open them.
+- **Add your own.** Type something someone might say in **add a phrase to test…** at the bottom and press Enter. Decide tries it straight away and shows what came out (`? hey, it's me → friend, no`). If that's right, click **keep**: those answers become what the phrase should give, and **test all** checks it from then on. If not, reword a question until it comes out right, then keep it. **×** removes a phrase. Your phrases are saved with the patch, alongside the generated ones.
 
 <img src="images/decide-tests.png" width="300" alt="Test phrases after test all: 5 of 8 as intended, each phrase with a green check or red cross and its intended answers in brackets, e.g. I have a package for you (delivery, no)">
 
@@ -145,7 +147,7 @@ Wire **SpeechIn's next** into Decide's **trigger** along with SpeechIn's text in
 
 - **describe it** and **generate** — see "Letting an AI write the questions".
 - **questions** — the questions, as above. **wider** next to it doubles the width of the panel, for long question lines; **narrower** puts it back. The width is saved with the patch.
-- **test phrases** and **test all** — see "Letting an AI write the questions".
+- **test phrases** (folded), **test all** and **add a phrase to test** — see "Letting an AI write the questions".
 - **model** — the Ollama decision model. Click the box to pick from the decision models installed.
 - **address** — where Ollama runs: this computer (`http://localhost:11434`) or another computer on the network.
 - **behavior** — click to open the settings that follow, from **confidence** on. They're folded away because the defaults suit most patches.
