@@ -32,7 +32,7 @@
             <input class="concatFormat moreParam" type="text" rv-value="widget:format" placeholder="&lt;1&gt; &lt;2&gt;" title="optional: replaces the separator join - type text with &lt;1&gt; to &lt;4&gt; where the inputs go"><br>
             <label title="decimal places for numbers, 0 to 4; empty shows them as they arrive">decimals</label>
             <input class="concatDecimals moreParam" type="text" pattern="[0-9]*" rv-value="widget:decimals" title="decimal places for numbers, 0 to 4; empty shows them as they arrive"><br>
-            <div class="hint">&lt;1:2&gt; pads to 2 digits, &lt;1+&gt; adds a sign</div>
+            <div class="hint">&lt;1.2&gt; 2 decimals, &lt;1:2&gt; pads to 2 digits, &lt;1+&gt; adds a sign</div>
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/concat/" target="_blank">Widget help</a>
         </div>

@@ -52,18 +52,21 @@ The same placeholders as the [Display](https://www.netlabtoolkit.org/documentati
 | Placeholder | Shows | Input 5 | Input -5 | Input 0 |
 |---|---|---|---|---|
 | `<1>` | Input 1, with the **decimals** setting | `5` | `-5` | `0` |
-| `<1:2>` | The same, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
+| `<1.2>` | Input 1 with 2 decimal places (0 to 4), whatever **decimals** is set to | `5.00` | `-5.00` | `0.00` |
+| `<1:2>` | Input 1, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
 | `<1+>` | The same, always with a sign; zero gets a space where the sign goes | `+5` | `-5` | ` 0` |
 | `<1+:2>` | Sign and padding together | `+05` | `-05` | ` 00` |
 
 - The padding width is a single digit, 1 to 9.
+- They combine in the order sign, decimals, padding: `<1+.1:2>` gives `+05.0`.
+- `<1:2>` is not decimals: it pads the whole number part. Use `<1.2>` for 2 decimal places.
 - Text values (not numbers) are never padded or signed.
 
 A clock: wire hour, minute and second into **in 1** to **in 3**, set **decimals** to `0`, and **format** to `<1:2>:<2:2>:<3:2>`. Concat sends `14:05:09`.
 
 ## Decimals
 
-**decimals** in the more panel sets how many decimal places numbers are shown with, `0` to `4`, in the join and in a format. Leave it empty to show numbers as they arrive.
+**decimals** in the more panel sets how many decimal places numbers are shown with, `0` to `4`, in the join and in a format. Leave it empty to show numbers as they arrive. In a format, a placeholder such as `<2.1>` sets the decimals for that one input instead.
 
 - A sensor reading of `21.4719` with **decimals** `1` becomes `21.5`, so SpeechOut says "twenty-one point five" instead of every digit.
 - A fixed number of decimals also keeps a line from changing width as the value changes.

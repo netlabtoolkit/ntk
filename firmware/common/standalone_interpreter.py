@@ -1039,18 +1039,20 @@ def _eval_encoder(values, state, now):
         _encoder_set_count(values, _num(set_value))
 
 
-def _concat_value_text(values, n):
+def _concat_value_text(values, n, places=None):
     """Input n (1-4) as Concat shows it: (text, is_number). A number gets
-    the widget's decimals setting (0-4); with none it is shown as it
-    arrives - Concat.js's rebuild() via FormatTemplate.fixed()."""
+    `places` decimals if given (a <1.2> placeholder), else the widget's
+    decimals setting (0-4); with neither it is shown as it arrives -
+    Concat.js's rebuild() via FormatTemplate.fixed()."""
     v = values.get('in%d' % n, '')
     if v is None or v == '':
         return '', False
     if isinstance(v, (int, float)) and not isinstance(v, bool):
-        try:
-            places = int(values.get('decimals'))
-        except (TypeError, ValueError):
-            places = None
+        if places is None:
+            try:
+                places = int(values.get('decimals'))
+            except (TypeError, ValueError):
+                places = None
         if places is None or places < 0:
             if isinstance(v, float) and v == int(v):
                 return str(int(v)), True   # 512.0 -> "512", as in JS
@@ -1062,7 +1064,7 @@ def _concat_value_text(values, n):
 def _eval_concat(values, state, now):
     fmt = values.get('format', '')
     if isinstance(fmt, str) and fmt != '':
-        values['out1'] = _fill_format(fmt, '1234', lambda n: _concat_value_text(values, n))
+        values['out1'] = _fill_format(fmt, '1234', lambda n, places: _concat_value_text(values, n, places))
         return
     sep = values.get('separator', ', ')
     if sep is None:
@@ -1075,16 +1077,19 @@ def _eval_concat(values, state, now):
     values['out1'] = sep.join(parts)
 
 
-def _display_value_text(values, n):
+def _display_value_text(values, n, places=None):
     """Input n (1-3) as Display shows it: (text, is_number). A number is
     given a fixed count of decimal places, set per line in the widget
     (line<n>Decimals; 2 if missing or unusable, capped at 4), matching
     Display.js's formatValue() on the live-connection side - see that
-    comment for why. 0 gives whole numbers (14, not 14.00)."""
+    comment for why. 0 gives whole numbers (14, not 14.00). `places`,
+    from a <1.2> placeholder, overrides the line's setting."""
     v = values.get('in%d' % n)
     if v is None or v == '':
         return '', False
     if isinstance(v, (int, float)) and not isinstance(v, bool):
+        if places is not None:
+            return ('%%.%df' % min(places, 4)) % v, True
         try:
             places = int(values.get('line%dDecimals' % n))
         except (TypeError, ValueError):
@@ -1124,16 +1129,18 @@ def _display_with_sign(text):
 
 def _display_format(fmt, values):
     """A Display line's format: <1> <2> <3> are its three inputs."""
-    return _fill_format(fmt, '123', lambda n: _display_value_text(values, n))
+    return _fill_format(fmt, '123', lambda n, places: _display_value_text(values, n, places))
 
 
 def _fill_format(fmt, digits, value_text):
     """A format string with its placeholders filled in - ported from
     utils/FormatTemplate.js (Display, Concat): <1> inserts input 1 (any
-    of `digits`; value_text(n) gives (text, is_number)), <2:2> pads a
-    number's whole part with zeros to 2 digits (one digit of width),
-    <2+> always gives a number a sign (a space for zero), and <2+:2>
-    does both. Anything else is kept as typed. Scanned by hand rather
+    of `digits`; value_text(n, places) gives (text, is_number), places
+    None for the widget's own decimals), <2.1> gives a number 1 decimal
+    place (0-4), <2:2> pads its whole part with zeros to 2 digits (one
+    digit of width), <2+> always gives it a sign (a space for zero).
+    They combine in that order: <2+.1:2>. Anything else is kept as
+    typed. Scanned by hand rather
     than with `re`, which not every board's CircuitPython build
     includes."""
     out = []
@@ -1146,15 +1153,17 @@ def _fill_format(fmt, digits, value_text):
             sign = fmt[j] == '+'
             if sign:
                 j += 1
-            end = -1
+            places = None
+            if j + 1 < length and fmt[j] == '.' and fmt[j + 1] in '0123456789':
+                places = int(fmt[j + 1])
+                j += 2
             pad = 0
-            if j < length and fmt[j] == '>':
-                end = j
-            elif j + 2 < length and fmt[j] == ':' and fmt[j + 1] in '0123456789' and fmt[j + 2] == '>':
+            if j + 1 < length and fmt[j] == ':' and fmt[j + 1] in '0123456789':
                 pad = int(fmt[j + 1])
-                end = j + 2
+                j += 2
+            end = j if j < length and fmt[j] == '>' else -1
             if end >= 0:
-                text, is_number = value_text(n)
+                text, is_number = value_text(n, places)
                 if pad and is_number:
                     text = _display_zero_pad(text, pad)
                 if sign and is_number:

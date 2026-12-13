@@ -3,6 +3,8 @@
  * widgets with a "format" field (Display, Concat). The number is one of
  * the widget's inputs, top to bottom:
  *   <2>     input 2, as the widget formats it (decimals etc.)
+ *   <2.1>   a number with 1 decimal place (0-4), whatever the
+ *           widget's decimals setting
  *   <2:2>   the same, with a number's whole part padded with zeros to
  *           at least 2 digits (5 -> "05") - what a clock needs. One
  *           digit, 1-9; text values are never padded.
@@ -10,6 +12,7 @@
  *           sign doesn't shift the line: "+5", "-5", and " 0" - a space
  *           where the sign goes - for zero. Combines with padding:
  *           <2+:2> -> "+05".
+ * They combine in that order: <2+.1:2> -> "+05.0".
  * Anything else in the string is kept as typed. The standalone
  * interpreter's _fill_format mirrors this exactly.
  */
@@ -42,15 +45,19 @@ define([], function() {
 	 *
 	 * @param {string} format
 	 * @param {number} count - how many inputs (placeholders <1>..<count>)
-	 * @param {function} valueOf - n -> {value: raw value, text: formatted}
+	 * @param {function} valueOf - n -> {value: raw value, text: formatted
+	 *                    with the widget's own decimals}
 	 * @return {string}
 	 */
 	function fill(format, count, valueOf) {
-		var re = new RegExp('<([1-' + count + '])(\\+)?(?::(\\d))?>', 'g');
-		return String(format).replace(re, function(match, n, sign, pad) {
+		var re = new RegExp('<([1-' + count + '])(\\+)?(?:\\.(\\d))?(?::(\\d))?>', 'g');
+		return String(format).replace(re, function(match, n, sign, places, pad) {
 			var input = valueOf(parseInt(n, 10));
 			var text = input.text;
 			var isNumber = typeof input.value === 'number' && text !== '';
+			if(places !== undefined && places !== '' && isNumber) {
+				text = input.value.toFixed(Math.min(parseInt(places, 10), 4));
+			}
 			if(pad && isNumber) { text = zeroPad(text, parseInt(pad, 10)); }
 			if(sign && isNumber) { text = withSign(text); }
 			return text;

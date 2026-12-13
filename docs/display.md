@@ -63,13 +63,16 @@ Each line also has an optional **format** field. When it is filled in, it replac
 | Placeholder | Shows | Input 5 | Input -5 | Input 0 |
 |---|---|---|---|---|
 | `<1>` | Input 1, with input 1's **decimals** setting | `5` | `-5` | `0` |
-| `<1:2>` | The same, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
+| `<1.2>` | Input 1 with 2 decimal places (0 to 4), whatever input 1's **decimals** is set to | `5.00` | `-5.00` | `0.00` |
+| `<1:2>` | Input 1, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
 | `<1+>` | The same, always with a sign; zero gets a space where the sign goes | `+5` | `-5` | ` 0` |
 | `<1+:2>` | Sign and padding together | `+05` | `-05` | ` 00` |
 
 (The examples use **decimals** `0`; with `2` they would read `5.00`, `+5.00` and so on.)
 
 - The padding width is a single digit, 1 to 9.
+- They combine in the order sign, decimals, padding: `<1+.1:2>` gives `+05.0`.
+- `<1:2>` is not decimals: it pads the whole number part. Use `<1.2>` for 2 decimal places.
 - Text values (not numbers) are never padded or signed; they are shown as they arrive.
 - Everything else in the field is shown as typed, so labels and units go around the placeholders: `Speed <1+>`, `<1:2>:<2:2>`.
 
