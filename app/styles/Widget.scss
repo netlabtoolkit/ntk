@@ -2484,6 +2484,43 @@ body.ntk-monitoring .monitorBlockOverlay {
     &.ui-resizable-resizing { opacity: 0.9; }
 }
 
+// Watch widget (app/scripts/views/Watch/) - the values passing through,
+// newest at the top, in Concat's small font.
+.watch {
+    .widgetBody {
+        .watchLog {
+            margin: 2px 2px 0;
+            height: 88px;
+            overflow: hidden;
+            font-size: 0.8em;
+            line-height: 1.25;
+            color: #000;
+            word-break: break-word;
+        }
+        .watchLine { color: #777; }
+        .watchLine.latest { color: #000; font-weight: bold; }
+        .watchGap { color: #999; font-weight: normal; margin-right: 4px; }
+        .watchEmpty { color: #999; font-style: italic; }
+        .watchFoot {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            margin: 0 2px;
+            font-size: 9px;
+            .watchCount { flex: 1; color: #888; }
+            button {
+                font-size: 9px;
+                padding: 0 3px;
+                border: 1px solid #98a6ac;
+                border-radius: 3px;
+                background: #fff;
+                cursor: pointer;
+                &.on { background: #ffe082; }
+            }
+        }
+    }
+}
+
 // Concat widget (app/scripts/views/Concat/) - joins up to 4 string/
 // number inlets into one string with a configurable separator.
 .concat {

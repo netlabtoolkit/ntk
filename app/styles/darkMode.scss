@@ -65,6 +65,12 @@
 	.widget .propScrub:hover { background-color: rgba(255, 255, 255, 0.12); }
 	.widget .propScrub.scrubbing { color: #000 !important; }
 
+	// Watch's list is hardcoded black in Widget.scss.
+	.watch .widgetBody .watchLine { color: #999 !important; }
+	.watch .widgetBody .watchLine.latest { color: #eee !important; }
+	.watch .widgetBody .watchFoot button { background: #3a3d44 !important; color: #ddd !important; border-color: #555 !important; }
+	.watch .widgetBody .watchFoot button.on { background: #6b5a1a !important; }
+
 	// Concat's result is hardcoded black in Widget.scss.
 	.concat .widgetBody .concatResult { color: #eee !important; }
 

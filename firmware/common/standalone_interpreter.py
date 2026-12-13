@@ -132,7 +132,7 @@ import neopixel_output
 PORTABLE_TYPE_IDS = frozenset([
     'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveSensor',
     'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count',
-    'Concat', 'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut',
+    'Concat', 'Watch', 'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut',
     'CloudIn', 'CloudOut', 'Display', 'NeoPixel', 'Encoder',
     'DCCThrottle', 'DCCFunction', 'Scene', 'Cases',
 ])
@@ -2036,6 +2036,7 @@ OUTS_BY_TYPE = {
     'Mix': [('output', 'out1')],
     'Count': [('output', 'out1'), ('done', 'done')],
     'Concat': [('out1', 'out1')],  # Concat writes out1 directly, no separate internal field
+    'Watch': [('in', 'out')],  # passes its input straight through (the list is app-only)
     'Pulse': [('output', 'out1'), ('done', 'out2')],
     'Tween': [('output', 'out1'), ('done', 'out2')],
     'Splitter': [('outA', 'out1'), ('outB', 'out2'), ('outC', 'out3'), ('outD', 'out4')],

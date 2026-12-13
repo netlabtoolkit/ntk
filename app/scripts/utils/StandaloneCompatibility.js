@@ -13,7 +13,7 @@ function () {
 	// deliberately left out despite the category match.
 	var PORTABLE_TYPE_IDS = [
 		'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveSensor',
-		'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count', 'Concat',
+		'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count', 'Concat', 'Watch',
 		'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut', 'CloudIn', 'CloudOut',
 		'Display', 'NeoPixel', 'Encoder', 'DCCThrottle', 'DCCFunction', 'Scene', 'Cases',
 	];
