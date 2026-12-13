@@ -37,7 +37,7 @@
         <div class="tab"><p>more</p></div>
         <div class="content" rv-class-decidewide="widget:wide">
             <div class="decideHeading">describe it, and an AI writes the questions
-                <select class="decideExamples" title="Put an example description in the box, to generate from or edit">
+                <select class="decideExamples" title="Example descriptions: shows the one in the box. Pick one to put it in the box, to generate from or edit.">
                     <option value="">examples</option>
                     <option value="lamp">lamp</option>
                     <option value="doorbell">video doorbell</option>

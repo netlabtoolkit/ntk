@@ -75,6 +75,7 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			'click .decideGenerate': 'generate',
 			'click .decideWiden': 'toggleWide',
 			'change .decideExamples': 'pickExample',
+			'input .decideRequest': 'showExample',
 			'click .decideUse': 'usePreview',
 			'click .decideKeep': 'keepMine',
 			'click .decideSetupKey': 'setupKey',
@@ -185,6 +186,7 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 				genModel: get('genModel', ''),
 				// The more panel at double width, for long question lines.
 				wide: get('wide', false),
+				example: get('example', ''),   // the example last picked, for the menu's label
 				testPhrases: get('testPhrases', []),
 				genStatus: '',
 				genError: false,
@@ -220,6 +222,7 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			this.$('.decideGenModel').attr('list', listID + '-gen');
 			this.nameOutlets();
 			this.renderGutter();
+			this.showExample();
 			if(!window.ntkElectron || !window.ntkElectron.decide) {
 				this.setStatus('needs the desktop app', '', true);
 				return;
@@ -634,11 +637,33 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 		},
 
 		pickExample: function(e) {
-			var text = EXAMPLE_REQUESTS[e.currentTarget.value];
+			var key = e.currentTarget.value;
+			var text = EXAMPLE_REQUESTS[key];
 			e.currentTarget.value = '';   // back to "examples", so the same one can be picked again
-			if(!text) { return; }
-			this.model.set('request', text);
+			if(!text) { this.showExample(); return; }
+			this.model.set({request: text, example: key});
 			this.$('.decideRequest').val(text);
+			this.showExample();
+		},
+
+		// The menu shows the example that's in the box ("video doorbell");
+		// edited, it reads "video doorbell (edited)", and picking that
+		// example again puts the original back.
+		showExample: function() {
+			var $menu = this.$('.decideExamples');
+			if(!$menu.length) { return; }
+			var request = String(this.$('.decideRequest').val() || this.model.get('request') || '').trim();
+			var match = _.find(_.keys(EXAMPLE_REQUESTS), function(k) { return EXAMPLE_REQUESTS[k].trim() === request; });
+			var picked = this.model.get('example');
+			var $first = $menu.find('option[value=""]');
+			if(match) {
+				$first.text('examples');
+				$menu.val(match);
+			} else {
+				var name = picked && $menu.find('option[value="' + picked + '"]').text();
+				$first.text(name ? name + ' (edited)' : 'examples');
+				$menu.val('');
+			}
 		},
 
 		toggleWide: function() {
@@ -972,6 +997,9 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 				// Marks from the old questions no longer say anything.
 				this._testResults = {};
 				this.renderTests();
+			}
+			if(changed.request !== undefined || changed.example !== undefined) {
+				this.showExample();
 			}
 			if(changed.testPhrases !== undefined) {
 				this._testResults = {};
