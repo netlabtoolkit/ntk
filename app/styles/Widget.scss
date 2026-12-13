@@ -2491,7 +2491,8 @@ body.ntk-monitoring .monitorBlockOverlay {
         .watchLog {
             margin: 2px 2px 0;
             height: 88px;
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;     // scroll back through older values
             font-size: 0.8em;
             line-height: 1.25;
             color: #000;

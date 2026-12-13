@@ -17,7 +17,7 @@ Put a Watch in the middle of a cable to see what's going through it. Whatever ar
 ## How it works
 
 - **Wire it in between two widgets**: the cable from the first into Watch's inlet, and Watch's outlet into the second. Or wire only the inlet, to watch a value without passing it on.
-- **The newest value is at the top, in bold.** Older ones fade below it; the body shows as many as fit.
+- **The newest value is at the top, in bold.** Older ones are in grey below it; scroll the list to see them all. While you're scrolled down, new values arrive at the top without moving what you're reading.
 - **The number at the bottom** counts the values that have arrived since the last clear.
 - **pause** freezes the list so you can read it. Values keep passing through and being counted; **resume** shows the latest again.
 - **clear** empties the list and the count.

@@ -178,7 +178,12 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 					(showTime ? '<span class="watchGap">' + (e.gap === null ? '' : '+' + e.gap) + '</span>' : '') +
 					_.escape(this.show(e)) + '</div>';
 			}
+			// Scrolled down to read older values: keep them where they
+			// are as new ones arrive at the top.
+			var el = $log[0];
+			var top = el.scrollTop, height = el.scrollHeight;
 			$log.html(html || '<div class="watchEmpty">waiting for a value</div>');
+			if(top > 0) { el.scrollTop = top + (el.scrollHeight - height); }
 		},
 	});
 });
