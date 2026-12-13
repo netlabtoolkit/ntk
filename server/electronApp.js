@@ -346,6 +346,16 @@ ipcMain.handle('llm-show-document-in-folder', function(event, opts) {
 });
 
 var mainWindow = null;
+
+// Save-and-quit on SIGUSR2, for buildScripts/rebuildRelaunch.sh: Claude
+// rebuilds after a change and reopens NTK, so the patch is saved without
+// the "Save changes?" prompt. If the save fails, NTK stays open and says
+// so, and the script stops without building. Set up in createWindow.
+var saveAndQuit = null;
+process.on('SIGUSR2', function() {
+	if (saveAndQuit) { saveAndQuit(); } else { app.quit(); }
+});
+
 // Help > Board Pinouts windows, by image path.
 var pinoutWindows = {};
 
@@ -532,6 +542,23 @@ app.on('ready', function() {
 		  detail: 'Choose Cancel to keep NTK open, then try File > Save or Export.',
 	  });
 	  return retry.response === 0;
+  };
+  saveAndQuit = async function() {
+	  if(!mainWindow) { app.quit(); return; }
+	  var saved = await Promise.race([
+		  mainWindow.webContents.executeJavaScript('window.app.savePatchAndWait ? window.app.savePatchAndWait() : false').catch(function() { return false; }),
+		  new Promise(function(resolve) { setTimeout(function() { resolve(false); }, 7000); }),
+	  ]);
+	  if(!saved) {
+		  dialog.showMessageBox(mainWindow, {
+			  type: 'warning',
+			  message: "NTK couldn't save your patch, so it was not rebuilt.",
+			  detail: 'It is still open. Try File > Save, then ask for the rebuild again.',
+		  });
+		  return;
+	  }
+	  closeConfirmed = true;
+	  app.quit();
   };
   mainWindow.on('close', function(e) {
 	  saveWindowBounds();
