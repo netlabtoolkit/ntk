@@ -3275,6 +3275,9 @@ body.ntk-monitoring .monitorBlockOverlay {
     // "lights: choice on | off | dim | none=Not about the lights".
     .widgetBottom .content {
         width: 300px;
+        // The "wider" button next to questions.
+        &.decidewide { width: 560px; }
+        .decideWiden { float: right; }
 
         .decideEditor {
             position: relative;
@@ -3363,7 +3366,7 @@ body.ntk-monitoring .monitorBlockOverlay {
             select { font-size: 10px; max-width: 82px; }
             input.decideGenModel { width: 120px; font-size: 10px; }
         }
-        .decideGenerate, .decideUse, .decideKeep, .decideTestAll {
+        .decideGenerate, .decideUse, .decideKeep, .decideTestAll, .decideWiden {
             padding: 1px 6px;
             border: 1px solid #98a6ac;
             border-radius: 3px;

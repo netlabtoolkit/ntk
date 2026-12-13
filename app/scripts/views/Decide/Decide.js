@@ -21,6 +21,9 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 		'        What does the speaker want the lights to do?',
 		'upset:  yes/no Is the speaker frustrated or annoyed?',
 	].join('\n');
+	// A new widget's describe box: the description the starter questions
+	// answer, so generate works straight away and shows what to write.
+	var STARTER_REQUEST = 'Turn the lamp on when someone asks for light, dim it if they want to relax, and tell me if they sound annoyed.';
 
 	var DEFAULT_MODEL = 'tev1:4b';
 	var DEFAULT_BASE_URL = 'http://localhost:11434';
@@ -62,6 +65,7 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			'mousedown .decideErrors li': 'jumpToError',
 			'focus .decideModel': 'fetchModels',
 			'click .decideGenerate': 'generate',
+			'click .decideWiden': 'toggleWide',
 			'click .decideUse': 'usePreview',
 			'click .decideKeep': 'keepMine',
 			'click .decideSetupKey': 'setupKey',
@@ -163,9 +167,11 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 
 				// Generate: a plain description -> an LLM writes the script
 				// and test phrases (only while building, never at run time).
-				request: get('request', ''),
+				request: get('request', STARTER_REQUEST),
 				genProvider: get('genProvider', ''),
 				genModel: get('genModel', ''),
+				// The more panel at double width, for long question lines.
+				wide: get('wide', false),
 				testPhrases: get('testPhrases', []),
 				genStatus: '',
 				genError: false,
@@ -589,19 +595,19 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 
 		// ---- Generate: an LLM writes the questions ----
 
-		// A new widget's generator: Anthropic if a key is set up (it wrote
-		// the best questions in the spike, in ~3 s), else a local Ollama
-		// chat model.
+		// A new widget's generator: a local Ollama chat model, like the
+		// decision model - no key needed, nothing leaves the computer
+		// (Phil, 2026-12-13; it used to be Anthropic when a key was set
+		// up). Anthropic and GreenPT stay one pick away.
 		pickGenProvider: function() {
-			if(this.model.get('genProvider')) { this.fetchGenModels(); return; }
-			var choose = function(provider) {
-				this.model.set({genProvider: provider, genModel: storedGenModel(provider)});
-				this.fetchGenModels();
-			}.bind(this);
-			if(!window.ntkElectron || !window.ntkElectron.llmKeyStatus) { choose('ollama'); return; }
-			window.ntkElectron.llmKeyStatus('anthropic').then(function(k) {
-				choose(k && k.hasKey ? 'anthropic' : 'ollama');
-			});
+			if(!this.model.get('genProvider')) {
+				this.model.set({genProvider: 'ollama', genModel: storedGenModel('ollama')});
+			}
+			this.fetchGenModels();
+		},
+
+		toggleWide: function() {
+			this.model.set('wide', !this.model.get('wide'));
 		},
 
 		onGenProviderChange: function() {

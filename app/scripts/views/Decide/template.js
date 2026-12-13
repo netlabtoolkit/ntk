@@ -35,15 +35,15 @@
 
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
-        <div class="content">
+        <div class="content" rv-class-decidewide="widget:wide">
             <div class="decideHeading">describe it, and an AI writes the questions</div>
-            <textarea class="decideRequest" rows="3" rv-value="widget:request" placeholder="e.g. Turn the lamp on when someone asks for light, dim it if they want to relax, and tell me if they sound annoyed."></textarea>
+            <textarea class="decideRequest" rows="3" rv-value="widget:request" placeholder="describe what Decide should listen for"></textarea>
             <div class="decideGenRow">
                 <button type="button" class="decideGenerate" rv-class-busy="widget:genBusy" title="Ask an AI model to write the questions and some test phrases from your description. You'll see them before they replace anything.">generate</button>
                 <select class="decideGenProvider" rv-value="widget:genProvider" title="Which AI writes the questions - only while you build the patch, never while it runs">
+                    <option value="ollama">Ollama</option>
                     <option value="anthropic">Anthropic</option>
                     <option value="greenpt">GreenPT</option>
-                    <option value="ollama">Ollama</option>
                 </select>
                 <input class="decideGenModel" type="text" spellcheck="false" rv-value="widget:genModel" title="The model that writes the questions"><datalist class="decideGenModelList"></datalist>
             </div>
@@ -58,7 +58,7 @@
                 <button type="button" class="decideKeep" title="Keep the questions you have">keep mine</button>
             </div>
             <hr>
-            <label class="wide-label">questions</label>
+            <label class="wide-label">questions</label> <button type="button" class="decideWiden" title="Make the panel wider, for long question lines - click again for the normal width"><span rv-hide="widget:wide">wider</span><span rv-show="widget:wide">narrower</span></button>
             <div class="decideEditor">
                 <div class="decideGutter" aria-hidden="true"></div>
                 <textarea class="decideScript" rows="9" spellcheck="false" rv-value="widget:script" title="One question per outlet, in order. Changes apply as soon as you stop typing, once there are no mistakes."></textarea>
