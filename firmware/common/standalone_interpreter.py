@@ -1039,13 +1039,39 @@ def _eval_encoder(values, state, now):
         _encoder_set_count(values, _num(set_value))
 
 
+def _concat_value_text(values, n):
+    """Input n (1-4) as Concat shows it: (text, is_number). A number gets
+    the widget's decimals setting (0-4); with none it is shown as it
+    arrives - Concat.js's rebuild() via FormatTemplate.fixed()."""
+    v = values.get('in%d' % n, '')
+    if v is None or v == '':
+        return '', False
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        try:
+            places = int(values.get('decimals'))
+        except (TypeError, ValueError):
+            places = None
+        if places is None or places < 0:
+            if isinstance(v, float) and v == int(v):
+                return str(int(v)), True   # 512.0 -> "512", as in JS
+            return str(v), True
+        return ('%%.%df' % min(places, 4)) % v, True
+    return str(v), False
+
+
 def _eval_concat(values, state, now):
+    fmt = values.get('format', '')
+    if isinstance(fmt, str) and fmt != '':
+        values['out1'] = _fill_format(fmt, '1234', lambda n: _concat_value_text(values, n))
+        return
     sep = values.get('separator', ', ')
+    if sep is None:
+        sep = ''
     parts = []
-    for key in ('in1', 'in2', 'in3', 'in4'):
-        v = values.get(key, '')
-        if v != '':
-            parts.append(str(v))
+    for n in (1, 2, 3, 4):
+        text, _ = _concat_value_text(values, n)
+        if text != '':
+            parts.append(text)
     values['out1'] = sep.join(parts)
 
 
@@ -1097,18 +1123,24 @@ def _display_with_sign(text):
 
 
 def _display_format(fmt, values):
-    """A line's format string with its placeholders filled in - ported
-    from Display.js's composeFormat(): <1> <2> <3> insert the widget's
-    three inputs, <2:2> pads a number's whole part with zeros to 2
-    digits (one digit of width), <2+> always gives a number a sign (a
-    space for zero), and <2+:2> does both. Anything else is kept as
-    typed. Scanned by hand rather than with `re`, which not every
-    board's CircuitPython build includes."""
+    """A Display line's format: <1> <2> <3> are its three inputs."""
+    return _fill_format(fmt, '123', lambda n: _display_value_text(values, n))
+
+
+def _fill_format(fmt, digits, value_text):
+    """A format string with its placeholders filled in - ported from
+    utils/FormatTemplate.js (Display, Concat): <1> inserts input 1 (any
+    of `digits`; value_text(n) gives (text, is_number)), <2:2> pads a
+    number's whole part with zeros to 2 digits (one digit of width),
+    <2+> always gives a number a sign (a space for zero), and <2+:2>
+    does both. Anything else is kept as typed. Scanned by hand rather
+    than with `re`, which not every board's CircuitPython build
+    includes."""
     out = []
     i = 0
     length = len(fmt)
     while i < length:
-        if fmt[i] == '<' and i + 2 < length and fmt[i + 1] in '123':
+        if fmt[i] == '<' and i + 2 < length and fmt[i + 1] in digits:
             n = int(fmt[i + 1])
             j = i + 2
             sign = fmt[j] == '+'
@@ -1122,7 +1154,7 @@ def _display_format(fmt, values):
                 pad = int(fmt[j + 1])
                 end = j + 2
             if end >= 0:
-                text, is_number = _display_value_text(values, n)
+                text, is_number = value_text(n)
                 if pad and is_number:
                     text = _display_zero_pad(text, pad)
                 if sign and is_number:
@@ -2385,13 +2417,17 @@ class StandaloneInterpreter:
 
         self.steps = steps
 
-        # A Display input with no cable shows nothing (Display.js's
-        # inputValue) - the saved value is just whatever was last wired
-        # in. Nothing can change an unwired input on the board, so
-        # emptying it once here is enough.
+        # A Display or Concat input with no cable shows nothing
+        # (Display.js's inputValue, Concat.js's rebuild) - the saved
+        # value is just whatever was last wired in. Nothing can change
+        # an unwired input on the board, so emptying it once here is
+        # enough.
+        unwired_inputs = {'Display': ('in1', 'in2', 'in3'),
+                          'Concat': ('in1', 'in2', 'in3', 'in4')}
         for wid, w in self.widgets.items():
-            if w['typeID'] == 'Display':
-                for field in ('in1', 'in2', 'in3'):
+            fields = unwired_inputs.get(w['typeID'])
+            if fields:
+                for field in fields:
                     if not self._is_wired(wid, field):
                         w['values'][field] = ''
 

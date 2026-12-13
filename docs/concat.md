@@ -1,26 +1,28 @@
 # Concat
 
-Join up to four pieces of text or numbers into one line.
+Join up to four pieces of text or numbers into one line, or fill them into a sentence of your own.
 
 <img src="images/concat-patch.png" width="500" alt="Two Text widgets, holding Room is and degrees, and a Data widget sending 21, wired into Concat's first three inlets; Concat shows Room is 21 degrees, and its more panel shows the separator, a single space">
 
-Concat takes whatever is wired into its four inlets, text or numbers, and joins them in order into one piece of text, with a separator between them. Use it to build a sentence, a label with a value in it, a line for a Display, or a row of sensor readings to send somewhere.
+Concat takes whatever is wired into its four inlets, text or numbers, and joins them in order into one piece of text, with a separator between them. Or type a **format** such as `Room <1> is <2> degrees`, and the inputs are put where the placeholders are. Use it to build a sentence, a label with a value in it, a clock, a line for a Display, or a row of sensor readings to send somewhere.
 
 ## Contents
 
 - [How it works](#How-it-works)
 - [The separator](#The-separator)
+- [The format field](#The-format-field)
+- [Decimals](#Decimals)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
 ## How it works
 
-- **Wire text or numbers into the inlets**, **a** to **d** from top to bottom. They're joined in that order.
+- **Wire text or numbers into the inlets**, **in 1** to **in 4** from top to bottom. They're joined in that order.
 - **The body shows the result**, which goes out of the outlet.
-- **Inlets with nothing wired in are skipped**, and so is empty text, so wiring only **a** and **c** gives `a, c`, not `a, , c`.
+- **Inlets with nothing wired in are skipped**, and so is empty text, so wiring only **in 1** and **in 3** gives `first, third`, not `first, , third`.
 - The result updates as soon as any input changes, when a cable is connected (its value comes in straight away), and when one is disconnected (that piece drops out).
 
-Numbers are turned into text as they arrive: `512.5` stays `512.5`, `0` stays `0`. To show a sensor value with fewer decimals, pass it through a Process first, or use a Display, which has its own decimals setting.
+Numbers are turned into text as they arrive: `512.5` stays `512.5`, `0` stays `0`. Set **decimals** in the more panel to round them (see [Decimals](#Decimals)).
 
 Concat works in standalone patches pushed to the board, too.
 
@@ -34,6 +36,39 @@ The **separator** in the more panel is put between each piece. It's a comma and 
 
 In the picture the separator is a single space, which is why the field looks empty.
 
+## The format field
+
+Type text in **format** in the more panel, with `<1>` to `<4>` where the inputs should go, and it replaces the separator join:
+
+`Room <1> is <2> degrees` with `kitchen` in **in 1** and `21` in **in 2** gives `Room kitchen is 21 degrees`.
+
+- **The number in a placeholder is the inlet**, top to bottom: `<1>` is **in 1**. They can be in any order, and one can be used more than once.
+- **Labels and units go in the format**, so you need a widget only for the values: no more Text widgets holding `Room is` and `degrees`.
+- **An inlet with nothing wired in** gives empty text where its placeholder is.
+- **Clear the field** to go back to joining with the separator.
+
+The same placeholders as the [Display](https://www.netlabtoolkit.org/documentation/widgets/display/) widget's format field also pad and sign numbers:
+
+| Placeholder | Shows | Input 5 | Input -5 | Input 0 |
+|---|---|---|---|---|
+| `<1>` | Input 1, with the **decimals** setting | `5` | `-5` | `0` |
+| `<1:2>` | The same, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
+| `<1+>` | The same, always with a sign; zero gets a space where the sign goes | `+5` | `-5` | ` 0` |
+| `<1+:2>` | Sign and padding together | `+05` | `-05` | ` 00` |
+
+- The padding width is a single digit, 1 to 9.
+- Text values (not numbers) are never padded or signed.
+
+A clock: wire hour, minute and second into **in 1** to **in 3**, set **decimals** to `0`, and **format** to `<1:2>:<2:2>:<3:2>`. Concat sends `14:05:09`.
+
+## Decimals
+
+**decimals** in the more panel sets how many decimal places numbers are shown with, `0` to `4`, in the join and in a format. Leave it empty to show numbers as they arrive.
+
+- A sensor reading of `21.4719` with **decimals** `1` becomes `21.5`, so SpeechOut says "twenty-one point five" instead of every digit.
+- A fixed number of decimals also keeps a line from changing width as the value changes.
+- Text is not affected.
+
 ## Notes
 
 - **A piece is missing.** Check its cable goes into Concat, and that the widget is actually sending something: empty text is skipped.
@@ -43,6 +78,8 @@ In the picture the separator is a single space, which is why the field looks emp
 ## Example patches
 
 - **Text + Data + Text → Concat → SpeechOut** — say a sentence with a changing number in it, as in the picture.
+- **AnalogIn → Concat** (format `The light is <1> out of 1023`, decimals `0`) **→ SpeechOut** — the same with one widget less.
+- **GroveIn (Clock) → Concat** (format `<1:2>:<2:2>`, decimals `0`) **→ Text** — a clock on the canvas.
 - **AnalogIn ×3 → Concat** (separator `,`) **→ CloudOut** — send three sensor readings as one comma-separated row.
 - **Text ("Tell me a fact about a") + ObjectRecog (label) → Concat** (separator a space) **→ LLM → SpeechOut** — a spoken fact about whatever the camera sees.
 - **GroveIn + Text ("C") → Concat** (no separator) **→ Text** — a value with its unit on the canvas.

@@ -2,9 +2,10 @@ define([
 	'backbone',
 	'rivets',
 	'views/item/WidgetMulti',
+	'utils/FormatTemplate',
 	'text!./template.js',
 ],
-function(Backbone, rivets, WidgetView, Template){
+function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 	'use strict';
 
 	return WidgetView.extend({
@@ -15,10 +16,11 @@ function(Backbone, rivets, WidgetView, Template){
 		sources: [],
 
 		ins: [
-			{title: 'a', to: 'in1'},
-			{title: 'b', to: 'in2'},
-			{title: 'c', to: 'in3'},
-			{title: 'd', to: 'in4'},
+			// Numbered to match the format field's <1> to <4>.
+			{title: 'in 1', to: 'in1'},
+			{title: 'in 2', to: 'in2'},
+			{title: 'in 3', to: 'in3'},
+			{title: 'in 4', to: 'in4'},
 		],
 		outs: [
 			{title: 'out', from: 'out1', to: 'out1'},
@@ -28,10 +30,18 @@ function(Backbone, rivets, WidgetView, Template){
 			// rivets 0.6.10's value binder only publishes on 'change'
 			// (blur) - push separator edits to the model live instead.
 			'input .separator': 'onSeparatorInput',
+			'input .concatFormat': 'onFormatInput',
+			'input .concatDecimals': 'onDecimalsInput',
 		},
 
 		onSeparatorInput: function(e) {
 			this.model.set('separator', e.currentTarget.value);
+		},
+		onFormatInput: function(e) {
+			this.model.set('format', e.currentTarget.value);
+		},
+		onDecimalsInput: function(e) {
+			this.model.set('decimals', e.currentTarget.value);
 		},
 
 		initialize: function(options) {
@@ -46,6 +56,12 @@ function(Backbone, rivets, WidgetView, Template){
 				// Text between each value. Default comma + space; clear it
 				// for no separator at all.
 				separator: ', ',
+				// Optional: replaces the join - text with <1> to <4> where
+				// the inputs go (utils/FormatTemplate, as in Display).
+				format: '',
+				// Decimal places for numbers, 0-4; empty shows them as
+				// they arrive (512.5 stays 512.5), as before.
+				decimals: '',
 				out1: '',
 			});
 			// The model.set above fires onModelChange synchronously, which
@@ -91,31 +107,40 @@ function(Backbone, rivets, WidgetView, Template){
 			this.rebuild();
 		},
 
-		// Join the four inputs with the separator. Only inlets that
-		// currently have a live cable contribute - so a disconnected
-		// input drops out of the result even though its last value is
-		// still in the model. Inputs may be strings or numbers; numbers
-		// are stringified as-is (512.5 -> "512.5", 0 -> "0"). Empty
-		// strings are skipped, so wiring only a and c gives "a, c".
+		// Join the four inputs with the separator, or fill them into the
+		// format when there is one. Only inlets that currently have a
+		// live cable contribute - so a disconnected input drops out of
+		// the result even though its last value is still in the model
+		// (in a format, its placeholder becomes empty). Numbers get the
+		// decimals setting, or are stringified as-is when it's empty
+		// (512.5 -> "512.5", 0 -> "0"). In the join, empty strings are
+		// skipped, so wiring only 1 and 3 gives "1, 3". The standalone
+		// interpreter's _eval_concat mirrors this.
 		rebuild: function() {
-			var sep = this.model.get('separator');
-			if(sep == null) { sep = ''; }
-
+			var self = this;
 			var connected = {};
 			_.each(this.sources || [], function(s) {
 				if(s && s.map) { connected[s.map.destinationField] = true; }
 			});
+			var decimals = this.model.get('decimals');
+			var text = function(n) {
+				var v = connected['in' + n] ? self.model.get('in' + n) : '';
+				return {value: v, text: FormatTemplate.fixed(v, decimals, null)};
+			};
 
-			var parts = [];
-			for(var i = 1; i <= 4; i++) {
-				var key = 'in' + i;
-				if(!connected[key]) { continue; }
-				var v = this.model.get(key);
-				if(v != null && String(v) !== '') {
-					parts.push(String(v));
-				}
+			var format = this.model.get('format');
+			if(typeof format === 'string' && format !== '') {
+				this.model.set('out1', FormatTemplate.fill(format, 4, text));
+				return;
 			}
 
+			var sep = this.model.get('separator');
+			if(sep == null) { sep = ''; }
+			var parts = [];
+			for(var i = 1; i <= 4; i++) {
+				var t = text(i).text;
+				if(t !== '') { parts.push(t); }
+			}
 			this.model.set('out1', parts.join(sep));
 		},
 

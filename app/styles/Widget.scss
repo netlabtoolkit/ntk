@@ -2499,10 +2499,20 @@ body.ntk-monitoring .monitorBlockOverlay {
     }
 
     .widgetBottom .content {
-        .separator {
-            width: 90px;
+        // One label width, so the three fields start at one left edge.
+        label {
+            display: inline-block;
+            width: 58px;
+        }
+        .separator, .concatFormat {
+            width: 104px;
             box-sizing: border-box;
             font-family: monospace;
+            font-size: 11px;
+        }
+        .concatDecimals {
+            width: 36px;
+            box-sizing: border-box;
         }
         .hint {
             font-size: 0.75em;
