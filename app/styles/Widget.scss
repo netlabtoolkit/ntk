@@ -3318,6 +3318,7 @@ body.ntk-monitoring .monitorBlockOverlay {
         // The "wider" button next to questions.
         &.decidewide { width: 560px; }
         .decideWiden { float: right; }
+        .decideGenNote { margin: 3px 0 0; color: #777; font-size: 10px; line-height: 1.3; }
 
         .decideEditor {
             position: relative;

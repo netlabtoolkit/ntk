@@ -36,7 +36,7 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content" rv-class-decidewide="widget:wide">
-            <div class="decideHeading">describe it, and an AI writes the questions
+            <div class="decideHeading">describe it, and an AI writes the questions and test phrases
                 <select class="decideExamples" title="Example descriptions: shows the one in the box. Pick one to put it in the box, to generate from or edit.">
                     <option value="">examples</option>
                     <option value="lamp">lamp</option>
@@ -47,7 +47,7 @@
             </div>
             <textarea class="decideRequest" rows="3" rv-value="widget:request" placeholder="describe what Decide should listen for"></textarea>
             <div class="decideGenRow">
-                <button type="button" class="decideGenerate" rv-class-busy="widget:genBusy" title="Ask an AI model to write the questions and some test phrases from your description. You'll see them before they replace anything.">generate</button>
+                <button type="button" class="decideGenerate" rv-class-busy="widget:genBusy" title="An AI writes the questions (one per outlet) and some phrases to test them with - nothing else: the questions box is all Decide uses. You'll see them before they replace anything.">generate</button>
                 <select class="decideGenProvider" rv-value="widget:genProvider" title="Which AI writes the questions - only while you build the patch, never while it runs">
                     <option value="ollama">Ollama</option>
                     <option value="anthropic">Anthropic</option>
@@ -55,6 +55,7 @@
                 </select>
                 <input class="decideGenModel" type="text" spellcheck="false" rv-value="widget:genModel" title="The model that writes the questions"><datalist class="decideGenModelList"></datalist>
             </div>
+            <div class="decideGenNote">An AI writes the questions (one per outlet) and some phrases to test them with. Nothing else: the questions box is all Decide uses.</div>
             <div class="decideGenStatus" rv-class-error="widget:genError"><span rv-text="widget:genStatus"></span> <a class="decideSetupKey" href="#" rv-show="widget:genNeedsKey">set up key</a></div>
             <div class="decidePreview" rv-show="widget:hasPreview">
                 <div class="decideHeading">new questions</div>
