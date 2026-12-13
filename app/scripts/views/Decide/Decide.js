@@ -331,7 +331,21 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			}
 			for(var k = 0; k < 12; k++) { html.push(''); }
 			$gutter.html(html.join('\n'));
+			this.fitScript(count);
 			this.syncGutterScroll();
+		},
+
+		// The questions box as tall as its lines (at least 3), not a
+		// fixed 9 rows of mostly blank space. From the line count, not
+		// scrollHeight, so it's right while the more panel is closed.
+		fitScript: function(count) {
+			var textarea = this.$('.decideScript')[0];
+			if(!textarea) { return; }
+			var lineHeight = 11 * 1.35;
+			// Room for a horizontal scrollbar when long lines need one.
+			var bar = textarea.offsetHeight && textarea.scrollWidth > textarea.clientWidth ?
+				Math.max(0, textarea.offsetHeight - textarea.clientHeight - 2) : 0;
+			textarea.style.height = Math.ceil(Math.max(3, count) * lineHeight + 6 + bar) + 'px';
 		},
 
 		syncGutterScroll: function() {

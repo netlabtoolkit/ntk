@@ -69,7 +69,7 @@
             <label class="wide-label">questions</label> <button type="button" class="decideWiden" title="Make the panel wider, for long question lines - click again for the normal width"><span rv-hide="widget:wide">wider</span><span rv-show="widget:wide">narrower</span></button>
             <div class="decideEditor">
                 <div class="decideGutter" aria-hidden="true"></div>
-                <textarea class="decideScript" rows="9" spellcheck="false" rv-value="widget:script" title="One question per outlet, in order. Changes apply as soon as you stop typing, once there are no mistakes."></textarea>
+                <textarea class="decideScript" rows="3" spellcheck="false" rv-value="widget:script" title="One question per outlet, in order. Changes apply as soon as you stop typing, once there are no mistakes."></textarea>
             </div>
             <ul class="decideErrors">
                 <li rv-each-err="widget:scriptErrors" rv-text="err" title="Click to go to this line"></li>
