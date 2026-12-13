@@ -22,7 +22,7 @@ Concat takes whatever is wired into its four inlets, text or numbers, and joins 
 - **Inlets with nothing wired in are skipped**, and so is empty text, so wiring only **in 1** and **in 3** gives `first, third`, not `first, , third`.
 - The result updates as soon as any input changes, when a cable is connected (its value comes in straight away), and when one is disconnected (that piece drops out).
 
-Numbers are turned into text as they arrive: `512.5` stays `512.5`, `0` stays `0`. Set **decimals** in the more panel to round them (see [Decimals](#Decimals)).
+Numbers are turned into text as they arrive: `512.5` stays `512.5`, `0` stays `0`. Set **decimals** in the more panel to round them, or use a placeholder like `<1.1>` in a format (see [Decimals](#Decimals)).
 
 Concat works in standalone patches pushed to the board, too.
 
@@ -46,13 +46,14 @@ Type text in **format** in the more panel, with `<1>` to `<4>` where the inputs 
 - **Labels and units go in the format**, so you need a widget only for the values: no more Text widgets holding `Room is` and `degrees`.
 - **An inlet with nothing wired in** gives empty text where its placeholder is.
 - **Clear the field** to go back to joining with the separator.
+- **separator** and **decimals** are the join's settings, so they're greyed out while a format is set. Set decimals in the placeholders instead.
 
 The same placeholders as the [Display](https://www.netlabtoolkit.org/documentation/widgets/display/) widget's format field also pad and sign numbers:
 
 | Placeholder | Shows | Input 5 | Input -5 | Input 0 |
 |---|---|---|---|---|
-| `<1>` | Input 1, with the **decimals** setting | `5` | `-5` | `0` |
-| `<1.2>` | Input 1 with 2 decimal places (0 to 4), whatever **decimals** is set to | `5.00` | `-5.00` | `0.00` |
+| `<1>` | Input 1, as it arrives | `5` | `-5` | `0` |
+| `<1.2>` | Input 1 with 2 decimal places (0 to 4) | `5.00` | `-5.00` | `0.00` |
 | `<1:2>` | Input 1, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
 | `<1+>` | The same, always with a sign; zero gets a space where the sign goes | `+5` | `-5` | ` 0` |
 | `<1+:2>` | Sign and padding together | `+05` | `-05` | ` 00` |
@@ -62,13 +63,13 @@ The same placeholders as the [Display](https://www.netlabtoolkit.org/documentati
 - `<1:2>` is not decimals: it pads the whole number part. Use `<1.2>` for 2 decimal places.
 - Text values (not numbers) are never padded or signed.
 
-A clock: wire hour, minute and second into **in 1** to **in 3**, set **decimals** to `0`, and **format** to `<1:2>:<2:2>:<3:2>`. Concat sends `14:05:09`.
+A clock: wire hour, minute and second into **in 1** to **in 3**, and set **format** to `<1.0:2>:<2.0:2>:<3.0:2>`. Concat sends `14:05:09`.
 
 ## Decimals
 
-**decimals** in the more panel sets how many decimal places numbers are shown with, `0` to `4`, in the join and in a format. Leave it empty to show numbers as they arrive. In a format, a placeholder such as `<2.1>` sets the decimals for that one input instead.
+**decimals**, next to the separator in the more panel, sets how many decimal places numbers are shown with in the join, `0` to `4`. Leave it empty to show numbers as they arrive. In a format, each placeholder sets its own: `<2.1>` shows input 2 with 1 decimal place, and `<2>` shows it as it arrives.
 
-- A sensor reading of `21.4719` with **decimals** `1` becomes `21.5`, so SpeechOut says "twenty-one point five" instead of every digit.
+- A sensor reading of `21.4719` with **decimals** `1` (or `<1.1>` in a format) becomes `21.5`, so SpeechOut says "twenty-one point five" instead of every digit.
 - A fixed number of decimals also keeps a line from changing width as the value changes.
 - Numbers are rounded to the nearest value, and a value exactly halfway is rounded away from zero: `2.5` becomes `3`, `-2.5` becomes `-3`.
 - Text is not affected.
@@ -82,8 +83,8 @@ A clock: wire hour, minute and second into **in 1** to **in 3**, set **decimals*
 ## Example patches
 
 - **Text + Data + Text → Concat → SpeechOut** — say a sentence with a changing number in it, as in the picture.
-- **AnalogIn → Concat** (format `The light is <1> out of 1023`, decimals `0`) **→ SpeechOut** — the same with one widget less.
-- **GroveIn (Clock) → Concat** (format `<1:2>:<2:2>`, decimals `0`) **→ Text** — a clock on the canvas.
+- **AnalogIn → Concat** (format `The light is <1.0> out of 1023`) **→ SpeechOut** — the same with one widget less.
+- **GroveIn (Clock) → Concat** (format `<1.0:2>:<2.0:2>`) **→ Text** — a clock on the canvas.
 - **AnalogIn ×3 → Concat** (separator `,`) **→ CloudOut** — send three sensor readings as one comma-separated row.
 - **Text ("Tell me a fact about a") + ObjectRecog (label) → Concat** (separator a space) **→ LLM → SpeechOut** — a spoken fact about whatever the camera sees.
 - **GroveIn + Text ("C") → Concat** (no separator) **→ Text** — a value with its unit on the canvas.

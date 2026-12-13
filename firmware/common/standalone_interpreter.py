@@ -1061,16 +1061,17 @@ def _fixed(v, places):
     return ('-' if v < 0 and r != 0 else '') + whole + ('.' + frac if places > 0 else '')
 
 
-def _concat_value_text(values, n, places=None):
+def _concat_value_text(values, n, places=None, in_format=False):
     """Input n (1-4) as Concat shows it: (text, is_number). A number gets
-    `places` decimals if given (a <1.2> placeholder), else the widget's
-    decimals setting (0-4); with neither it is shown as it arrives -
-    Concat.js's rebuild() via FormatTemplate.fixed()."""
+    `places` decimals if given (a <1.2> placeholder); in the join, the
+    widget's decimals setting (0-4); otherwise it is shown as it arrives
+    - Concat.js's rebuild() via FormatTemplate.fixed(). A format ignores
+    the decimals setting, like the separator."""
     v = values.get('in%d' % n, '')
     if v is None or v == '':
         return '', False
     if isinstance(v, (int, float)) and not isinstance(v, bool):
-        if places is None:
+        if places is None and not in_format:
             try:
                 places = int(values.get('decimals'))
             except (TypeError, ValueError):
@@ -1086,7 +1087,7 @@ def _concat_value_text(values, n, places=None):
 def _eval_concat(values, state, now):
     fmt = values.get('format', '')
     if isinstance(fmt, str) and fmt != '':
-        values['out1'] = _fill_format(fmt, '1234', lambda n, places: _concat_value_text(values, n, places))
+        values['out1'] = _fill_format(fmt, '1234', lambda n, places: _concat_value_text(values, n, places, True))
         return
     sep = values.get('separator', ', ')
     if sep is None:

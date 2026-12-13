@@ -2499,24 +2499,36 @@ body.ntk-monitoring .monitorBlockOverlay {
     }
 
     .widgetBottom .content {
-        // One label width, so the three fields start at one left edge.
+        // One label width, so separator and format start at one left
+        // edge; decimals shares the separator's row (both are the
+        // join's settings).
         label {
             display: inline-block;
             width: 58px;
         }
-        .separator, .concatFormat {
+        .joinRow { white-space: nowrap; margin-bottom: 2px; }
+        .separator {
+            width: 34px;
+        }
+        .concatFormat {
             width: 104px;
+        }
+        .separator, .concatFormat {
             box-sizing: border-box;
             font-family: monospace;
             font-size: 11px;
         }
+        label.decimalsLabel {
+            width: auto;
+            margin: 0 3px 0 6px;
+        }
         .concatDecimals {
-            width: 36px;
+            width: 22px;
             box-sizing: border-box;
         }
-        // The separator does nothing while a format is set.
+        // The join's settings do nothing while a format is set.
         label.unused { opacity: 0.4; }
-        .separator:disabled { opacity: 0.4; }
+        .separator:disabled, .concatDecimals:disabled { opacity: 0.4; }
         .hint {
             font-size: 0.75em;
             color: #888;

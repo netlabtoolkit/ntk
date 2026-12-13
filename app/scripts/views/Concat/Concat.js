@@ -59,8 +59,9 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				// Optional: replaces the join - text with <1> to <4> where
 				// the inputs go (utils/FormatTemplate, as in Display).
 				format: '',
-				// Decimal places for numbers, 0-4; empty shows them as
-				// they arrive (512.5 stays 512.5), as before.
+				// Decimal places for numbers in the join, 0-4; empty
+				// shows them as they arrive (512.5 stays 512.5), as
+				// before. A format sets its own (<1.2>).
 				decimals: '',
 				out1: '',
 			});
@@ -111,9 +112,9 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 		// format when there is one. Only inlets that currently have a
 		// live cable contribute - so a disconnected input drops out of
 		// the result even though its last value is still in the model
-		// (in a format, its placeholder becomes empty). Numbers get the
-		// decimals setting, or are stringified as-is when it's empty
-		// (512.5 -> "512.5", 0 -> "0"). In the join, empty strings are
+		// (in a format, its placeholder becomes empty). In the join,
+		// numbers get the decimals setting, or are stringified as-is
+		// when it's empty (512.5 -> "512.5", 0 -> "0"). In the join, empty strings are
 		// skipped, so wiring only 1 and 3 gives "1, 3". The standalone
 		// interpreter's _eval_concat mirrors this.
 		rebuild: function() {
@@ -122,14 +123,18 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 			_.each(this.sources || [], function(s) {
 				if(s && s.map) { connected[s.map.destinationField] = true; }
 			});
-			var decimals = this.model.get('decimals');
+			// decimals is the join's setting, like the separator: a
+			// format gives decimals per placeholder (<1.2>), and <1>
+			// shows the number as it arrives.
+			var format = this.model.get('format');
+			var useFormat = typeof format === 'string' && format !== '';
+			var decimals = useFormat ? null : this.model.get('decimals');
 			var text = function(n) {
 				var v = connected['in' + n] ? self.model.get('in' + n) : '';
 				return {value: v, text: FormatTemplate.fixed(v, decimals, null)};
 			};
 
-			var format = this.model.get('format');
-			if(typeof format === 'string' && format !== '') {
+			if(useFormat) {
 				this.model.set('out1', FormatTemplate.fill(format, 4, text));
 				return;
 			}
