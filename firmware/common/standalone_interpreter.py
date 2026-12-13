@@ -1039,6 +1039,28 @@ def _eval_encoder(values, state, now):
         _encoder_set_count(values, _num(set_value))
 
 
+# Most boards' CircuitPython floats are 32-bit (about 7 digits), so
+# _fixed trims float noise at 6 digits there and 12 on a desktop Python.
+_FLOAT_DIGITS = 6 if (1.0 + 1e-8) == 1.0 else 12
+_FLOAT_TRIM = '%%.%dg' % _FLOAT_DIGITS   # no '%.*g' in every build
+
+
+def _fixed(v, places):
+    """v with `places` decimals, rounded half away from zero: 2.5 ->
+    "3", -2.5 -> "-3", 23.45 -> "23.5" at 1 place - FormatTemplate.js's
+    toFixed(). '%.1f' rounds exact halves to even and works on the binary
+    value, so it doesn't match the app; built from whole numbers instead.
+    A value that rounds to zero has no "-"."""
+    f = 10 ** places
+    x = float(_FLOAT_TRIM % (abs(v) * f))
+    r = int(x + 0.5)
+    whole = str(r // f)
+    frac = str(r % f)
+    while len(frac) < places:
+        frac = '0' + frac
+    return ('-' if v < 0 and r != 0 else '') + whole + ('.' + frac if places > 0 else '')
+
+
 def _concat_value_text(values, n, places=None):
     """Input n (1-4) as Concat shows it: (text, is_number). A number gets
     `places` decimals if given (a <1.2> placeholder), else the widget's
@@ -1057,7 +1079,7 @@ def _concat_value_text(values, n, places=None):
             if isinstance(v, float) and v == int(v):
                 return str(int(v)), True   # 512.0 -> "512", as in JS
             return str(v), True
-        return ('%%.%df' % min(places, 4)) % v, True
+        return _fixed(v, min(places, 4)), True
     return str(v), False
 
 
@@ -1089,14 +1111,14 @@ def _display_value_text(values, n, places=None):
         return '', False
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         if places is not None:
-            return ('%%.%df' % min(places, 4)) % v, True
+            return _fixed(v, min(places, 4)), True
         try:
             places = int(values.get('line%dDecimals' % n))
         except (TypeError, ValueError):
             places = 2
         if places < 0:
             places = 2
-        return ('%%.%df' % min(places, 4)) % v, True
+        return _fixed(v, min(places, 4)), True
     return str(v), False
 
 

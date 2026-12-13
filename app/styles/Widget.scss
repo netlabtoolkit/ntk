@@ -2514,6 +2514,9 @@ body.ntk-monitoring .monitorBlockOverlay {
             width: 36px;
             box-sizing: border-box;
         }
+        // The separator does nothing while a format is set.
+        label.unused { opacity: 0.4; }
+        .separator:disabled { opacity: 0.4; }
         .hint {
             font-size: 0.75em;
             color: #888;

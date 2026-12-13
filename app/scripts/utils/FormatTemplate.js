@@ -19,6 +19,22 @@
 define([], function() {
 	'use strict';
 
+	// v with `places` decimals, rounded half away from zero: 2.5 -> "3",
+	// -2.5 -> "-3", 23.45 -> "23.5" at 1 place. Plain toFixed works
+	// on the binary value (23.45 is 23.4499..., so "23.4"); the board's
+	// Python rounds exact halves to even. Built from whole numbers so
+	// both sides give the same text - the standalone interpreter's
+	// _fixed mirrors this. A value that rounds to zero has no "-".
+	function toFixed(v, places) {
+		var f = Math.pow(10, places);
+		var x = Number((Math.abs(v) * f).toPrecision(12));   // drop float noise
+		var r = Math.floor(x + 0.5);
+		var whole = String(Math.floor(r / f));
+		var frac = String(r % f);
+		while(frac.length < places) { frac = '0' + frac; }
+		return (v < 0 && r !== 0 ? '-' : '') + whole + (places > 0 ? '.' + frac : '');
+	}
+
 	// "5" -> "+5", "-5" unchanged, "0" -> " 0". Decided on the
 	// formatted text, so a value that rounds to zero ("-0.00") is shown
 	// as zero, not as a negative.
@@ -56,7 +72,7 @@ define([], function() {
 			var text = input.text;
 			var isNumber = typeof input.value === 'number' && text !== '';
 			if(places !== undefined && places !== '' && isNumber) {
-				text = input.value.toFixed(Math.min(parseInt(places, 10), 4));
+				text = toFixed(input.value, Math.min(parseInt(places, 10), 4));
 			}
 			if(pad && isNumber) { text = zeroPad(text, parseInt(pad, 10)); }
 			if(sign && isNumber) { text = withSign(text); }
@@ -75,10 +91,10 @@ define([], function() {
 			var places = parseInt(decimals, 10);
 			if(isNaN(places) || places < 0) { places = fallback; }
 			if(places === null || places === undefined) { return String(v); }
-			return v.toFixed(Math.min(places, 4));
+			return toFixed(v, Math.min(places, 4));
 		}
 		return String(v);
 	}
 
-	return {fill: fill, fixed: fixed, zeroPad: zeroPad, withSign: withSign};
+	return {fill: fill, fixed: fixed, toFixed: toFixed, zeroPad: zeroPad, withSign: withSign};
 });

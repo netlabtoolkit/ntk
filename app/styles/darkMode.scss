@@ -65,6 +65,9 @@
 	.widget .propScrub:hover { background-color: rgba(255, 255, 255, 0.12); }
 	.widget .propScrub.scrubbing { color: #000 !important; }
 
+	// Concat's result is hardcoded black in Widget.scss.
+	.concat .widgetBody .concatResult { color: #eee !important; }
+
 	// ---- Decide ----
 	// Its light colors are hardcoded in Widget.scss's .decide block.
 	// Answer lines: a dark green confidence bar; low/held lines dimmer.

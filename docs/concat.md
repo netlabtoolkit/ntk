@@ -70,6 +70,7 @@ A clock: wire hour, minute and second into **in 1** to **in 3**, set **decimals*
 
 - A sensor reading of `21.4719` with **decimals** `1` becomes `21.5`, so SpeechOut says "twenty-one point five" instead of every digit.
 - A fixed number of decimals also keeps a line from changing width as the value changes.
+- Numbers are rounded to the nearest value, and a value exactly halfway is rounded away from zero: `2.5` becomes `3`, `-2.5` becomes `-3`.
 - Text is not affected.
 
 ## Notes

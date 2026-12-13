@@ -49,7 +49,7 @@ Each line has its own settings in the more panel:
 
 - **prepend** — text placed before the value, e.g. `Temp: `.
 - **append** — text placed after the value, e.g. ` C`. Type the space yourself if you want one.
-- **decimals** — how many decimal places a number is shown with, `0` to `4`. The default is `2`. Use `0` for values that are whole by nature, like a count or an hour. Text is not affected.
+- **decimals** — how many decimal places a number is shown with, `0` to `4`. The default is `2`. Use `0` for values that are whole by nature, like a count or an hour. Numbers are rounded to the nearest value, and one exactly halfway is rounded away from zero (`2.5` becomes `3`). Text is not affected.
 - **blank** — show nothing on this line, whatever is wired into its inlet. See the next section for why that is useful.
 
 Between the prepend and append fields the panel shows the line's current value, already formatted.

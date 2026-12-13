@@ -26,8 +26,8 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label title="text put between the inputs; clear it for none">separator</label>
-            <input class="separator moreParam" type="text" rv-value="widget:separator" title="text put between the inputs; clear it for none"><br>
+            <label rv-class-unused="widget:format" title="text put between the inputs; clear it for none. Not used while a format is set">separator</label>
+            <input class="separator moreParam" type="text" rv-value="widget:separator" rv-disabled="widget:format" title="text put between the inputs; clear it for none. Not used while a format is set"><br>
             <label title="optional: replaces the separator join - type text with &lt;1&gt; to &lt;4&gt; where the inputs go">format</label>
             <input class="concatFormat moreParam" type="text" rv-value="widget:format" placeholder="&lt;1&gt; &lt;2&gt;" title="optional: replaces the separator join - type text with &lt;1&gt; to &lt;4&gt; where the inputs go"><br>
             <label title="decimal places for numbers, 0 to 4; empty shows them as they arrive">decimals</label>
