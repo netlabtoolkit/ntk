@@ -470,6 +470,13 @@ and shipped. Its historical step-by-step plan is at
   lock fix. The watchdog's new timeout check doesn't affect us (both
   `code.py` files set `timeout` before `mode`).
 
+- **Board clock** — every board keeps the time with no clock chip:
+  NTK sets the chip's own clock from the Mac on connect (and writes the
+  PCF8563 when fitted, replacing `test_rtc.py`); standalone falls back
+  to the PCF8563, then an internet time server. GroveIn's Clock reading
+  then works on any board. Plan only (Phil, 2026-12-13):
+  [board-clock.md](board-clock.md).
+
 - **Give up on a WiFi network that isn't there** — after the workshop
   (Phil, 2026-12-09): when the board can't find the network named in
   settings.toml (`NTK_WIFI_SSID`), stop after 5 tries instead of
