@@ -21,6 +21,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
+	:root { --linkColor: #9aa5b3; --linkText: #16181c; }
 
 	// ---- canvas and widgets ----
 	body, #patcherRegion { background-color: #1c1d20 !important; color: #ddd; }
@@ -61,7 +62,6 @@
 	.detachedEl.textDisplay .displaytext pre, .detachedEl.textDisplay .displaytext code { background: rgba(255, 255, 255, 0.08); color: #ddd; }
 	.detachedEl.textDisplay .detachedDrag { background-color: #3a3d44 !important; border-bottom-color: #4a4d55 !important; }
 	.detachedEl.textDisplay .displayName { color: #c8ccd4 !important; }
-	.displayNameTag { color: #000 !important; }
 	.widget .propScrub:hover { background-color: rgba(255, 255, 255, 0.12); }
 	.widget .propScrub.scrubbing { color: #000 !important; }
 

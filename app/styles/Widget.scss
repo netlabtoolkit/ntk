@@ -734,18 +734,23 @@ body.ntk-monitoring .monitorBlockOverlay {
 
 // #158: which widget a display box belongs to (WidgetMulti.linkDisplayBox).
 // Hovering either one outlines both; double-clicking the name flashes
-// the widget.
+// the widget. A neutral slate (amber read as a warning); darkMode.scss
+// lightens it.
+:root {
+	--linkColor: #6b7785;
+	--linkText: #fff;
+}
 .widget.linkHighlight > .widgetAuthoring,
 .detachedEl.linkHighlight {
-	outline: 2px solid #ffb300;
+	outline: 2px solid var(--linkColor);
 	outline-offset: 2px;
 }
 @keyframes linkFlash {
 	0%, 100% { outline-color: transparent; }
-	50%      { outline-color: #ffb300; }
+	50%      { outline-color: var(--linkColor); }
 }
 .widget.linkFlash > .widgetAuthoring {
-	outline: 3px solid #ffb300;
+	outline: 3px solid var(--linkColor);
 	outline-offset: 3px;
 	animation: linkFlash 0.4s ease-in-out 3;
 }
@@ -761,8 +766,8 @@ body.ntk-monitoring .monitorBlockOverlay {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	font: 11px/16px sans-serif;
-	color: #000;
-	background: #ffb300;
+	color: var(--linkText);
+	background: var(--linkColor);
 	border-radius: 0 0 4px 0;
 	cursor: pointer;
 	pointer-events: auto;
