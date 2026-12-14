@@ -269,7 +269,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
 4. **Copy / paste of a selection** **Built 2026-12-14:** Cmd+X/C/V/A via the system clipboard (JSON with an ntkSelection marker, done in electronApp.js); pastes beside the originals or at the view's top left if they're out of sight. - nearly free after 2 and 3:
    Duplicate's path applied to a set, plus the cables between them and the
    system clipboard.
-5. **Cable drawing** - curved and styled cables. Today
+5. **Cable drawing** - curved and styled cables. **5a built 2026-12-14:** utils/CableManager.js (moved out of untracked bower_components): Bezier through a points list, CSS classes (green .flowing while values pass, blue .related to the selection, .selected on click - Delete removes), 12px invisible hit path. 5b joints not started. Today
    `bower_components/cable-manager/CableManager.js` (114 lines) draws each
    cable as one straight SVG path (`M x,y l dx,dy`, grey, 2 px). Recommended:
    extend it rather than adopt a library - a cubic Bezier (leaving the

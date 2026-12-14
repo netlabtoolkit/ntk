@@ -130,3 +130,46 @@
 	background: rgba(74, 144, 226, 0.12);
 	pointer-events: none;
 }
+
+// Patch cables (utils/CableManager.js). --cableColor is redefined in
+// darkMode.scss.
+#patcherRegion {
+	--cableColor: #666;
+	--cableActive: #4a90e2;
+}
+svg.patchCables {
+	path.cable {
+		fill: none;
+		stroke: var(--cableColor);
+		stroke-width: 2px;
+		stroke-linecap: round;
+		transition: stroke 0.2s, stroke-width 0.2s;
+	}
+	// Values passing through.
+	path.cable.flowing {
+		stroke: #2fb36b;
+		stroke-width: 3px;
+		transition: none;
+	}
+	// Touches a selected widget.
+	path.cable.related {
+		stroke: var(--cableActive);
+	}
+	// Clicked: Delete removes it.
+	path.cable.selected {
+		stroke: var(--cableActive);
+		stroke-width: 4px;
+	}
+	// The wide invisible twin that takes the clicks.
+	path.cableHit {
+		fill: none;
+		stroke: transparent;
+		stroke-width: 12px;
+		pointer-events: stroke;
+		cursor: pointer;
+	}
+	path.cableHit:hover + path.cable:not(.selected) {
+		stroke: var(--cableActive);
+		stroke-width: 3px;
+	}
+}

@@ -53,7 +53,7 @@
 	.widget hr { background-color: #444 !important; color: #444 !important; }
 	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
 	.widget a { color: #7fb8ff !important; }
-	#patcherRegion svg path { stroke: #9aa0aa; }
+	#patcherRegion { --cableColor: #9aa0aa; }
 	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
 	// Not !important: a font color chosen in the Text widget (more panel
 	// or a color property input) is set inline and must win. Text.js

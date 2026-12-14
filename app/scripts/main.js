@@ -68,7 +68,7 @@ require.config({
         tmpl: "../templates",
 
         rivets: '../bower_components/rivets/dist/rivets',
-        cableManager: '../bower_components/cable-manager/CableManager',
+        cableManager: 'utils/CableManager',
     },
 
 });

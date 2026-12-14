@@ -643,6 +643,11 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		 */
 		addCable: function(cable, fromModel, inletOffsets, mapping, sourceViewID) {
 			this.cables.push({ map: mapping, model: fromModel, cable: cable, offsets: inletOffsets, sourceViewID: sourceViewID });
+			// So a clicked cable knows whose inlet it ends at (Patcher's
+			// cable selection) and where it comes from.
+			cable.owner = this;
+			cable.field = mapping && mapping.destinationField;
+			cable.sourceModel = fromModel;
 		},
 		/**
 		 * Header ports (plans/control-flow.md): an `ins`/`outs` entry
@@ -937,6 +942,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 
 						// updateNoTrigger refers to the widget itself not being updated, while the trigger refers to the model not triggering an update
 						thisWidgetModel.set(attributes, {updateNoTrigger: true, trigger: trigger});
+						// Show the value going through the cable.
+						for(var c=this.cables.length-1; c>=0; c--) {
+							if(this.cables[c].model === externalModel && this.cables[c].map && this.cables[c].map.destinationField === mapping.destinationField) {
+								this.cables[c].cable.pulse && this.cables[c].cable.pulse();
+							}
+						}
 					}
 				}
 				//else if(thisWidgetModel.get('active') && thisWidgetModel.get('activeOut') && externalModel.attributes[mapping.destinationField] !== undefined) {

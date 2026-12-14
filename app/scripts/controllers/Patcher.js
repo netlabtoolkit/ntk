@@ -176,6 +176,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			document.addEventListener('mousedown', function(e) {
 				var region = document.getElementById('patcherRegion');
 				if(!region || !region.contains(e.target) || e.button !== 0) { return; }
+				if(e.target.ntkCable) {
+					self.setSelection([]);
+					self.selectCable(e.target.ntkCable);
+					e.preventDefault();
+					return;
+				}
 				var el = e.target.closest && e.target.closest('.widget'),
 					view = el && _.find(self.widgets, function(v) { return v.el === el; });
 				if(view) {
@@ -191,13 +197,20 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				}
 				else if(!e.shiftKey && (e.target === region || $(e.target).is('#patcherRegion > .widgets, svg.patchCables'))) {
 					self.setSelection([]);
+					self.selectCable(null);
 				}
 			}, true);
 			// Delete / Backspace removes the selection (not while typing).
 			$(document).on('keydown', function(e) {
-				if((e.key === 'Backspace' || e.key === 'Delete') && !isTextField(document.activeElement) && self.selection.length) {
-					e.preventDefault();
-					self.deleteSelection();
+				if((e.key === 'Backspace' || e.key === 'Delete') && !isTextField(document.activeElement)) {
+					if(self.selectedCable) {
+						e.preventDefault();
+						self.deleteCable(self.selectedCable);
+					}
+					else if(self.selection.length) {
+						e.preventDefault();
+						self.deleteSelection();
+					}
 				}
 			});
 			window.app.duplicateSelected = function() {
@@ -214,6 +227,37 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			_.each(this.selection || [], function(v) { v.$el.removeClass('selectedWidget'); });
 			this.selection = _.uniq(views);
 			_.each(this.selection, function(v) { v.$el.addClass('selectedWidget'); });
+			if(this.selection.length) { this.selectCable(null); }
+			// Cables to and from the selection are highlighted.
+			var models = _.map(this.selection, function(v) { return v.model; }),
+				selection = this.selection;
+			_.each(this.widgets, function(v) {
+				_.each(v.cables || [], function(c) {
+					c.cable.setState && c.cable.setState('related', _.contains(selection, v) || _.contains(models, c.model));
+				});
+			});
+		},
+		/**
+		 * selectCable - a clicked cable is highlighted, and Delete /
+		 * Backspace removes it (as dragging its inlet end away does).
+		 *
+		 * @param {Cable|null} cable
+		 * @return {void}
+		 */
+		selectCable: function(cable) {
+			if(this.selectedCable && this.selectedCable !== cable && this.selectedCable.setState) {
+				this.selectedCable.setState('selected', false);
+			}
+			this.selectedCable = cable && cable.el ? cable : null;
+			if(this.selectedCable) { this.selectedCable.setState('selected', true); }
+		},
+		deleteCable: function(cable) {
+			var view = cable.owner, field = cable.field;
+			this.selectCable(null);
+			if(!view || !field) { return; }
+			view.unMapInlet({target: {dataset: {field: field}}});
+			view.$('.inlet[data-field="' + field + '"]').removeClass('connected');
+			this.recordEdit();
 		},
 		// One widget, or none (null).
 		selectWidget: function(view) {
