@@ -864,6 +864,18 @@ _DISPLAY_MIN_INTERVAL_S = 0.1
 _EXTRA_TICK_STEPS = ('neopixel_out', 'enc_in', 'display_out')
 
 
+def _accept_timeout():
+    """How long each accept() poll waits while no client is connected -
+    the standalone patch ticks once per poll. 1s with no patch; 100ms for
+    a patch; 34ms (the NeoPixel throttle's ~30Hz) for a patch with a
+    NeoPixel, Encoder or Display, which need smooth, frequent frames."""
+    if _standalone is None:
+        return 1
+    if any(step[0] in _EXTRA_TICK_STEPS for step in _standalone.steps):
+        return 0.034
+    return 0.1
+
+
 def _handle_display_text_request(firmata):
     """Called from run_server()'s main per-connection loop when
     firmata.pending_display_text is set (see firmata_server.py's
@@ -1355,7 +1367,8 @@ def run_server():
     # confirmed. 10Hz is still far above the ~1Hz idle case and should
     # be plenty for pot-turning/button-pressing interaction; revisit if
     # a real use case needs faster response than that.
-    server_socket.settimeout(0.1 if _standalone is not None else 1)
+    current_timeout = _accept_timeout()
+    server_socket.settimeout(current_timeout)
     feed()
     print("Firmata server listening on port", FIRMATA_PORT)
     # WiFi is up and we're listening but nobody's connected yet - switch
@@ -1459,10 +1472,20 @@ def run_server():
                 # 10Hz a knob's value on the OLED visibly lagged the
                 # turning. The step outlet's 100ms hold also wants more
                 # than one tick to land in.
-                if any(step[0] in _EXTRA_TICK_STEPS for step in _standalone.steps):
-                    for _ in range(3):
-                        time.sleep(0.034)
-                        _standalone.tick()
+                #
+                # Replaced 2026-12-14: the three extra ticks came in a
+                # burst, then accept() held the loop for 100ms, so a
+                # NeoPixel animation ran ~100ms and froze ~100ms
+                # ("stuttering badly"). Such a patch now polls accept()
+                # every 34ms instead (_accept_timeout below), one tick
+                # per poll - even frames at the LED throttle's ~30Hz.
+                # The 2026-09-21 WiFi unreliability that pushed the poll
+                # out to 100ms was later traced to a .py interpreter
+                # (not the .mpy), not to the poll rate.
+            want_timeout = _accept_timeout()
+            if want_timeout != current_timeout:
+                server_socket.settimeout(want_timeout)
+                current_timeout = want_timeout
             _check_keypress()
             if not reset_count_cleared and time.monotonic() - server_started_at > 30:
                 clear_reset_loop_count()
