@@ -25,11 +25,11 @@ If you only want to run NTK, download the latest release from GitHub:
 - **Mac**: `NTK-<version>-mac-arm64.dmg` (for example `NTK-2026.21.0-mac-arm64.dmg`), a signed and notarized app for Apple Silicon Macs: open it and drag NTK onto Applications. The same app is also in `NTK-<version>-mac-arm64.zip`.
 - **Windows**: `NTK-<version>-win-x64.zip`, built and tested. It's unsigned, so Windows may warn on first launch ("More info", then "Run anyway"), and it has no serial support: connect boards over WiFi. Extract it to a folder on the PC itself, not a network or shared drive.
 
-Each zip unpacks to a folder named for the version (`NTK-2026.21.0/`), and also has a `CircuitPython/` folder with the firmware for each supported board: Seeed XIAO ESP32-S3 / ESP32-C6 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`). Its `load_board.py` sets up a board in one command (`python3 load_board.py --circuitpython`). To set up a board by hand, follow the board's readme: [XIAO ESP32-S3 and ESP32-C6](firmware/xiao-esp32-circuitpython-firmata/README.md), [Pico 2 W](firmware/pico2w-circuitpython-firmata/README.md).
+Each zip unpacks to a folder named for the version (`NTK-2026.21.0/`). The disk image and both zips also have a `CircuitPython/` folder with the firmware for each supported board: Seeed XIAO ESP32-S3 / ESP32-C6 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`). Its `load_board.py` sets up a board in one command (`python3 load_board.py --circuitpython`). To set up a board by hand, follow the board's readme: [XIAO ESP32-S3 and ESP32-C6](firmware/xiao-esp32-circuitpython-firmata/README.md), [Pico 2 W](firmware/pico2w-circuitpython-firmata/README.md).
 
 Documentation for every widget is on the project website: <https://www.netlabtoolkit.org/documentation/>
 
-NTK tells you when a newer version is out: the version number in its toolbar becomes an "UPDATE AVAILABLE" link. To get an email with the release notes each time a new version is published (needs a free GitHub account):
+NTK tells you when a newer version is out: the version number in its toolbar becomes an UPDATE link; click it to see what's new and download it. To get an email with the release notes each time a new version is published (needs a free GitHub account):
 
 1. Go to <https://github.com/netlabtoolkit/ntk>
 2. At the top right, click **Watch**, then **Custom**.
