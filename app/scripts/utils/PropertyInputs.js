@@ -90,12 +90,23 @@ define([], function() {
 				return Math.round(m < 1 ? (m - 0.5) * 100 : m * 50);
 			},
 		},
-		// NeoPixel (2026-12-14). level: the VU meter level in VU meter
-		// mode, brightness (0-1023) in the others. brightness and speed:
-		// 0-100, like their more-panel fields. hue: a number picks a
-		// color around the wheel (0-1023); text is a color name or #hex.
-		brightness: { label: 'brightness', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.round(Math.max(0, Math.min(100, n))); } },
-		patternSpeed: { label: 'speed', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.round(Math.max(0, Math.min(100, n))); } },
+		// NeoPixel (2026-12-14). All four take NTK's usual 0-1023, so a
+		// pot wired straight in uses its whole turn. level: the VU meter
+		// level in VU meter mode, brightness in the others. brightness
+		// and speed: their more-panel fields hold 0-100, so the value is
+		// scaled to that, and the body shows it back on 0-1023. hue: a
+		// number picks a color around the wheel; text is a color name
+		// or #hex.
+		brightness: {
+			label: 'brightness', scrubStep: 4, scrubMin: 0, scrubMax: 1023,
+			convert: function(v) { var n = num(v); return n === null ? null : Math.round(Math.max(0, Math.min(1023, n)) / 1023 * 100); },
+			show: function(v) { return Math.round((parseFloat(v) || 0) * 10.23); },
+		},
+		patternSpeed: {
+			label: 'speed', scrubStep: 4, scrubMin: 0, scrubMax: 1023,
+			convert: function(v) { var n = num(v); return n === null ? null : Math.round(Math.max(0, Math.min(1023, n)) / 1023 * 100); },
+			show: function(v) { return Math.round((parseFloat(v) || 0) * 10.23); },
+		},
 		hue: {
 			label: 'color', scrubStep: 4, scrubMin: 0, scrubMax: 1023, scrubFrom: 0,
 			convert: function(v) {

@@ -47,8 +47,8 @@ The pattern runs on the board itself. NTK only sends the settings when one of th
 The three inputs are property inputs: each one has a menu in the more panel (**input 1**, **input 2**, **input 3**) that says what it sets. They start as **level**, **speed** and **color**, the widget's original three inputs, so older patches work as before. The body shows each input's current value with its name; drag a value up or down (Shift: faster) to set it with nothing wired in.
 
 - **level** — its meaning depends on the mode. In **VU meter** mode it is the meter level: `0` lights nothing, `1023` lights the whole strip. In every other mode it sets **brightness**, with `0`-`1023` covering off to full.
-- **brightness** — brightness on the more panel's own `0`-`100` scale, in every mode (so a VU meter can have its level and its brightness wired at once).
-- **speed** — the pattern's speed, `0`-`100`. This is the same scale as the speed field, not NTK's usual 0-1023, so set the source widget's output range to `0`-`100`. Values above 100 are treated as 100.
+- **brightness** — brightness in every mode, `0`-`1023` covering off to full (so a VU meter can have its level and its brightness wired at once). The more panel's brightness field shows it as `0`-`100`.
+- **speed** — the pattern's speed, `0`-`1023` from stopped to fastest, so a knob or pot wired straight in uses its whole turn. The more panel's speed field shows it as `0`-`100`.
 - **color** — the color as a position on the color wheel, `0`-`1023`: red at `0`, through green and blue, and back to red at the top. It also takes a color name or hex color as text, see [Color as text](#Color-as-text).
 
 Two inputs can set the same property, e.g. two sensors both on color; the latest value wins.
@@ -122,15 +122,14 @@ NeoPixel works in a patch pushed to the board. The board runs the pattern itself
 - **The strip doesn't light.** Check that the checkbox is ticked, that **pin** matches the pin the data line is on, and that the strip is connected at its input end.
 - **Only part of the strip lights.** **pixels** is set lower than the number of LEDs.
 - **Colors are wrong, or a pattern looks scrambled.** **format** doesn't match the strip. Switch between RGB and RGBW.
-- **The pattern is frozen.** **speed** is `0`, or something wired into the speed inlet is sending 0.
-- **The brightness field keeps changing.** Something is wired into the **in** inlet. Outside VU meter mode that inlet sets brightness.
+- **The pattern is frozen.** **speed** is `0`, or something wired into an input set to speed is sending 0.
+- **The brightness field keeps changing.** Something is wired into an input set to **level** or **brightness**. Outside VU meter mode, level sets brightness.
 - **A color name doesn't change the color.** Only the names in [Color as text](#Color-as-text) are known; check the spelling, or use a hex color. Start hex colors with `#`: without it, an all-digit one such as `008000` is read as a color wheel position.
-- **The speed inlet only ever gives full speed.** The source is sending 0-1023. Set its output range to `0`-`100`.
 
 ## Example patches
 
-- **Knob → NeoPixel (in)** — a brightness dial.
-- **AnalogIn → NeoPixel (in), mode VU meter** — a sensor or sound level shown as a bar.
+- **Knob → NeoPixel (level)** — a brightness dial.
+- **AnalogIn → NeoPixel (level), mode VU meter** — a sensor or sound level shown as a bar.
 - **AnalogIn (output range 0-100) → NeoPixel (speed), mode Chase** — a sensor that speeds the chase up and slows it down.
 - **Knob → NeoPixel (color), mode Full** — sweep the whole strip through the color wheel.
 - **Text → NeoPixel (color), mode Full** — type `orange` in the Text widget and the strip turns orange.

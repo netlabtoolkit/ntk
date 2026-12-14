@@ -202,7 +202,10 @@ def _hex_to_rgb(hex_str):
 
 
 # NeoPixel property inputs (NeoPixel.js FIELD_MAP / PROPERTY_INPUTS).
-_NEOPIXEL_PROPERTY_FIELDS = {'level': 'in', 'brightness': 'brightness', 'patternSpeed': 'speed', 'hue': 'colorHue'}
+# brightness and speed arrive as 0-1023 into their own fields (scaled to
+# the widget's 0-100 in _build_neopixel_config), not into the 0-100
+# 'brightness' / 'speed' fields an older patch's cable writes directly.
+_NEOPIXEL_PROPERTY_FIELDS = {'level': 'in', 'brightness': 'brightnessIn', 'patternSpeed': 'speedIn', 'hue': 'colorHue'}
 _NEOPIXEL_DEFAULT_PROPS = {'prop1': 'level', 'prop2': 'patternSpeed', 'prop3': 'hue'}
 
 # Color names a NeoPixel's color inlet takes as text - the same list as
@@ -2519,18 +2522,24 @@ class StandaloneInterpreter:
         if rgb is None:
             rgb = _hex_to_rgb(values.get('color'))
 
-        if mode != 'vu' and self._is_wired(wid, 'in'):
+        if self._is_wired(wid, 'brightnessIn'):
+            brightness = max(0, min(1023, _num(values.get('brightnessIn'), 0))) / 1023.0
+        elif mode != 'vu' and self._is_wired(wid, 'in'):
             in_raw = max(0, min(1023, int(_num(values.get('in'), 0))))
             brightness = in_raw / 1023.0
         else:
             brightness = max(0.0, min(1.0, _num(values.get('brightness'), 100) / 100.0))
+        if self._is_wired(wid, 'speedIn'):
+            speed = int(round(max(0, min(1023, _num(values.get('speedIn'), 0))) / 1023.0 * 100))
+        else:
+            speed = int(_num(values.get('speed'), 0))
 
         return {
             'pin': _pin_index_for_dpin(pins, values.get('pin')),
             'numPixels': max(1, int(_num(values.get('numPixels'), 1))),
             'bpp': 4 if values.get('pixelFormat') == 'RGBW' else 3,
             'mode': mode,
-            'speed': int(_num(values.get('speed'), 0)),
+            'speed': speed,
             'color': [rgb[0], rgb[1], rgb[2], 0],
             'brightness': brightness,
             'level': max(0, min(1023, int(_num(values.get('in'), 0)))),
