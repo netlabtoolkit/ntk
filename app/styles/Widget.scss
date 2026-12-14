@@ -3631,3 +3631,32 @@ body.ntk-monitoring .monitorBlockOverlay {
     width: 92px;
 }
 
+
+// Folded sections in a more panel (<details class="moreFold">): a
+// heading with an arrow, and its current values in grey beside it.
+// Text uses it; Decide's decideFold is the same idea.
+.widget .widgetBottom .content {
+    details.moreFold {
+        border-top: 1px solid #ddd;
+        padding: 3px 0;
+        > summary {
+            display: block;
+            list-style: none;
+            cursor: pointer;
+            margin: 2px 0;
+            &::-webkit-details-marker { display: none; }
+            &::before {
+                content: '\25B8';
+                display: inline-block;
+                width: 12px;
+            }
+        }
+        &[open] > summary::before { content: '\25BE'; }
+        &[open] > summary { margin-bottom: 4px; }
+    }
+    .foldValue { color: #888; font-size: 11px; margin-left: 4px; }
+    &.textMore .textHeading { margin: 2px 0; }
+    &.textMore .hint { color: #888; font-size: 10px; line-height: 1.3; }
+}
+.widget .widgetBottom .content.textMore .textStats,
+.widget .widgetBottom .content.textMore .textStats span { font-weight: normal; color: #555; font-size: 11px; }

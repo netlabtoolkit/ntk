@@ -69,6 +69,9 @@
 	.decide .decideGenNote { color: #999 !important; }
 	.decide .decideStep { background: #9aa5b3 !important; color: #16181c !important; }
 	.decide .decideSettingsModel { color: #999 !important; }
+	.widget .widgetBottom .content .foldValue, .widget .widgetBottom .content.textMore .hint { color: #999 !important; }
+	.widget .widgetBottom .content details.moreFold { border-color: #44474e !important; }
+	.widget .widgetBottom .content.textMore .textStats, .widget .widgetBottom .content.textMore .textStats span { color: #aaa !important; }
 	.decide .decideTests .decideKeepTest { color: #8ab4f8 !important; }
 
 	// Watch's list is hardcoded black in Widget.scss.

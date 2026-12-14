@@ -56,7 +56,7 @@ With 21 arriving on **value**, the box shows - and the outlet sends - "The room 
 
 ## Property inputs
 
-The second and third inputs each have a menu at the top of the more panel (**input 2**, **input 3**) that says what they set. They start as **x** and **y**, so a new Text widget works as before; pick another property to drive something else with the same input:
+The second and third inputs each have a menu in the more panel's **inputs** section (**input 2**, **input 3**) that says what they set. They start as **x** and **y**, so a new Text widget works as before; pick another property to drive something else with the same input:
 
 | Property | What the value does |
 |---|---|
@@ -82,12 +82,12 @@ To ask an LLM about a sensor when you press a button: sensor → Text's **value*
 
 ## Import export
 
-In the "more" panel, under *Displayed Text*:
+In the "more" panel, below the text:
 
 - **import…** — open a `.txt` or `.md` file from disk; its contents load into the widget (and flow out the outlet).
 - **export…** — save the current text to a file. The default name is `text.md`.
 
-Below the buttons a small readout analyses the text, updating live as it changes:
+The **stats** section analyses the text, updating live as it changes:
 
 - **word count**
 - **top words** — the 5 most frequent words, with how often each appears (case-insensitive, punctuation stripped, common function words and one/two-letter words skipped).
@@ -95,18 +95,23 @@ Below the buttons a small readout analyses the text, updating live as it changes
 
 ## Settings in the more panel
 
-<img src="images/text-more.png" width="268" alt="The Text more panel: the property menus for input 2 (x) and input 3 (y), Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
+<img src="images/text-more.png" width="268" alt="The Text more panel: a text heading with Render Markdown, the text box, the {value} hint, import and export buttons, and the Append new text and Only send on trigger checkboxes; below them four folded sections with their values: box 225 × 110, font 18px, inputs x, y and stats 13 words">
 
-- **input 2**, **input 3** — what the second and third inputs set (see **Property inputs**).
-- **Hide text display / Show text display** — toggle the on-canvas box. Hide it when you're using the widget only as an inline pass-through or a prompt source and don't want the box in the way. The state is saved with the patch.
-- **Append new text** — add each incoming value to the end instead of replacing.
-- **width** / **height** — box size in pixels. Also set by dragging the resize handle.
-- **Only send on trigger** — send the text out only when the trigger port rises past 512 (see "Trigger and next").
-- **opacity** — how see-through the on-canvas box is, from 0 (invisible) to 100 (solid, the default).
-- **class** — a CSS class name put on the text element, for styling from a custom stylesheet.
-- **Font** — size (e.g. `18px`), color (hex like `#000000`), **Italic**, **Bold**, and a family dropdown (Arial, Tahoma, Georgia, Times, Courier New). These apply to Markdown-rendered text too; headings keep their relative size, bold/italic emphasis stays, and `code` stays monospace.
-- **Render Markdown** — format the text as Markdown (on by default). Turn it off to show the raw characters, e.g. to display Markdown source.
+The text and how it arrives are at the top. Everything else is folded into four sections, each showing its current values in grey; click one to open it.
+
 - **text** — the string to show. The **in** inlet writes here too. Type `{value}` where the **value** inlet's latest value should go.
+- **Render Markdown** — format the text as Markdown (on by default). Turn it off to show the raw characters, e.g. to display Markdown source.
+- **import…** / **export…** — see "Import export".
+- **Append new text** — add each incoming value to the end instead of replacing.
+- **Only send on trigger** — send the text out only when the trigger port rises past 512 (see "Trigger and next").
+- **box** — the on-canvas text box:
+  - **Hide text display / Show text display** — toggle the box. Hide it when you're using the widget only as an inline pass-through or a prompt source and don't want the box in the way. The state is saved with the patch.
+  - **width** / **height** — box size in pixels. Also set by dragging the resize handle.
+  - **class** — a CSS class name put on the text element, for styling from a custom stylesheet.
+  - **opacity** — how see-through the box is, from 0 (invisible) to 100 (solid, the default).
+- **font** — **size** (e.g. `18px`), **color** (hex like `#000000`), **style** (Italic, Bold) and **family** (Arial, Tahoma, Georgia, Times, Courier New). These apply to Markdown-rendered text too; headings keep their relative size, bold/italic emphasis stays, and `code` stays monospace.
+- **inputs** — **input 2**, **input 3**: what the second and third inputs set (see "Property inputs").
+- **stats** — the word count (in the heading), top words and keywords (see "Import export").
 
 ## Notes
 
