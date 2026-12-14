@@ -130,6 +130,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			window.app.cableManager = new CableManager();
 			this.setupCanvas();
 			this.setupUndo();
+			this.setupSelection();
 			window.app.vent.on('Widget:removeMapping', this.removeMappingFromWidget, this);
 
 
@@ -153,10 +154,121 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 *
 		 * @return {void}
 		 */
+		/**
+		 * setupSelection - the widget you last clicked is the selected
+		 * one, outlined, and Edit > Duplicate (Cmd+D) copies it. Clicking
+		 * the empty canvas clears it. The start of multi-select
+		 * (plans/multi-select.md).
+		 *
+		 * @return {void}
+		 */
+		setupSelection: function() {
+			var self = this;
+			// Capture phase: some widgets stop the mouse-down reaching
+			// the document (NeoPixel's).
+			document.addEventListener('mousedown', function(e) {
+				var region = document.getElementById('patcherRegion');
+				if(!region || !region.contains(e.target)) { return; }
+				var el = e.target.closest && e.target.closest('.widget'),
+					view = el && _.find(self.widgets, function(v) { return v.el === el; });
+				if(view) {
+					self.selectWidget(view);
+				}
+				else if(e.target === region || $(e.target).is('#patcherRegion > .widgets, svg.patchCables')) {
+					self.selectWidget(null);
+				}
+			}, true);
+			window.app.duplicateSelected = function() {
+				if(self.selectedWidget && _.contains(self.widgets, self.selectedWidget)) {
+					self.duplicateWidget(self.selectedWidget);
+				}
+				else {
+					self.showToast('Click a widget to duplicate it');
+				}
+			};
+		},
+		selectWidget: function(view) {
+			if(this.selectedWidget && this.selectedWidget !== view) {
+				this.selectedWidget.$el.removeClass('selectedWidget');
+			}
+			this.selectedWidget = view;
+			if(view) { view.$el.addClass('selectedWidget'); }
+		},
+		/**
+		 * duplicateWidget - a copy of a widget with all its settings,
+		 * 30px down and right of it, selected. Its device connection
+		 * (the pin it reads or drives) is copied too; cables from other
+		 * widgets aren't. Built the way a loaded patch is (PatchLoader's
+		 * addToPatch), so it's set up exactly like the saved widget.
+		 * Undoable.
+		 *
+		 * @param {WidgetView} view
+		 * @return {void}
+		 */
+		duplicateWidget: function(view) {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			var STEP = 30,
+				source = view.model.toJSON(),
+				copy = JSON.parse(JSON.stringify(source)),
+				num = function(v) { return parseFloat(v) || 0; };
+			this.largestCID++;
+			copy.wid = 'n' + this.largestCID;
+			// Past any earlier copies, so Cmd+D twice gives two you can see.
+			var shift = STEP,
+				taken = function(d) {
+					return this.widgetModels.some(function(m) {
+						return num(m.get('offsetLeft')) === num(source.offsetLeft) + d && num(m.get('offsetTop')) === num(source.offsetTop) + d;
+					});
+				}.bind(this);
+			while(taken(shift) && shift < STEP * 20) { shift += STEP; }
+			STEP = shift;
+			copy.offsetLeft = num(source.offsetLeft) + STEP;
+			copy.offsetTop = num(source.offsetTop) + STEP;
+			// Its display box too, if it has one, so it isn't hidden
+			// under the original's.
+			if(source.left !== undefined && source.top !== undefined) {
+				copy.left = num(source.left) + STEP;
+				copy.top = num(source.top) + STEP;
+			}
+			var deviceMappings = _.chain(this.widgetMappings)
+				.filter(function(m) { return m.viewWID == source.wid && String(m.modelWID).indexOf(':') !== -1; })
+				.map(function(m) { return _.extend(JSON.parse(JSON.stringify(m)), {viewWID: copy.wid}); })
+				.value();
+
+			var views;
+			this.loadingPatch = true;
+			try {
+				views = this.patchLoader.addToPatch([copy], deviceMappings);
+			}
+			finally {
+				this.loadingPatch = false;
+			}
+			var newView = views && views[0];
+			if(!newView) { return; }
+			window.app.vent.trigger('addWidget', newView.model);
+			window.app.vent.trigger('updateModelMappings', this.widgetMappings);
+			window.app.patchDirty = true;
+			this.selectWidget(newView);
+			this.updateCanvasExtent();
+			this.recordEdit();
+		},
 		setupUndo: function() {
 			var self = this;
 			this.undoStack = [];
 			this.undoIndex = -1;
+			// Clicking anywhere else leaves a text field. Dragging a widget
+			// or a cable doesn't move the focus on its own (jQuery UI
+			// stops it), so Cmd+Z then went to the field you'd typed in
+			// last, not the patch.
+			document.addEventListener('mousedown', function(e) {
+				var el = document.activeElement;
+				if(el && el !== document.body && !el.contains(e.target) && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) {
+					el.blur();
+				}
+			}, true);
 			// After the click that follows the mouse-up has run too.
 			$(document).on('mouseup', function() {
 				setTimeout(function() { self.recordEdit(); }, 50);

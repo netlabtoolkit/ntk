@@ -250,7 +250,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
    widgets ending up below or beside the window. It also settles canvas
    coordinates vs window coordinates, which selection rectangles, paste
    offsets and zoom all build on - get that right once, first.
-2. **Duplicate, then undo.** **Undo/redo built 2026-12-14** (snapshots, noticed after each mouse-up; text fields keep their own undo); Duplicate not yet. A single-widget Duplicate (Cmd+D) builds the
+2. **Duplicate, then undo.** **Undo/redo built 2026-12-14** (snapshots, noticed after each mouse-up; text fields keep their own undo); Duplicate (Cmd+D, last-clicked widget outlined) built 2026-12-14. A single-widget Duplicate (Cmd+D) builds the
    copy -> fresh ids -> paste path on the simplest case, with no selection
    needed (see [Copy and paste](multi-select.md#copy-and-paste)). Undo
    comes here, *before* multi-select, so group move, group delete and

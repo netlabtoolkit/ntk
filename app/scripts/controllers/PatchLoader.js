@@ -34,6 +34,20 @@ function(app){
 				window.app.vent.trigger('loadPatchFileToServer', {widgets: widgets, mappings: mappings});
 			}
 
+			this.addToPatch(widgets, mappings);
+		},
+		/**
+		 * addToPatch - build these widgets and their cables in the patch
+		 * that's open, without clearing it first. loadJSON uses it for a
+		 * whole patch, Duplicate for one widget.
+		 *
+		 * @param {array} widgets - saved widget models
+		 * @param {array} mappings - saved mappings
+		 * @return {array} the new widget views
+		 */
+		addToPatch: function(widgets, mappings) {
+			var widgetViews = [];
+
 			// Bump the Patcher's own id counter (not this PatchLoader
 			// instance - it never adds widgets itself, so a counter
 			// scoped to it would be dead code, which is exactly what
@@ -48,7 +62,10 @@ function(app){
 				}
 			}
 			// Add all widgets
-			for(var i=widgets.length-1; i>=0; i--) {
+			// In the saved order, which is the order they're stacked in:
+			// building them backwards flipped which widget was on top at
+			// every save and load (and every undo).
+			for(var i=0; i<widgets.length; i++) {
 				var newWidget = this.addFunction(widgets[i].typeID, true, widgets[i].wid);
 				// after adding the widget, duplicate the settings by passing them to the widget's own method for doing that
 				newWidget.setFromModel(widgets[i]);
@@ -135,6 +152,7 @@ function(app){
 
 			}
 
+			return widgetViews;
 		},
 
 	};

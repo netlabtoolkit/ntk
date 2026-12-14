@@ -814,6 +814,10 @@ app.on('ready', function() {
 			  { label: "Undo", accelerator: "CmdOrCtrl+Z", click: function() { editHistory('undo'); }},
 			  { label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", click: function() { editHistory('redo'); }},
 			  { type: "separator" },
+			  { label: "Duplicate", accelerator: "CmdOrCtrl+D", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.duplicateSelected && window.app.duplicateSelected(); true;").catch(function() {}); }
+			  }},
+			  { type: "separator" },
 			  { label: "Cut", accelerator: "CmdOrCtrl+X", role: "cut" },
 			  { label: "Copy", accelerator: "CmdOrCtrl+C", role: "copy" },
 			  { label: "Paste", accelerator: "CmdOrCtrl+V", role: "paste" },
