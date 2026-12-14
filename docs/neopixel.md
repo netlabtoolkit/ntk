@@ -2,7 +2,7 @@
 
 Drive a strip or ring of addressable RGB LEDs with a choice of patterns.
 
-<img src="images/neopixel-body.png" width="152" alt="The NeoPixel widget: three inlets on the left, a simulated strip of eight orange pixels, and the connect checkbox and pin field D7 on the right">
+<img src="images/neopixel-body.png" width="416" alt="The NeoPixel widget: three inlets on the left, the in level number 200 above a simulated strip of eight red pixels, and the connect checkbox and pin field D7 on the right">
 
 The NeoPixel widget controls a NeoPixel (WS2812-type) LED strip or ring attached to a WiFi-connected board. Pick a pattern, a color, a speed and a brightness, and optionally wire other widgets in to change them live: a knob for brightness, a sensor for speed, a microphone level for a VU meter, or a color name from a Text or LLM widget. The widget body shows a simulated strip, so you can design the whole effect before any LEDs are connected.
 
@@ -27,6 +27,7 @@ NeoPixel needs a board running NTK's CircuitPython Firmata firmware, which is in
 - **Set how many pixels** the strip has, in the "more" panel. The default is `8`.
 - **Choose a mode**, color, speed and brightness in the "more" panel.
 - **The widget body is a live preview** of the pattern, running whether or not a board is connected.
+- **Drag the level number** at the top of the body up or down to set the **in** inlet by hand (Shift: faster), so you can try VU meter mode or brightness with nothing wired in.
 - **Tick the checkbox** on the right edge to send it to the board. After that, every change you make is sent as you make it.
 
 The pattern runs on the board itself. NTK only sends the settings when one of them changes, so chase, sparkle and rainbow stay smooth regardless of the WiFi connection.
@@ -48,6 +49,8 @@ Top to bottom:
 - **in** — its meaning depends on the mode. In **VU meter** mode it is the meter level: `0` lights nothing, `1023` lights the whole strip. In every other mode it sets **brightness**, with `0`-`1023` covering off to full.
 - **speed** — the pattern's speed, `0`-`100`. This is the same scale as the speed field, not NTK's usual 0-1023, so set the source widget's output range to `0`-`100`. Values above 100 are treated as 100.
 - **color** — the color as a position on the color wheel, `0`-`1023`: red at `0`, through green and blue, and back to red at the top. It also takes a color name or hex color as text, see [Color as text](#Color-as-text).
+
+The **level** number in the body shows the **in** inlet's value; drag it up or down to set it without a wire.
 
 A wired inlet takes over from the matching field in the "more" panel. The field and the color picker update to show what the wire is doing, so you can always see the value in use.
 

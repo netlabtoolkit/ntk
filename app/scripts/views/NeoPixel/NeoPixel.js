@@ -3,8 +3,9 @@ define([
     'rivets',
 	'views/item/WidgetMulti',
 	'text!./template.js',
+	'utils/PropertyInputs',
 ],
-function(Backbone, rivets, WidgetView, Template){
+function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 	'use strict';
 
 	// speed (0-100 widget scale) -> seconds per full cycle, same
@@ -277,7 +278,9 @@ function(Backbone, rivets, WidgetView, Template){
 			// bug that made this seem risky was actually just colorHue
 			// never being initialized as a model attribute at all (see
 			// its own initialize() comment), unrelated to reentrancy.
-			if(changed.in !== undefined && this.model.get('mode') !== 'vu' && this.isWired('in')) {
+			// Dragging the body's level number sets 'in' too, with
+			// nothing wired.
+			if(changed.in !== undefined && this.model.get('mode') !== 'vu' && (this.isWired('in') || this.$('.propScrub.scrubbing').length)) {
 				var inRaw = Math.max(0, Math.min(1023, parseInt(this.model.get('in'), 10) || 0));
 				var brightnessPercent = Math.round(inRaw / 1023 * 100);
 				if(this.model.get('brightness') !== brightnessPercent) {
@@ -528,6 +531,10 @@ function(Backbone, rivets, WidgetView, Template){
 			if(this.getDeviceModelType() === 'ArduinoUno') {
 				this.requestSerialPorts();
 			}
+
+			// Drag the body's level number to set input 1 (Text, Image and
+			// HTML do the same with their inputs).
+			PropertyInputs.enableScrub(this, [{field: 'in', property: 'level'}], null);
 
 			if(!app.server) {
 				// render() regenerates this widget's entire DOM from its

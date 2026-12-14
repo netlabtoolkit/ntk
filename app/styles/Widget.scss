@@ -2782,9 +2782,11 @@ body.ntk-monitoring .monitorBlockOverlay {
 // to absolute positioning, with layoutPreview() placing them via cos/
 // sin around the container's own center.
 .neoPixel {
+    // The input-1 level number sits above the preview.
+    .widgetBody .neoLevel { margin: 4px 4px 0; }
     .widgetBody .neoPixelPreview {
         position: relative;
-        margin: 4px;
+        margin: 2px 4px 4px;
         height: 80px;
         box-sizing: border-box;
         display: flex;

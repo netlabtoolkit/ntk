@@ -12,6 +12,9 @@
     </div>
 
     <div class="widgetBody">
+        <!-- Drag the number to set input 1 (vu level / brightness) with
+             nothing wired in, so a patch can be tried before hardware. -->
+        <div class="inletValue neoLevel"><span class="propScrub" data-input="0" title="drag up or down to change (Shift: faster)" rv-text="widget:in | rounded">0</span> <span>level</span></div>
         <div class="neoPixelPreview" rv-class-ring="widget:previewShape | isRing">
             <div rv-each-pixelIndex="widget:pixelIndexes" class="pixel"></div>
         </div>

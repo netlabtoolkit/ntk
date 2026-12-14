@@ -90,6 +90,8 @@ define([], function() {
 				return Math.round(m < 1 ? (m - 0.5) * 100 : m * 50);
 			},
 		},
+		// A 0-1023 input level (NeoPixel's input 1: vu level / brightness).
+		level: { label: 'level', scrubStep: 4, scrubMin: 0, scrubMax: 1023, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(1023, n)); } },
 		width: { label: 'width', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 		height: { label: 'height', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 	};
@@ -171,7 +173,9 @@ define([], function() {
 			view.$el.on('mousedown', '.propScrub', function(e) {
 				var inp = inputs[parseInt($(this).attr('data-input'), 10)];
 				if (!inp || e.button !== 0) { return; }
-				var property = view.model.get(inp.prop);
+				// inp.property: a fixed property (NeoPixel's level);
+				// inp.prop: the model field holding the chosen one.
+				var property = inp.property || view.model.get(inp.prop);
 				var p = PROPERTIES[property];
 				// Without a fieldMap (HTML) the drag sets the input's own
 				// value, as if it had come in through a cable.
