@@ -118,7 +118,10 @@ module.exports = function(options) {
 	// Where the comment above describes an output widget getting stuck
 	// ON forever, this bug pruned a genuinely-active CloudOut connection
 	// out from under itself.
-	var OUTPUT_TYPE_IDS = {Servo: true, AnalogOut: true, DigitalOut: true, OSCOut: true, CloudOut: true};
+	// NeoPixel and Display added 2026-12-14: both gate their connection
+	// on activeOut too, so with their checkbox off the board was still
+	// held ("controlled") and never went standalone.
+	var OUTPUT_TYPE_IDS = {Servo: true, AnalogOut: true, DigitalOut: true, OSCOut: true, CloudOut: true, NeoPixel: true, Display: true};
 
 	function widgetWantsConnection(widget) {
 		if (!widget) return false;
