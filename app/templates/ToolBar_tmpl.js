@@ -54,6 +54,7 @@
 </div>
 
 <div class="menuBar open">
+	<div class="showOverview" title="Back to the overview: scroll to the top-left widget"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></div>
 	<div class="openAddWidgets"><span class="text">+</span></div>
 	<div class="openSettings"><span class="text">=</span></div>
 </div>

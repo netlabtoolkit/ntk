@@ -1,11 +1,22 @@
 
+// The canvas pans (2026-12-14, plans/infinite-canvas.md): #patcherRegion
+// is the scroll container and .widgets inside it the canvas, sized by
+// Patcher.updateCanvasExtent to reach past the furthest widget. At
+// scroll 0,0 the canvas sits exactly where the window's top-left was,
+// so saved widget positions mean what they always did. Display boxes
+// (Text, Image, Video...) are position:fixed: they're the stage, the
+// output Full Screen presents, and stay put while the patch pans.
 #patcherRegion {
 	display: block;
-	width: 100%;
-	height: 100%;
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	overflow: auto;
 
 	margin: 0;
-	padding: 15px;
+	padding: 0;
 
 	background-color: #eee;
 
@@ -14,7 +25,7 @@
 }
 
 .restrictiveOverlay {
-	position: absolute;
+	position: fixed;
 	top:0px;
 	left:74px;
 
@@ -37,4 +48,41 @@
 		font-size: 24px;
 
 	}
+}
+
+// .widgets is the canvas's origin: widgets are positioned on it, at
+// negative coordinates too, up and left of where a patch started. It
+// sits inside a margin (set by Patcher.updateCanvasExtent) that grows so
+// you can pan there.
+#patcherRegion > .widgets {
+	position: relative;
+}
+// A grid of dots, like the promo video's canvas. background-attachment:
+// local makes it scroll with the canvas, so you see the canvas move;
+// Patcher.updateCanvasExtent lines it up with the origin.
+#patcherRegion {
+	--canvasDot: rgba(0, 0, 0, 0.16);
+	background-image: radial-gradient(circle, var(--canvasDot) 1px, transparent 1.5px);
+	background-size: 20px 20px;
+	background-attachment: local;
+}
+// A presentation is the stage only: no dots.
+#patcherRegion:fullscreen {
+	background-image: none;
+}
+// The cables' SVG lives on the canvas, so they scroll with the widgets.
+#patcherRegion > .widgets > svg.patchCables {
+	position: absolute;
+	top: 0;
+	left: 0;
+	overflow: visible;   // cables to widgets left of / above the origin
+}
+// Dragging the empty background pans.
+#patcherRegion.panning,
+#patcherRegion.panning * {
+	cursor: grabbing !important;
+}
+// A presentation shows the stage only: no scrollbars.
+#patcherRegion:fullscreen {
+	overflow: hidden;
 }

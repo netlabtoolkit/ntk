@@ -819,6 +819,7 @@ module.exports = function(options) {
 			// socket replaces whatever it already had running, same as
 			// the reasoning for keying activeMonitors by socket.id below.
 			socket.on('client:startMonitor', function(options) {
+				if(nlHardware.testRunWithoutHardware()) { return; }
 				suspendOSC(socket.id);
 				stopMonitorFor(socket.id);
 
@@ -952,6 +953,11 @@ module.exports = function(options) {
 			socket.on('client:checkDeviceStatus', function(data) {
 				var options = JSON.parse(data);
 				var host = options.host, port = options.port;
+				// A test launch doesn't probe the board (see Hardware.js).
+				if(nlHardware.testRunWithoutHardware()) {
+					socket.emit('server:deviceStatusResult', {host: host, port: port, status: null, error: 'test run: hardware off'});
+					return;
+				}
 
 				// A widget's connection counts when it's to the same
 				// board under another address - the toolbar set to

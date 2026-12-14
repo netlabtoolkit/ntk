@@ -519,12 +519,12 @@
 		transition: right 0.25s cubic-bezier(0.55, 0, 0.1, 1);
 
 		width: 58px;
-		height: 58px * 3;
+		height: auto;
 
 		-webkit-user-select: none;
 		user-select: none;
 
-		.openAddWidgets, .openSettings {
+		.showOverview, .openAddWidgets, .openSettings {
 			position: relative;
 			float: left;
 			width: 50px;
@@ -547,6 +547,13 @@
 				left: 26%;
 				top: -12%;
 			}
+		}
+		.showOverview {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			svg { display: block; }
 		}
 	}
 

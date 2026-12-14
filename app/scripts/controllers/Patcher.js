@@ -128,13 +128,173 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			}, this);
 
 			window.app.cableManager = new CableManager();
-			$(window.app.cableManager.parentEl).css({top: 0, left: 0, position: 'absolute', width: '100%', height: '100%'});
+			this.setupCanvas();
 			window.app.vent.on('Widget:removeMapping', this.removeMappingFromWidget, this);
 
 
 			window.app.vent.on('updateWidgetModelFromServer', this.updateWidgetModelFromServer, this);
 			window.app.vent.on('updateWidgetMappingFromServer', this.updateWidgetMappingFromServer, this);
 
+		},
+		/**
+		 * setupCanvas - the panning canvas (2026-12-14,
+		 * plans/infinite-canvas.md). #patcherRegion scrolls; .widgets
+		 * inside it is the canvas the widgets are positioned on, and the
+		 * cables' SVG moves onto it too (CableManager puts it on
+		 * document.body), so cables scroll with their widgets. Pan with
+		 * the scrollbars, a trackpad, or by dragging the empty
+		 * background.
+		 *
+		 * @return {void}
+		 */
+		setupCanvas: function() {
+			var self = this,
+				scroller = document.getElementById('patcherRegion'),
+				canvas = scroller && scroller.querySelector('.widgets'),
+				svg = window.app.cableManager.parentEl;
+
+			if(!canvas) { return; }
+			this.canvasEl = canvas;
+			svg.classList.add('patchCables');
+			canvas.appendChild(svg);
+			this.updateCanvasExtent();
+			window.app.vent.on('Canvas:overview', this.showOverview, this);
+
+			// The canvas grows as widgets move out: checked after every
+			// mouse-up (a widget dropped or a panel closed), on resize,
+			// and when widgets are added or a patch loads.
+			var later = function() { setTimeout(function() { self.updateCanvasExtent(); }, 0); };
+			$(document).on('mouseup', later);
+			$(window).on('resize', later);
+			// Trackpad / scrollbar panning extends the canvas as you go.
+			var scrollTimer = null;
+			$(scroller).on('scroll', function() {
+				if(self.ignoreScroll) { self.ignoreScroll = false; return; }
+				clearTimeout(scrollTimer);
+				scrollTimer = setTimeout(function() { self.updateCanvasExtent(); }, 150);
+			});
+			window.app.vent.on('ToolBar:loadPatch ToolBar:addWidget', function() {
+				setTimeout(function() { self.updateCanvasExtent(); }, 300);
+			});
+
+			// Drag the empty background to pan. Only a press on the
+			// canvas itself counts - not on a widget, a cable end or a
+			// display box.
+			$(scroller).on('mousedown', function(e) {
+				if(e.button !== 0 || (e.target !== scroller && e.target !== canvas && e.target !== svg)) { return; }
+				var startX = e.clientX, startY = e.clientY,
+					left = scroller.scrollLeft, top = scroller.scrollTop;
+				e.preventDefault();
+				$(scroller).addClass('panning');
+				var move = function(ev) {
+					scroller.scrollLeft = left - (ev.clientX - startX);
+					scroller.scrollTop = top - (ev.clientY - startY);
+				};
+				var up = function() {
+					$(scroller).removeClass('panning');
+					self.updateCanvasExtent();
+					$(document).off('mousemove', move).off('mouseup', up);
+				};
+				$(document).on('mousemove', move).on('mouseup', up);
+			});
+		},
+		/**
+		 * updateCanvasExtent - size the canvas to reach half a window
+		 * past the furthest widget and past the area in view, so there's
+		 * always room to pan on or drag a widget further out. Called
+		 * after each pan too.
+		 *
+		 * @return {void}
+		 */
+		updateCanvasExtent: function() {
+			var canvas = this.canvasEl,
+				scroller = canvas && canvas.parentNode;
+			if(!canvas || !scroller) { return; }
+			var margin = this.canvasMargin || (this.canvasMargin = {x: 0, y: 0}),
+				cw = scroller.clientWidth, ch = scroller.clientHeight,
+				halfX = Math.round(cw / 2), halfY = Math.round(ch / 2),
+				// The visible area, in canvas coordinates.
+				viewL = scroller.scrollLeft - margin.x, viewT = scroller.scrollTop - margin.y,
+				minL = viewL, minT = viewT, maxR = viewL + cw, maxB = viewT + ch;
+			_.each(this.widgets, function(view) {
+				var el = view && view.el;
+				if(!el || !el.offsetParent) { return; }
+				minL = Math.min(minL, el.offsetLeft);
+				minT = Math.min(minT, el.offsetTop);
+				maxR = Math.max(maxR, el.offsetLeft + el.offsetWidth);
+				maxB = Math.max(maxB, el.offsetTop + el.offsetHeight);
+			});
+			// Room on every side: half a window past the furthest widget
+			// and past what's in view. Up and left that's the margin
+			// before the origin, in whole dots so the grid stays put.
+			// The margin only grows: shrinking it moved the canvas under a
+			// scroll in progress (a pan, or the overview button's smooth
+			// scroll) and the two fought.
+			var round20 = function(v) { return Math.ceil(v / 20) * 20; },
+				mx = Math.max(margin.x, round20(Math.max(0, -minL) + halfX)),
+				my = Math.max(margin.y, round20(Math.max(0, -minT) + halfY)),
+				width = maxR + halfX,
+				height = maxB + halfY;
+			// Size first, so the scroll below isn't clamped to the old size.
+			if(this.canvasWidth !== width || this.canvasHeight !== height) {
+				this.canvasWidth = width;
+				this.canvasHeight = height;
+				canvas.style.width = Math.max(0, width) + 'px';
+				canvas.style.height = Math.max(0, height) + 'px';
+				var svg = window.app.cableManager && window.app.cableManager.parentEl;
+				if(svg) {
+					svg.setAttribute('width', Math.max(1, width));
+					svg.setAttribute('height', Math.max(1, height));
+				}
+			}
+			if(mx !== margin.x || my !== margin.y) {
+				var dx = mx - margin.x, dy = my - margin.y;
+				margin.x = mx; margin.y = my;
+				canvas.style.marginLeft = mx + 'px';
+				canvas.style.marginTop = my + 'px';
+				scroller.style.backgroundPosition = (mx % 20 + 10) + 'px ' + (my % 20 + 10) + 'px';
+				// The same part of the canvas stays in view.
+				this.ignoreScroll = true;
+				scroller.scrollLeft += dx;
+				scroller.scrollTop += dy;
+			}
+		},
+		/**
+		 * showOverview - scroll so the top-left-most widget sits where
+		 * the first widget of a new patch goes (the overview button by
+		 * Add Widgets, ToolBar.js).
+		 *
+		 * @return {void}
+		 */
+		showOverview: function() {
+			var scroller = document.getElementById('patcherRegion'),
+				margin = this.canvasMargin || {x: 0, y: 0},
+				minL = Infinity, minT = Infinity;
+			if(!scroller) { return; }
+			_.each(this.widgets, function(view) {
+				var el = view && view.el;
+				if(!el || !el.offsetParent) { return; }
+				minL = Math.min(minL, el.offsetLeft);
+				minT = Math.min(minT, el.offsetTop);
+			});
+			if(minL === Infinity) { minL = this.GRID_START_LEFT; minT = this.GRID_START_TOP; }
+			scroller.scrollTo({
+				left: Math.max(0, margin.x + minL - this.GRID_START_LEFT),
+				top: Math.max(0, margin.y + minT - this.GRID_START_TOP),
+				behavior: 'smooth',
+			});
+		},
+		/**
+		 * gridOrigin - where the visible part of the canvas starts: new
+		 * widgets go on the grid there, not back at the canvas's
+		 * top-left while you're panned away.
+		 *
+		 * @return {object} {x, y}
+		 */
+		gridOrigin: function() {
+			var scroller = document.getElementById('patcherRegion'),
+				margin = this.canvasMargin || {x: 0, y: 0};
+			return {x: scroller ? scroller.scrollLeft - margin.x : 0, y: scroller ? scroller.scrollTop - margin.y : 0};
 		},
 		onExternalAddWidget: function(widgetType, addedFromLoader, wid) {
 			// Structural patch edits are blocked while monitoring (see
@@ -742,9 +902,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// one's edge, leaves this one free (Phil, 2026-11-12: drop a
 			// widget, move it along, and the next one should go where the
 			// first one was).
+			var origin = this.gridOrigin();
 			var taken = function(index) {
-				var left = self.GRID_START_LEFT + (index % cols) * self.GRID_STEP_X,
-					top = self.GRID_START_TOP + Math.floor(index / cols) * self.GRID_STEP_Y,
+				var left = origin.x + self.GRID_START_LEFT + (index % cols) * self.GRID_STEP_X,
+					top = origin.y + self.GRID_START_TOP + Math.floor(index / cols) * self.GRID_STEP_Y,
 					right = left + self.GRID_STEP_X - 30,
 					bottom = top + self.GRID_STEP_Y - 30,
 					area = (right - left) * (bottom - top);
@@ -858,9 +1019,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				cols = this.getGridColumns(),
 				topLeftRow = Math.floor(slots[0] / cols),
 				topLeftCol = slots[0] % cols,
+				origin = this.gridOrigin(),
 				position = {
-					left: this.GRID_START_LEFT + topLeftCol * this.GRID_STEP_X,
-					top: this.GRID_START_TOP + topLeftRow * this.GRID_STEP_Y,
+					left: origin.x + this.GRID_START_LEFT + topLeftCol * this.GRID_STEP_X,
+					top: origin.y + this.GRID_START_TOP + topLeftRow * this.GRID_STEP_Y,
 				};
 
 			if(slots.noFreeSpot) {
@@ -878,8 +1040,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// path ("Expected number" for the cable's `d` attribute).
 			view.model.set({offsetLeft: position.left, offsetTop: position.top, width: 148});
 
+			// Display boxes are placed on the screen (position:fixed, the
+			// stage), not the canvas: take the scroll back off.
 			if(beside) {
-				view.model.set({left: position.left + beside.left, top: position.top + beside.top});
+				view.model.set({left: position.left - origin.x + beside.left, top: position.top - origin.y + beside.top});
 			}
 			else if(hasDetachedDisplay) {
 				// Keep this widget type's traditional offset between its
@@ -888,7 +1052,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				// wherever this widget actually landed instead of a fixed
 				// spot.
 				var topOffset = this.DETACHED_DISPLAY_TOP_OFFSET[view.typeID] || 150;
-				view.model.set({left: position.left - 20, top: position.top + topOffset});
+				view.model.set({left: position.left - origin.x - 20, top: position.top - origin.y + topOffset});
 			}
 		},
         /**

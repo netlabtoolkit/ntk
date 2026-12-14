@@ -334,6 +334,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			// "more" panel over the widget beside it.)
 			this.$el.draggable({
 				handle: '.dragHandle',
+				// Dragging near the window's edge scrolls the canvas (it
+				// pans, 2026-12-14). jQuery UI's default (20px from the
+				// edge, 20px a step) ran away with the widget; this only
+				// starts right at the edge, and slowly.
+				scrollSensitivity: 10,
+				scrollSpeed: 6,
 				drag: (updateCables).bind(this),
 				start: (function() { this.$el.css('z-index', 20); }).bind(this),
 				// jQuery UI 1.11's drag start (_normalizeRightBottom) pins
@@ -1153,7 +1159,10 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		// Bring the widget into view and flash it.
 		revealWidget: function() {
 			var el = this.el;
-			if(el.scrollIntoView) { el.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'nearest'}); }
+			// Centred, not just "nearest": the canvas pans, and a widget
+			// at the edge of the view sits under the toolbar or the Add
+			// Widgets panel.
+			if(el.scrollIntoView) { el.scrollIntoView({behavior: 'smooth', block: 'center', inline: 'center'}); }
 			this.$el.removeClass('linkFlash');
 			void el.offsetWidth;  // restart the animation
 			this.$el.addClass('linkFlash');

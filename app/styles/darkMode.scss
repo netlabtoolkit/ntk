@@ -25,6 +25,7 @@
 
 	// ---- canvas and widgets ----
 	body, #patcherRegion { background-color: #1c1d20 !important; color: #ddd; }
+	#patcherRegion { --canvasDot: rgba(255, 255, 255, 0.12); }
 
 	.widget .widgetBody { background-color: #2a2c31 !important; color: #e4e4e4 !important; }
 	.widget .widgetBody * { color: inherit; }
