@@ -95,9 +95,9 @@ The **stats** section analyses the text, updating live as it changes:
 
 ## Settings in the more panel
 
-<img src="images/text-more.png" width="268" alt="The Text more panel: a bold text to display heading with Render Markdown beside it, the text box, the {value} hint, import and export buttons, and the Append new text and Only send on trigger checkboxes; below them four folded sections with their values: box 225 × 110, font 18px, input properties x, y and stats 13 words">
+<img src="images/text-more.png" width="268" alt="The Text more panel: an open text to display section with Render Markdown beside its heading, the text box, the {value} hint, import and export buttons, and the Append new text and Only send on trigger checkboxes; below them four folded sections with their values: box 225 × 110, font 18px, input properties x, y and stats 13 words">
 
-The text and how it arrives are at the top. Everything else is folded into four sections, each showing its current values in grey; click one to open it.
+The text and how it arrives are in the **text to display** section at the top, open by default. Everything else is folded into four sections, each showing its current values in grey; click one to open it.
 
 - **text to display** — the string to show. The **in** inlet writes here too. Type `{value}` where the **value** inlet's latest value should go.
 - **Render Markdown** (beside the heading) — format the text as Markdown (on by default). Turn it off to show the raw characters, e.g. to display Markdown source.

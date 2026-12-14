@@ -179,7 +179,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
                 // Minimized to just its drag bar by the triangle on it
                 // (2026-12-03) - out of the way, still movable.
                 displayCollapsed: false,
-                in: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.",
+                in: "#### Sample Markdown Text\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.",
                 value: '',
                 prop1: '',
                 prop2: '',

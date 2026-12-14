@@ -30,15 +30,17 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content textMore">
-            <div class="textHeading">text to display <label class="textMarkdown" title="Format the text as Markdown (headings, bold, lists, links). Off: show the raw characters"><input class="renderMarkdown" type="checkbox" rv-checked="widget:renderMarkdown" /> Render Markdown</label></div>
-            <textarea class="database" rv-value="widget:in" rows="4" cols="70"></textarea><br>
-            <!-- Each brace in its own span: rivets reads {...} inside one text node as a binding. -->
-            <span class="hint"><span>{</span>value<span>}</span> in the text is replaced by the value inlet,<br>e.g. "It's <span>{</span>value<span>}</span> degrees."</span><br>
-            <button class="importText" type="button">import…</button>
-            <button class="exportText" type="button">export…</button>
-            <span class="fileStatus"></span>
-            <div class="inletValue"><input class="appendText" type="checkbox" rv-checked="widget:appendText" /> Append new text</div>
-            <div class="inletValue" title="Send the text out only when the trigger port (top left) rises past 512. The box still shows changes as they happen."><input class="onlyOnTrigger" type="checkbox" rv-checked="widget:onlyOnTrigger" /> Only send on trigger</div>
+            <details class="moreFold textFold" open>
+                <summary class="textHeading" title="The text, and how new text arrives">text to display <label class="textMarkdown" title="Format the text as Markdown (headings, bold, lists, links). Off: show the raw characters"><input class="renderMarkdown" type="checkbox" rv-checked="widget:renderMarkdown" /> Render Markdown</label></summary>
+                <textarea class="database" rv-value="widget:in" rows="4" cols="70"></textarea><br>
+                <!-- Each brace in its own span: rivets reads {...} inside one text node as a binding. -->
+                <span class="hint"><span>{</span>value<span>}</span> in the text is replaced by the value inlet,<br>e.g. "It's <span>{</span>value<span>}</span> degrees."</span><br>
+                <button class="importText" type="button">import…</button>
+                <button class="exportText" type="button">export…</button>
+                <span class="fileStatus"></span>
+                <div class="inletValue"><input class="appendText" type="checkbox" rv-checked="widget:appendText" /> Append new text</div>
+                <div class="inletValue" title="Send the text out only when the trigger port (top left) rises past 512. The box still shows changes as they happen."><input class="onlyOnTrigger" type="checkbox" rv-checked="widget:onlyOnTrigger" /> Only send on trigger</div>
+            </details>
             <details class="moreFold">
                 <summary title="The text box on the canvas: show or hide it, its size, class and opacity">box <span class="foldValue"><span rv-text="widget:displayWidth"></span> × <span rv-text="widget:displayHeight"></span></span></summary>
                 <label class="narrowLabel wordLabel"></label> <button class="toggleDisplay" type="button">Hide text display</button><br>
