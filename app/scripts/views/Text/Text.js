@@ -158,8 +158,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
 					},
 				],
 				appendText: false,
-                left: 280,
-                top: 477,
+                left: 250,
+                top: 320,
 				opacity: 100,
                 // 225 rather than the old 260: a new Text widget's box is
                 // placed beside the widget (Patcher.js's
