@@ -12,6 +12,15 @@
 // [ntk_release_date] in the page content (see inc/ntk-releases.php).
 require_once get_template_directory() . '/inc/ntk-releases.php';
 
+// The Download buttons link to this page with ?ntk_get=mac (or win): it
+// sends the browser straight to the latest release's zip on GitHub, so
+// the buttons never change when the zip's name does (it has the version
+// in it). A link field in the block editor can't hold a shortcode.
+if ( isset( $_GET['ntk_get'] ) ) {
+	wp_redirect( ntk_releases_download_url( sanitize_key( $_GET['ntk_get'] ) ), 302 );
+	exit;
+}
+
 get_header(); ?>
 
 <?php if ( has_post_thumbnail() ) : ?>

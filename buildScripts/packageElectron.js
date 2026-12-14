@@ -103,21 +103,39 @@ this folder; each board's readme has the details, and
 \`python3 load_board.py --help\` lists everything.
 `;
 
-// A version-named marker file (e.g. "NTK-2026.6.1"), not a file whose
-// CONTENTS say the version - so `ls` alone on a packaged folder or an
-// unzipped release shows which NTK build it is, no `cat`/unzipping
-// app.asar needed. Sits next to Electron's own top-level `version`
-// file (that one's the embedded Electron runtime's version, e.g.
-// "43.4.1" - unrelated to NTK's own, easy to mistake for it at a
-// glance) - added 2026-09-22 after exactly that mix-up came up.
-function writeVersionMarker(destDir) {
-	const markerPath = path.join(destDir, `NTK-${pkg.version}`);
-	// Clear any stale marker from a previous version first - an empty
-	// glob is fine, this is just tidying, not required for correctness.
-	for (const entry of fs.readdirSync(destDir)) {
-		if (/^NTK-\d/.test(entry)) fs.rmSync(path.join(destDir, entry));
+// Release zips carry the version and platform in their name
+// (NTK-2026.21.0-mac-arm64.zip, NTK-2026.21.0-win-x64.zip), and unzip to
+// a folder named for the version (NTK-2026.21.0/), so a Downloads folder
+// or an unzipped copy shows which NTK it is. Replaced 2026-12-14 a fixed
+// zip name plus an empty "NTK-<version>" marker file inside it. NTK's
+// update check and the website find the zips by platform, not by name.
+const PLATFORM_LABEL = { darwin: 'mac', win32: 'win', linux: 'linux' };
+function releaseName(platform, arch) {
+	return `NTK-${pkg.version}-${PLATFORM_LABEL[platform] || platform}-${arch}`;
+}
+
+// A release must never carry a patch: `npm run build` copies the empty
+// patch over server/currentPatch.ntk, and ./server is what's packaged.
+// Stop if that ever stops being true (a build step changed, or packaging
+// was run without the build).
+function checkNoPatchBundled() {
+	const current = path.join(__dirname, '..', 'server', 'currentPatch.ntk');
+	const empty = path.join(__dirname, '..', 'server', 'emptyPatch.ntk');
+	if (fs.existsSync(current) && !fs.readFileSync(current).equals(fs.readFileSync(empty))) {
+		throw new Error('server/currentPatch.ntk is not the empty patch - it would ship in the release. ' +
+			'Run `npm run build` first (it resets it), after saving a copy of any patch you want to keep.');
 	}
-	fs.writeFileSync(markerPath, '');
+}
+
+// NTK.app's creation date: Electron's prebuilt app has every file dated
+// 1 January 1980 (for reproducible builds) and the packager keeps it.
+// Set it to now; the creation date isn't part of the signature.
+function setCreationDateNow(appPath) {
+	if (!fs.existsSync('/usr/bin/SetFile')) return;
+	const d = new Date();
+	const two = (n) => String(n).padStart(2, '0');
+	const stamp = `${two(d.getMonth() + 1)}/${two(d.getDate())}/${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+	try { execFileSync('/usr/bin/SetFile', ['-d', stamp, appPath]); } catch (e) { /* cosmetic only */ }
 }
 
 function bundleCircuitPythonFirmware(destDir) {
@@ -290,6 +308,8 @@ async function main() {
 		execFileSync(path.join(__dirname, 'buildSpeechHelper.sh'), [], { stdio: 'inherit' });
 	}
 
+	checkNoPatchBundled();
+
 	const appPaths = await packager({
 		dir: './server',
 		name: 'NTK',
@@ -345,7 +365,6 @@ async function main() {
 
 	for (const outDir of appPaths) {
 		console.log('Packaged:', outDir);
-		writeVersionMarker(outDir);
 
 		// Leave a copy directly alongside the unpacked app - convenient
 		// for testing straight from outDir without unzipping anything.
@@ -354,17 +373,25 @@ async function main() {
 		bundleCircuitPythonFirmware(persistentFirmwareDir);
 		console.log('Bundled CircuitPython firmware:', persistentFirmwareDir);
 
+		const zipPath = path.join(path.dirname(outDir), `${releaseName(platform, arch)}.zip`);
+		// Unzips to NTK-<version>/ (see releaseName).
+		const stageDir = path.join(path.dirname(outDir), `NTK-${pkg.version}`);
+
 		if (platform !== 'darwin') {
 			// Non-macOS: the whole outDir is the app (NTK.exe + files).
 			// Always produce a zip - it's the distributable. No signing.
-			const zipPath = `${outDir}.zip`;
 			fs.rmSync(zipPath, { force: true });
-			execFileSync('ditto', ['-c', '-k', '--keepParent', outDir, zipPath]);
+			fs.rmSync(stageDir, { recursive: true, force: true });
+			execFileSync('cp', ['-R', '-c', outDir, stageDir]);
+			// No macOS metadata (._ files) in a Windows zip.
+			execFileSync('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--noacl', '--keepParent', stageDir, zipPath]);
+			fs.rmSync(stageDir, { recursive: true, force: true });
 			console.log('Zipped:', zipPath);
 			continue;
 		}
 
 		const appPath = path.join(outDir, 'NTK.app');
+		setCreationDateNow(appPath);
 
 		if (!canNotarize) {
 			// The zip only exists for distributing a signed + notarized
@@ -385,7 +412,6 @@ async function main() {
 		// outDir itself, which would also pull in electron-packager's own
 		// LICENSE/LICENSES.chromium.html/version files that were never
 		// part of this zip before.
-		const stageDir = path.join(path.dirname(outDir), 'NTK');
 		fs.rmSync(stageDir, { recursive: true, force: true });
 		fs.mkdirSync(stageDir);
 		// -c (macOS-only): clonefile() on APFS, so this is an instant,
@@ -394,14 +420,11 @@ async function main() {
 		// unavailable, e.g. a non-APFS destination).
 		execFileSync('cp', ['-R', '-c', appPath, stageDir]);
 		bundleCircuitPythonFirmware(path.join(stageDir, 'CircuitPython'));
-		// This one - not the outDir one above - is what actually ends up
-		// in the distributed zip (see the comment above stageDir).
-		writeVersionMarker(stageDir);
 
 		// Zip with ditto (not Finder/Archive Utility) so the app's
 		// signature's extended attributes and resource forks survive for
 		// distribution.
-		const zipPath = `${outDir}.zip`;
+		fs.rmSync(zipPath, { force: true });
 		execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', stageDir, zipPath]);
 		fs.rmSync(stageDir, { recursive: true, force: true });
 		console.log('Zipped:', zipPath);

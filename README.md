@@ -22,10 +22,10 @@ If you only want to run NTK, download the latest release from GitHub:
 
 <https://github.com/netlabtoolkit/ntk/releases/latest>
 
-- **Mac**: `NTK-darwin-arm64.zip`, a signed and notarized app for Apple Silicon Macs.
-- **Windows**: `NTK-win32-x64.zip`, built and tested. It's unsigned, so Windows may warn on first launch ("More info", then "Run anyway"), and it has no serial support: connect boards over WiFi. Extract it to a folder on the PC itself, not a network or shared drive.
+- **Mac**: `NTK-<version>-mac-arm64.zip` (for example `NTK-2026.21.0-mac-arm64.zip`), a signed and notarized app for Apple Silicon Macs.
+- **Windows**: `NTK-<version>-win-x64.zip`, built and tested. It's unsigned, so Windows may warn on first launch ("More info", then "Run anyway"), and it has no serial support: connect boards over WiFi. Extract it to a folder on the PC itself, not a network or shared drive.
 
-Each zip also has a `CircuitPython/` folder with the firmware for each supported board: Seeed XIAO ESP32-S3 / ESP32-C6 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`). Its `load_board.py` sets up a board in one command (`python3 load_board.py --circuitpython`). To set up a board by hand, follow the board's readme: [XIAO ESP32-S3 and ESP32-C6](firmware/xiao-esp32-circuitpython-firmata/README.md), [Pico 2 W](firmware/pico2w-circuitpython-firmata/README.md).
+Each zip unpacks to a folder named for the version (`NTK-2026.21.0/`), and also has a `CircuitPython/` folder with the firmware for each supported board: Seeed XIAO ESP32-S3 / ESP32-C6 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`). Its `load_board.py` sets up a board in one command (`python3 load_board.py --circuitpython`). To set up a board by hand, follow the board's readme: [XIAO ESP32-S3 and ESP32-C6](firmware/xiao-esp32-circuitpython-firmata/README.md), [Pico 2 W](firmware/pico2w-circuitpython-firmata/README.md).
 
 Documentation for every widget is on the project website: <https://www.netlabtoolkit.org/documentation/>
 
