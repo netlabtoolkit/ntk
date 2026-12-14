@@ -121,6 +121,12 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 		template: _.template(Template),
 		widgetEvents: {
 			'mousedown .serialPortPicker': 'requestSerialPorts',
+			// rivets only publishes the picker on 'change' (when it
+			// closes); this follows it while a color is being picked.
+			'input .neoColorPicker': 'onColorPicking',
+		},
+		onColorPicking: function(e) {
+			this.model.set('displayColor', e.target.value);
 		},
 
 		// 'in' is the primary inlet - in "vu" mode it's the live meter
