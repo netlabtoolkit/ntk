@@ -3384,8 +3384,33 @@ body.ntk-monitoring .monitorBlockOverlay {
             code { font-family: Menlo, Monaco, monospace; font-size: 10px; }
         }
         .decideModel, .decideBaseURL { width: 170px; }
-        // The shared label width (60px) wrapped "when unsure" in two.
-        label.decideUnsureLabel { width: auto; margin-right: 4px; }
+        // Step numbers on the three headings: 1 describe, 2 questions, 3 test.
+        .decideStep {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            margin-right: 3px;
+            border-radius: 50%;
+            background: #6b7785;
+            color: #fff;
+            font-size: 10px;
+            line-height: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        label.decideHeading { width: auto; }
+        label.decideWritesWith { width: auto; margin-right: 4px; font-size: 11px; }
+        // Settings: one label column, every field and checkbox starting
+        // at the same left edge (CLAUDE.md); checkbox text wraps inside.
+        .decideRow {
+            display: flex;
+            align-items: baseline;
+            margin: 3px 0;
+            > label { width: 78px; flex: none; float: none; margin: 0; }
+            > span { flex: 1; min-width: 0; }
+            label.decideCheck { width: auto; float: none; display: block; margin: 0; line-height: 1.3; }
+        }
+        .decideSettingsModel { color: #888; font-size: 11px; margin-left: 4px; }
 
         // Generate: describe it, an LLM writes the questions.
         // Headings as plain blocks - the shared label rule fixes labels'

@@ -134,7 +134,7 @@ The first decision after a model loads takes a few seconds. To avoid that wait, 
 
 The two small ▸ ports on the title bar chain Decide with other steps:
 
-- **trigger** (left) - decides on the current text when its value rises past the **trigger threshold** (512), just like clicking **decide**. With something wired to trigger, **decide when the text changes** is off: trigger alone says when to decide.
+- **trigger** (left) - decides on the current text when its value rises past **trigger at** in the settings (512), just like clicking **decide**. With something wired to trigger, **decide when the text changes** is off: trigger alone says when to decide.
 - **next** (right) - when the answers arrive and reach the outlets, sends 1023 for a fifth of a second, then 0, and flashes amber. An error or a cancelled decision doesn't fire it.
 
 The title bar glows amber while Decide is deciding.
@@ -143,18 +143,20 @@ Wire **SpeechIn's next** into Decide's **trigger** along with SpeechIn's text in
 
 ## Settings in the more panel
 
-<img src="images/decide-settings.png" width="300" alt="The settings: model tev1:4b, address http://localhost:11434, confidence 0.5, when unsure: keep the last answer, and checkboxes for hold the others when the first answers none and decide when the text changes when trigger isn't wired, pause 400 ms, trigger threshold 512, and yes/no outlets send 0 or 1023">
+<img src="images/decide-settings.png" width="300" alt="The settings section, opened: its heading says decides with tev1:4b; then decides with tev1:4b, address http://localhost:11434, confidence 0.5, when unsure: keep the last answer, checkboxes for hold the others when the first answers none and decide when the text changes when trigger isn't wired, pause 400 ms, trigger at 512, and a checkbox for yes/no outlets send 0 or 1023">
 
-- **describe it** and **generate** — see "Letting an AI write the questions".
+The panel follows the three steps of making a Decide, numbered: **1 describe it**, **2 questions**, **3 test phrases**. Below them, **settings** is folded away, with the decision model named in its heading.
+
+- **describe it**, **writes with** and **generate** — see "Letting an AI write the questions". **writes with** is the AI that writes the questions, used only while you build the patch.
 - **questions** — the questions, as above. **wider** next to it doubles the width of the panel, for long question lines; **narrower** puts it back. The width is saved with the patch.
 - **test phrases** (folded), **test all** and **add a phrase to test** — see "Letting an AI write the questions".
-- **model** — the Ollama decision model. Click the box to pick from the decision models installed.
+- **settings** — click to open everything below. It's folded away because the defaults suit most patches.
+- **decides with** — the Ollama decision model, the one that answers the questions while the patch runs. Click the box to pick from the decision models installed.
 - **address** — where Ollama runs: this computer (`http://localhost:11434`) or another computer on the network.
-- **behavior** — click to open the settings that follow, from **confidence** on. They're folded away because the defaults suit most patches.
 - **confidence** and **when unsure** — see above.
 - **hold the others when the first answers none** — see above.
 - **decide when the text changes, when trigger isn't wired** and **pause (ms)** — see "When it decides".
-- **trigger threshold** — the level the trigger port has to rise past (512 by default).
+- **trigger at** — the level the trigger port has to rise past (512 by default).
 - **yes/no outlets send 0 or 1023** — see Outlets.
 
 ## Good uses
