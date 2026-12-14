@@ -212,6 +212,7 @@ function bundleBoardFirmware(board, destDir) {
 	let codePy = fs.readFileSync(codePyPath, 'utf8');
 	codePy = codePy.replace(/(# Firmware build: ).+?( - update this)/, `$1${buildStamp}$2`);
 	codePy = codePy.replace(/print\("Firmware build:", ".+?"\)/, `print("Firmware build:", ${JSON.stringify(buildStamp)})`);
+	codePy = codePy.replace(/oled_display\.set_version\(".+?"\)/, `oled_display.set_version(${JSON.stringify(buildStamp)})`);
 	fs.writeFileSync(codePyPath, codePy);
 	// Third-party CircuitPython driver .mpy files (adafruit_dht,
 	// adafruit_lis3dh, and their own dependencies) - a real directory

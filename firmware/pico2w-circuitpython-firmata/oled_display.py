@@ -102,6 +102,8 @@ _last_mode = None
 _last_rssi = None
 _hostname_text = ""  # line 1's real text, kept so it can come back
                      # after "connecting..." (see _rebuild_mode_line)
+_version_text = ""   # "firmware 2026.21.0", on the bottom line while
+                     # the Display widget isn't using the lines
 
 # Valid set_mode() values, in the order they're documented above -
 # purely for a friendlier fallback if something passes a typo/unknown
@@ -311,6 +313,19 @@ def _rebuild_mode_line():
         _mode_label.text = "%s%s" % (rssi_text, mode_text)
 
 
+def set_version(build):
+    """The firmware version, shown on the bottom line whenever the
+    Display widget's three lines are empty - at boot, while waiting,
+    and after a Display widget lets go of them (Phil, 2026-12-14). build
+    is code.py's stamp, "2026.21.0 (packaged 2026-12-14)"; only the
+    version itself fits the 21-character line."""
+    global _version_text
+    _version_text = "firmware " + build.split()[0]
+    if _display is None:
+        return
+    set_lines([])
+
+
 def set_lines(lines):
     """Lines 3-5: up to three strings (the Display widget's composed
     inlet text, prepend+value+append per line - see DISPLAY_TEXT_REQUEST
@@ -322,6 +337,8 @@ def set_lines(lines):
         return
     for i, line_label in enumerate(_line_labels):
         line_label.text = lines[i] if i < len(lines) else ""
+    if not any(lines):
+        _line_labels[-1].text = _version_text
     _force_refresh()
 
 
