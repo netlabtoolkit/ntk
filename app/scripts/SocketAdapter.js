@@ -347,6 +347,13 @@ function( Backbone ) {
 					widgets: collection.toJSON(),
 					mappings: mappings,
 				};
+				// Where the canvas is panned, so the patch opens there
+				// again (Patcher.restoreView).
+				var patcher = window.app.Patcher && window.app.Patcher.Controller;
+				if(patcher && patcher.gridOrigin) {
+					var origin = patcher.gridOrigin();
+					saveConfig.view = {x: Math.round(origin.x), y: Math.round(origin.y)};
+				}
 
 				saveConfig = {patch: saveConfig};
 				socket.emit('saveCurrentPatch', JSON.stringify(saveConfig));

@@ -742,7 +742,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 *
 		 * @return {void}
 		 */
-		showOverview: function() {
+		showOverview: function(instant) {
 			var scroller = document.getElementById('patcherRegion'),
 				margin = this.canvasMargin || {x: 0, y: 0},
 				minL = Infinity, minT = Infinity;
@@ -757,7 +757,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			scroller.scrollTo({
 				left: Math.max(0, margin.x + minL - this.GRID_START_LEFT),
 				top: Math.max(0, margin.y + minT - this.GRID_START_TOP),
-				behavior: 'smooth',
+				behavior: instant === true ? 'auto' : 'smooth',
 			});
 		},
 		/**
@@ -767,6 +767,39 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 *
 		 * @return {object} {x, y}
 		 */
+		/**
+		 * restoreView - after a patch opens, scroll to where it was
+		 * panned when it was saved (the patch's `view`, the canvas point
+		 * at the window's top left - see SocketAdapter's save). A patch
+		 * saved without one (older, imported, an example) opens on the
+		 * overview if any widget would start out of sight up or left.
+		 *
+		 * @param {object} view - {x, y}, or nothing
+		 * @return {void}
+		 */
+		restoreView: function(view) {
+			var scroller = document.getElementById('patcherRegion');
+			if(!scroller) { return; }
+			this.updateCanvasExtent();
+			if(view && isFinite(view.x) && isFinite(view.y)) {
+				// Twice: the first scroll can reach past the canvas as
+				// it was, and the canvas grows to the view.
+				for(var i=0; i<2; i++) {
+					var margin = this.canvasMargin || {x: 0, y: 0};
+					this.ignoreScroll = true;
+					scroller.scrollLeft = margin.x + view.x;
+					scroller.scrollTop = margin.y + view.y;
+					this.updateCanvasExtent();
+				}
+				return;
+			}
+			var origin = this.gridOrigin(),
+				hidden = _.some(this.widgets, function(v) {
+					var l = parseFloat(v.model.get('offsetLeft')), t = parseFloat(v.model.get('offsetTop'));
+					return l < origin.x || t < origin.y;
+				});
+			if(hidden) { this.showOverview(true); }
+		},
 		gridOrigin: function() {
 			var scroller = document.getElementById('patcherRegion'),
 				margin = this.canvasMargin || {x: 0, y: 0};
@@ -1888,6 +1921,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				this.loadingPatch = false;
 			}
 			window.app.vent.trigger('updateModelMappings', this.widgetMappings);
+			// Back to where it was panned when saved (not for an undo,
+			// which keeps you where you are).
+			if(!this.restoringUndo) {
+				var savedView = null, patcher = this;
+				try { savedView = JSON.parse(JSONString).view; } catch(e) {}
+				setTimeout(function() { patcher.restoreView(savedView); }, 50);
+			}
 			// A patch just loaded (startup, Pull, Import, Open Example,
 			// or the reload that follows a Save) - nothing unsaved yet.
 			window.app.patchDirty = false;
