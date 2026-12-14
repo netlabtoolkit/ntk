@@ -56,7 +56,7 @@ With 21 arriving on **value**, the box shows - and the outlet sends - "The room 
 
 ## Property inputs
 
-The second and third inputs each have a menu in the more panel's **inputs** section (**input 2**, **input 3**) that says what they set. They start as **x** and **y**, so a new Text widget works as before; pick another property to drive something else with the same input:
+The second and third inputs each have a menu in the more panel's **input properties** section (**input 2**, **input 3**) that says what they set. They start as **x** and **y**, so a new Text widget works as before; pick another property to drive something else with the same input:
 
 | Property | What the value does |
 |---|---|
@@ -95,12 +95,12 @@ The **stats** section analyses the text, updating live as it changes:
 
 ## Settings in the more panel
 
-<img src="images/text-more.png" width="268" alt="The Text more panel: a text heading with Render Markdown, the text box, the {value} hint, import and export buttons, and the Append new text and Only send on trigger checkboxes; below them four folded sections with their values: box 225 × 110, font 18px, inputs x, y and stats 13 words">
+<img src="images/text-more.png" width="268" alt="The Text more panel: a bold text to display heading with Render Markdown beside it, the text box, the {value} hint, import and export buttons, and the Append new text and Only send on trigger checkboxes; below them four folded sections with their values: box 225 × 110, font 18px, input properties x, y and stats 13 words">
 
 The text and how it arrives are at the top. Everything else is folded into four sections, each showing its current values in grey; click one to open it.
 
-- **text** — the string to show. The **in** inlet writes here too. Type `{value}` where the **value** inlet's latest value should go.
-- **Render Markdown** — format the text as Markdown (on by default). Turn it off to show the raw characters, e.g. to display Markdown source.
+- **text to display** — the string to show. The **in** inlet writes here too. Type `{value}` where the **value** inlet's latest value should go.
+- **Render Markdown** (beside the heading) — format the text as Markdown (on by default). Turn it off to show the raw characters, e.g. to display Markdown source.
 - **import…** / **export…** — see "Import export".
 - **Append new text** — add each incoming value to the end instead of replacing.
 - **Only send on trigger** — send the text out only when the trigger port rises past 512 (see "Trigger and next").
@@ -110,7 +110,7 @@ The text and how it arrives are at the top. Everything else is folded into four 
   - **class** — a CSS class name put on the text element, for styling from a custom stylesheet.
   - **opacity** — how see-through the box is, from 0 (invisible) to 100 (solid, the default).
 - **font** — **size** (e.g. `18px`), **color** (hex like `#000000`), **style** (Italic, Bold) and **family** (Arial, Tahoma, Georgia, Times, Courier New). These apply to Markdown-rendered text too; headings keep their relative size, bold/italic emphasis stays, and `code` stays monospace.
-- **inputs** — **input 2**, **input 3**: what the second and third inputs set (see "Property inputs").
+- **input properties** — **input 2**, **input 3**: what the second and third inputs set (see "Property inputs").
 - **stats** — the word count (in the heading), top words and keywords (see "Import export").
 
 ## Notes

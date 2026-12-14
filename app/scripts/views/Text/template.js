@@ -30,8 +30,7 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content textMore">
-            <div class="textHeading">text</div>
-            <div class="inletValue"><input class="renderMarkdown" type="checkbox" rv-checked="widget:renderMarkdown" /> Render Markdown</div>
+            <div class="textHeading">text to display <label class="textMarkdown" title="Format the text as Markdown (headings, bold, lists, links). Off: show the raw characters"><input class="renderMarkdown" type="checkbox" rv-checked="widget:renderMarkdown" /> Render Markdown</label></div>
             <textarea class="database" rv-value="widget:in" rows="4" cols="70"></textarea><br>
             <!-- Each brace in its own span: rivets reads {...} inside one text node as a binding. -->
             <span class="hint"><span>{</span>value<span>}</span> in the text is replaced by the value inlet, e.g. "It's <span>{</span>value<span>}</span> degrees."</span><br>
@@ -63,7 +62,7 @@
             </select>
             </details>
             <details class="moreFold">
-                <summary title="What the second and third inputs on the left set">inputs <span class="foldValue"><span rv-text="widget:textProperty1"></span>, <span rv-text="widget:textProperty2"></span></span></summary>
+                <summary title="What the second and third inputs on the left set">input properties <span class="foldValue"><span rv-text="widget:textProperty1"></span>, <span rv-text="widget:textProperty2"></span></span></summary>
                 <label class="narrowLabel wordLabel" title="the second input on the left">input 2</label> <select rv-value="widget:textProperty1" title="what the second input sets">
                 <option value="x">x</option>
                 <option value="y">y</option>

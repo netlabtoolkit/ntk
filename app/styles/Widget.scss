@@ -3655,7 +3655,11 @@ body.ntk-monitoring .monitorBlockOverlay {
         &[open] > summary { margin-bottom: 4px; }
     }
     .foldValue { color: #888; font-size: 11px; margin-left: 4px; }
-    &.textMore .textHeading { margin: 2px 0; }
+    &.textMore .textHeading {
+        margin: 2px 0 4px;
+        font-weight: bold;
+        label.textMarkdown { float: right; width: auto; font-weight: normal; font-size: 11px; }
+    }
     &.textMore .hint { color: #888; font-size: 10px; line-height: 1.3; }
 }
 .widget .widgetBottom .content.textMore .textStats,
