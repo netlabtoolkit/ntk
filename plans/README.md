@@ -396,7 +396,7 @@ and shipped. Its historical step-by-step plan is at
   repos/netlabtoolkit/ntk/releases`): 105 zips by 2026-12-10, most
   of them Phil's own.
 
-- **Show what's new in "UPDATE AVAILABLE"** — after the workshop (Phil,
+- **DONE 2026-12-14 (#143, f15b65b)** ~~Show what's new in "UPDATE AVAILABLE"~~ — after the workshop (Phil,
   2026-12-10): the toolbar's update link (application.js compares the
   local package.json with master's on GitHub) only says an update
   exists. Clicking it should show the new version's release notes,
@@ -492,7 +492,7 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
-- **Saving shouldn't reload the patch** — after the workshop (found
+- **DONE (#135, d778ee6)** ~~Saving shouldn't reload the patch~~ — after the workshop (found
   2026-12-10): a save (`saveCurrentPatch` -> nlMultiClientSync's
   `loadPatch` -> `setMaster`) sends the whole patch back to every
   window as `loadPatchFromServer`, and the window rebuilds every
@@ -505,7 +505,7 @@ and shipped. Its historical step-by-step plan is at
   (e.g. ids or mappings fixed up by the round trip). Server-only
   change, relaunch to test.
 
-- **A blank min/max field shouldn't turn values into NaN** — after the
+- **DONE (#136, 2ce5fe3)** ~~A blank min/max field shouldn't turn values into NaN~~ — after the
   workshop (found 2026-12-10): an AnalogIn's output max field was
   empty (cleared by hand somehow), `parseInt('')` in
   SignalChainFunctions' scaling made every value NaN, the AnalogIn
