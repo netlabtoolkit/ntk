@@ -2790,6 +2790,7 @@ body.ntk-monitoring .monitorBlockOverlay {
 .neoPixel {
     // The three input numbers sit above the preview, each level with
     // its inlet (the usual .inletValue spacing, 26px).
+    .widgetBody { position: relative; }
     .widgetBody .neoProps {
         margin: -4px 4px 0;
         .inletValue { white-space: nowrap; }
@@ -2805,8 +2806,16 @@ body.ntk-monitoring .monitorBlockOverlay {
         align-content: flex-start;
         gap: 2px;
 
+        // The ring sits in the body's bottom-right corner, beside the
+        // numbers, so it can be taller than the strip.
         &.ring {
             display: block;
+            position: absolute;
+            right: 2px;
+            bottom: 2px;
+            width: 46px;
+            height: 46px;
+            margin: 0;
         }
 
         .pixel {

@@ -631,12 +631,15 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 			var n = $pixels.length;
 			if(n === 0) { return; }
 
-			// The preview is 86 x 30px, under the three input numbers.
+			// The strip is 86 x 30px, under the three input numbers; the
+			// ring is 46 x 46px in the body's bottom-right corner.
 			// Pixels shrink when there are too many to fit at 10px.
 			if(this.model.get('previewShape') === 'ring') {
-				var radius = 10;
-				var center = 15;
-				var size = Math.max(3, Math.min(10, Math.floor(2 * Math.PI * radius / n) - 1));
+				// The dots stay inside the 46px box: the bigger they are,
+				// the smaller the circle they sit on.
+				var center = 23;
+				var size = Math.max(3, Math.min(10, Math.floor(2 * Math.PI * 19 / n) - 1));
+				var radius = center - size / 2;
 				for(var i=0; i<n; i++) {
 					var angle = (2 * Math.PI * i / n) - (Math.PI / 2);
 					var left = center + radius * Math.cos(angle) - size / 2;
