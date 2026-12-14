@@ -33,7 +33,7 @@
             <div class="textHeading">text to display <label class="textMarkdown" title="Format the text as Markdown (headings, bold, lists, links). Off: show the raw characters"><input class="renderMarkdown" type="checkbox" rv-checked="widget:renderMarkdown" /> Render Markdown</label></div>
             <textarea class="database" rv-value="widget:in" rows="4" cols="70"></textarea><br>
             <!-- Each brace in its own span: rivets reads {...} inside one text node as a binding. -->
-            <span class="hint"><span>{</span>value<span>}</span> in the text is replaced by the value inlet, e.g. "It's <span>{</span>value<span>}</span> degrees."</span><br>
+            <span class="hint"><span>{</span>value<span>}</span> in the text is replaced by the value inlet,<br>e.g. "It's <span>{</span>value<span>}</span> degrees."</span><br>
             <button class="importText" type="button">import…</button>
             <button class="exportText" type="button">export…</button>
             <span class="fileStatus"></span>
