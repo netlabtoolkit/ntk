@@ -558,3 +558,75 @@
 @keyframes deviceButtonBusy {
 	50% { opacity: 0.5; }
 }
+
+// What's new, from the toolbar's UPDATE AVAILABLE (utils/UpdateCheck.js).
+.ntkUpdateShade {
+	position: fixed;
+	inset: 0;
+	z-index: 200;
+	background: rgba(0, 0, 0, 0.3);
+}
+.ntkUpdatePanel {
+	position: fixed;
+	z-index: 201;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: min(560px, calc(100vw - 32px));
+	max-height: calc(100vh - 64px);
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	padding: 16px 20px;
+	background: #fff;
+	color: #222;
+	border-radius: 8px;
+	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+	font-size: 13px;
+
+	h2 { margin: 0 0 2px; font-size: 18px; }
+	.ntkUpdateHave { margin: 0 0 8px; color: #666; }
+	.ntkUpdateClose {
+		position: absolute;
+		top: 8px;
+		right: 10px;
+		border: none;
+		background: none;
+		font-size: 20px;
+		color: #888;
+		cursor: pointer;
+	}
+	.ntkUpdateNotes {
+		overflow-y: auto;
+		flex: 1;
+		min-height: 0;
+		border-top: 1px solid #ddd;
+		border-bottom: 1px solid #ddd;
+		padding: 4px 0;
+
+		section + section { border-top: 1px dashed #ddd; margin-top: 8px; }
+		h3 { margin: 8px 0 4px; font-size: 14px; span { color: #888; font-weight: normal; font-size: 12px; } }
+		h1, h2 { font-size: 13px; margin: 8px 0 2px; }
+		ul { margin: 2px 0; padding-left: 18px; }
+		li { margin: 2px 0; line-height: 1.35; }
+		p { margin: 4px 0; line-height: 1.35; }
+		a { color: #1565c0; }
+		code { font-size: 12px; background: #f2f2f2; padding: 0 2px; border-radius: 2px; }
+	}
+	.ntkUpdateButtons {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		margin-top: 12px;
+	}
+	.ntkUpdateDownload {
+		padding: 6px 14px;
+		border-radius: 4px;
+		background: #1565c0;
+		color: #fff;
+		font-weight: bold;
+		text-decoration: none;
+	}
+	.ntkUpdateLink { color: #1565c0; }
+	.ntkUpdateHow { margin: 8px 0 0; color: #666; font-size: 12px; }
+}

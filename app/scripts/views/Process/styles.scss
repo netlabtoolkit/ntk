@@ -7,6 +7,13 @@
 		width: 190px;
 	}
 
+	// Text arriving at the input shows as a fragment (roundedOrFragment);
+	// never let it wrap or spill past the dial.
+	.dialwrapper .invalue {
+		white-space: nowrap;
+		overflow: hidden;
+	}
+
 	li.active {
 		color: #fff;
 		background-color: #666;

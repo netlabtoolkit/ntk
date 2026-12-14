@@ -107,7 +107,7 @@ _hostname_text = ""  # line 1's real text, kept so it can come back
 # purely for a friendlier fallback if something passes a typo/unknown
 # value (printed once to the console, not silently swallowed) rather
 # than a strict enum this small firmware needs to import for.
-_KNOWN_MODES = ("connecting", "waiting", "controlled", "standalone", "monitored")
+_KNOWN_MODES = ("connecting", "waiting", "controlled", "standalone", "monitored", "offline")
 
 
 # The Grove Shield for Pi Pico's two I2C sockets, as (SCL, SDA) pin

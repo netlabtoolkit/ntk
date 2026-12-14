@@ -91,6 +91,10 @@ _LED_STANDALONE_RUNNING = ((True, 0.15), (False, 0.85))
 # state, plus one" rather than unrelated patterns - added 2026-09-21
 # alongside _LED_STANDALONE_RUNNING, same reasoning.
 _LED_MONITORING = ((True, 0.15), (False, 0.15), (True, 0.15), (False, 0.55))
+# Three quick blinks, then a pause - gave up on the WiFi network and
+# stays offline (#141). Unlike every other pattern, so "no WiFi" can't
+# be mistaken for "still connecting".
+_LED_NO_WIFI = ((True, 0.08), (False, 0.15), (True, 0.08), (False, 0.15), (True, 0.08), (False, 1.5))
 
 _led_pattern = None
 _led_step = 0
@@ -860,6 +864,18 @@ _DISPLAY_MIN_INTERVAL_S = 0.1
 _EXTRA_TICK_STEPS = ('neopixel_out', 'enc_in', 'display_out')
 
 
+def _accept_timeout():
+    """How long each accept() poll waits while no client is connected -
+    the standalone patch ticks once per poll. 1s with no patch; 100ms for
+    a patch; 34ms (the NeoPixel throttle's ~30Hz) for a patch with a
+    NeoPixel, Encoder or Display, which need smooth, frequent frames."""
+    if _standalone is None:
+        return 1
+    if any(step[0] in _EXTRA_TICK_STEPS for step in _standalone.steps):
+        return 0.034
+    return 0.1
+
+
 def _handle_display_text_request(firmata):
     """Called from run_server()'s main per-connection loop when
     firmata.pending_display_text is set (see firmata_server.py's
@@ -985,6 +1001,18 @@ _ap_mode_active = False  # set by run() - gates the RSSI log in run_server()
 # genuine later disconnect via this same errno still gets caught.
 ENOTCONN = 128
 CONNECTION_GRACE_PERIOD_S = 2
+
+# A client that sends nothing for this long is gone (#162). NTK sends a
+# version request every 5 s as a heartbeat (NetworkModel.js), so a live
+# NTK is never this quiet. A Mac that goes to sleep - or loses WiFi -
+# leaves its connection open but silent, and with nothing for the board
+# to send it either (no inputs reporting), the board waited on it
+# forever, still "controlled": NTK's reconnect after waking was never
+# answered ("in use by another computer"), as a board serves one client
+# at a time. Shorter than NTK's own 15 s (HEARTBEAT_TIMEOUT_MS), so the
+# board has always let go by the time NTK gives up and reconnects; still
+# two missed heartbeats plus margin, so a WiFi hiccup doesn't drop it.
+CLIENT_SILENCE_TIMEOUT_S = 12
 
 
 # How long send_all() will keep retrying on EAGAIN (ordinary
@@ -1339,7 +1367,8 @@ def run_server():
     # confirmed. 10Hz is still far above the ~1Hz idle case and should
     # be plenty for pot-turning/button-pressing interaction; revisit if
     # a real use case needs faster response than that.
-    server_socket.settimeout(0.1 if _standalone is not None else 1)
+    current_timeout = _accept_timeout()
+    server_socket.settimeout(current_timeout)
     feed()
     print("Firmata server listening on port", FIRMATA_PORT)
     # WiFi is up and we're listening but nobody's connected yet - switch
@@ -1443,10 +1472,20 @@ def run_server():
                 # 10Hz a knob's value on the OLED visibly lagged the
                 # turning. The step outlet's 100ms hold also wants more
                 # than one tick to land in.
-                if any(step[0] in _EXTRA_TICK_STEPS for step in _standalone.steps):
-                    for _ in range(3):
-                        time.sleep(0.034)
-                        _standalone.tick()
+                #
+                # Replaced 2026-12-14: the three extra ticks came in a
+                # burst, then accept() held the loop for 100ms, so a
+                # NeoPixel animation ran ~100ms and froze ~100ms
+                # ("stuttering badly"). Such a patch now polls accept()
+                # every 34ms instead (_accept_timeout below), one tick
+                # per poll - even frames at the LED throttle's ~30Hz.
+                # The 2026-09-21 WiFi unreliability that pushed the poll
+                # out to 100ms was later traced to a .py interpreter
+                # (not the .mpy), not to the poll rate.
+            want_timeout = _accept_timeout()
+            if want_timeout != current_timeout:
+                server_socket.settimeout(want_timeout)
+                current_timeout = want_timeout
             _check_keypress()
             if not reset_count_cleared and time.monotonic() - server_started_at > 30:
                 clear_reset_loop_count()
@@ -1566,6 +1605,7 @@ def run_server():
             firmata.feed(_peeked_leftover)
         conn.settimeout(0)
         connected_at = time.monotonic()
+        last_heard_at = connected_at
         _reset_display_text_state()
 
         try:
@@ -1594,6 +1634,7 @@ def run_server():
                         disconnected = True  # peer closed the connection cleanly
                         print("(disconnect reason: recv_into returned 0)")
                     else:
+                        last_heard_at = time.monotonic()
                         firmata.feed(read_buffer[:n])
                 except OSError as e:
                     # EAGAIN just means "no data available right now" on
@@ -1612,6 +1653,10 @@ def run_server():
                         disconnected = True
                         print("(disconnect reason: recv_into errno", e.errno, "in_grace_period", in_grace_period, ")")
 
+                if not disconnected and time.monotonic() - last_heard_at > CLIENT_SILENCE_TIMEOUT_S:
+                    disconnected = True
+                    print("(disconnect reason: nothing from NTK for %d s - its computer slept or lost WiFi)" % CLIENT_SILENCE_TIMEOUT_S)
+
                 if not disconnected:
                     try:
                         firmata.update()
@@ -1628,6 +1673,7 @@ def run_server():
                     # recv_into branch earlier this same iteration), so
                     # checking them here is never more than one loop
                     # iteration stale.
+                    handled = True
                     if firmata.pending_push_patch is not None:
                         _handle_push_patch_request(firmata)
                     elif firmata.pull_patch_requested:
@@ -1638,6 +1684,12 @@ def run_server():
                         _handle_display_text_request(firmata)
                     elif firmata.pending_neopixel_config is not None:
                         _handle_neopixel_request(firmata)
+                    else:
+                        handled = False
+                    # A request (a Push can take a while) came from NTK and
+                    # held this loop - not silence.
+                    if handled:
+                        last_heard_at = time.monotonic()
 
                 # Unconditional, not part of the elif chain above - the
                 # strip free-runs its pattern off time.monotonic() every
@@ -1681,7 +1733,46 @@ def run_server():
                 print("Standalone interpreter resumed (client disconnected)")
 
 
-def run(ap_started, firmata_port):
+def _run_offline(reason):
+    """No WiFi (#141): code.py gave up on the network. Nothing can
+    connect, so instead of run_server() just run the standalone patch,
+    if there is one, until RESET or power-on - with its own LED pattern,
+    and no WiFi-dropped resets (there's nothing to reconnect to)."""
+    global _wifi_check_off
+    _wifi_check_off = True
+    led_set_pattern(_LED_NO_WIFI)
+    _claim_boot_default_pins()
+    patch = _standalone
+    if patch is not None:
+        try:
+            _release_boot_default_pins()
+            patch.claim_hardware()
+            oled_display.set_mode("standalone")
+            print("Standalone interpreter running (offline - %s)" % reason)
+        except Exception as e:
+            # A patch step that needs the network (OSC, DCC, Cloud) may
+            # not start without it.
+            print("Standalone patch couldn't start offline:", e)
+            patch = None
+    if patch is None:
+        print("No standalone patch to run - staying offline (%s). Press RESET to try again." % reason)
+    started = time.monotonic()
+    cleared = False
+    while True:
+        feed()
+        led_tick()
+        if patch is not None:
+            patch.tick()
+            time.sleep(0.034)
+        else:
+            time.sleep(0.1)
+        _check_keypress()
+        if not cleared and time.monotonic() - started > 30:
+            clear_reset_loop_count()
+            cleared = True
+
+
+def run(ap_started, firmata_port, wifi_error=None):
     """Called by code.py once it's already decided (and, for AP mode,
     already started) the WiFi mode - see that file's own comment for why
     SoftAP has to start there, before this module (with all its function
@@ -1729,7 +1820,10 @@ def run(ap_started, firmata_port):
         _use_existing_watchdog()
 
     try:
-        run_server()
+        if wifi_error:
+            _run_offline(wifi_error)
+        else:
+            run_server()
     except BaseException:
         # Ctrl-C on the console, a reload after a file was saved, or a
         # crash: a train the standalone patch is driving would otherwise

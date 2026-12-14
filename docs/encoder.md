@@ -105,7 +105,7 @@ The right number depends on both the encoder and the board, so check again whene
 
 ## Settings in the more panel
 
-<img src="images/encoder-more.png" width="228" alt="The Encoder more panel: Device set to Network, ip ntk-device.local, port 3030, status off, and the step, edges and ease fields">
+<img src="images/encoder-more.png" width="198" alt="The Encoder more panel: Device set to Network, ip ntk-device.local, port 3030, status off, and the step, edges and ease fields">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
 - **Status** — what the connection is doing, including the reason if the board couldn't start the encoder.

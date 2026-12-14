@@ -49,7 +49,7 @@ Each line has its own settings in the more panel:
 
 - **prepend** — text placed before the value, e.g. `Temp: `.
 - **append** — text placed after the value, e.g. ` C`. Type the space yourself if you want one.
-- **decimals** — how many decimal places a number is shown with, `0` to `4`. The default is `2`. Use `0` for values that are whole by nature, like a count or an hour. Text is not affected.
+- **decimals** — how many decimal places a number is shown with, `0` to `4`. The default is `2`. Use `0` for values that are whole by nature, like a count or an hour. Numbers are rounded to the nearest value, and one exactly halfway is rounded away from zero (`2.5` becomes `3`). Text is not affected.
 - **blank** — show nothing on this line, whatever is wired into its inlet. See the next section for why that is useful.
 
 Between the prepend and append fields the panel shows the line's current value, already formatted.
@@ -63,13 +63,16 @@ Each line also has an optional **format** field. When it is filled in, it replac
 | Placeholder | Shows | Input 5 | Input -5 | Input 0 |
 |---|---|---|---|---|
 | `<1>` | Input 1, with input 1's **decimals** setting | `5` | `-5` | `0` |
-| `<1:2>` | The same, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
+| `<1.2>` | Input 1 with 2 decimal places (0 to 4), whatever input 1's **decimals** is set to | `5.00` | `-5.00` | `0.00` |
+| `<1:2>` | Input 1, padded with leading zeros to at least 2 digits | `05` | `-05` | `00` |
 | `<1+>` | The same, always with a sign; zero gets a space where the sign goes | `+5` | `-5` | ` 0` |
 | `<1+:2>` | Sign and padding together | `+05` | `-05` | ` 00` |
 
 (The examples use **decimals** `0`; with `2` they would read `5.00`, `+5.00` and so on.)
 
 - The padding width is a single digit, 1 to 9.
+- They combine in the order sign, decimals, padding: `<1+.1:2>` gives `+05.0`.
+- `<1:2>` is not decimals: it pads the whole number part. Use `<1.2>` for 2 decimal places.
 - Text values (not numbers) are never padded or signed; they are shown as they arrive.
 - Everything else in the field is shown as typed, so labels and units go around the placeholders: `Speed <1+>`, `<1:2>:<2:2>`.
 
@@ -96,7 +99,7 @@ Line 2 then reads `Step  0`, and briefly `Step +1` or `Step -1` as the knob clic
 
 ## Settings in the more panel
 
-<img src="images/display-more.png" width="192" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; line 3 empty; each line with a blank checkbox and a format field">
+<img src="images/display-more.png" width="198" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; line 3 empty; each line with a blank checkbox and a format field">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
 - **line 1 / line 2 / line 3** — the prepend, append, decimals, blank and format settings described above.

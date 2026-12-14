@@ -118,7 +118,10 @@ module.exports = function(options) {
 	// Where the comment above describes an output widget getting stuck
 	// ON forever, this bug pruned a genuinely-active CloudOut connection
 	// out from under itself.
-	var OUTPUT_TYPE_IDS = {Servo: true, AnalogOut: true, DigitalOut: true, OSCOut: true, CloudOut: true};
+	// NeoPixel and Display added 2026-12-14: both gate their connection
+	// on activeOut too, so with their checkbox off the board was still
+	// held ("controlled") and never went standalone.
+	var OUTPUT_TYPE_IDS = {Servo: true, AnalogOut: true, DigitalOut: true, OSCOut: true, CloudOut: true, NeoPixel: true, Display: true};
 
 	function widgetWantsConnection(widget) {
 		if (!widget) return false;
@@ -1087,9 +1090,13 @@ module.exports = function(options) {
 		},
 		loadPatch: function(options) {
 			var patch = options.patch;
-			var patchFileName = self.getPatchPath();
 
-			self.setMaster(patch);
+			// Save = keep it as the working copy and write the file. No
+			// broadcast back: setMaster's 'loadPatchFromServer' made the
+			// window rebuild every widget on each save, which switched
+			// CloudIn/CloudOut off (they always load off) - #135.
+			// Import and Clear Patch still broadcast (loadPatchFile).
+			self.masterPatch = patch;
 			self.writePatchFile(patch);
 		},
 		writePatchFile: function(patch) {

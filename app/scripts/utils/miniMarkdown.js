@@ -7,7 +7,7 @@ define([], function() {
 	// can execute - only the fixed set of tags this function emits.
 	//
 	// Supports: # headings, **bold**, *italic* / _italic_, `code`,
-	// ``` fenced code ```, - / * / + and 1. lists, > blockquotes,
+	// ``` fenced code ```, - / * / + and 1. lists (nested by indenting), > blockquotes,
 	// [text](url), --- rules, paragraphs, and trailing-space line breaks.
 
 	function esc(s) {
@@ -28,7 +28,8 @@ define([], function() {
 			.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 			.replace(/__([^_]+)__/g, '<strong>$1</strong>')
 			.replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>')
-			.replace(/(^|[^_])_([^_\s][^_]*?)_/g, '$1<em>$2</em>');
+			// _italic_ only at word edges, so oled_display.py stays as is
+			.replace(/(^|[^\w_])_([^_\s][^_]*?)_(?!\w)/g, '$1<em>$2</em>');
 	}
 
 	return function miniMarkdown(src) {
@@ -36,11 +37,13 @@ define([], function() {
 		var out = [];
 		var i = 0;
 
+		// Each open list's tag and indent. Its last <li> stays open, so a
+		// more-indented item can start a nested list inside it.
 		function closeList(stack) {
-			while (stack.length) { out.push('</' + stack.pop() + '>'); }
+			while (stack.length) { out.push('</li></' + stack.pop().tag + '>'); }
 		}
 
-		var listStack = [];       // 'ul' / 'ol'
+		var listStack = [];       // {tag: 'ul' / 'ol', indent: n}
 		var paraBuf = [];
 
 		function flushPara() {
@@ -102,12 +105,25 @@ define([], function() {
 			if (ul || ol) {
 				flushPara();
 				var want = ul ? 'ul' : 'ol';
-				if (!listStack.length || listStack[listStack.length - 1] !== want) {
-					closeList(listStack);
-					out.push('<' + want + '>');
-					listStack.push(want);
+				var indent = (ul || ol)[1].replace(/\t/g, '    ').length;
+				// Leave lists indented deeper than this item.
+				while (listStack.length && listStack[listStack.length - 1].indent > indent) {
+					out.push('</li></' + listStack.pop().tag + '>');
 				}
-				out.push('<li>' + inline((ul || ol)[2].trim()) + '</li>');
+				var top = listStack[listStack.length - 1];
+				if (top && top.indent === indent && top.tag !== want) {
+					out.push('</li></' + listStack.pop().tag + '>');
+					top = listStack[listStack.length - 1];
+				}
+				if (top && top.indent === indent) {
+					out.push('</li>');
+				}
+				else {
+					// A new list: top level, or nested in the open item.
+					out.push('<' + want + '>');
+					listStack.push({tag: want, indent: indent});
+				}
+				out.push('<li>' + inline((ul || ol)[2].trim()));
 				i++; continue;
 			}
 

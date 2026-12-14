@@ -9,9 +9,11 @@
 		font-size: 11px;
 		line-height: 22px;
 
+		// The same column as Device / ip / port above (Widget.scss's
+		// .narrowLabel.wordLabel, 50px).
 		.servoLabel {
 			display: inline-block;
-			width: 58px;
+			width: 50px;
 		}
 		.servoField {
 			width: 34px;

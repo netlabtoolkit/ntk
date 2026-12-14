@@ -76,16 +76,18 @@ Mistakes are listed under the box as you type, with the line number marked in re
 
 ## Letting an AI write the questions
 
-Writing good questions is the hard part, so Decide can do it for you. At the top of the **more** panel, describe in plain words what the widget should decide — for example *A doorbell that sorts visitors: a delivery, a friend, a salesperson or someone unknown, and flags if they sound urgent* — and click **generate**.
+Writing good questions is the hard part, so Decide can do it for you. At the top of the **more** panel, describe in plain words what the widget should decide, and click **AI generate**. A new Decide widget starts with an example already in the box, *Turn the lamp on when someone asks for light, dim it if they want to relax, and tell me if they sound annoyed.*, which the starter questions answer, so you can click **AI generate** straight away to see how it works. Edit it, or replace it with your own. The menu above the box shows which example is in it (**lamp** to begin with, or **lamp (edited)** once you've changed it; choosing **lamp** again puts the original back), and puts other descriptions in it to start from: **lamp**, **video doorbell** (sort visitors into a delivery, a friend, a salesperson or someone unknown, and flag if they sound urgent), **mood** (happy, sad, angry or calm, and a score from very negative to very positive) and **robot pet** (come, sit, play and stop, and whether it's being praised or scolded).
 
-An AI model writes the questions, plus a handful of **test phrases**: examples of what someone might say, with the answers it intends for each. This happens only while you're building the patch; the patch itself runs on the fast decision model alone.
+**AI generate** makes only two things: the questions and some test phrases. No model is trained or tuned and nothing is hidden: the questions box is all Decide uses. An AI model writes the questions, plus a handful of **test phrases**: examples of what someone might say, with the answers it intends for each. This happens only while you're building the patch; the patch itself runs on the fast decision model alone.
 
 <img src="images/decide-generate.png" width="300" alt="The describe box with a doorbell request, the generate button with Anthropic and claude-sonnet-5, and a yellow preview of the new questions with notes out1: lights → visitor, out2: upset → urgent, and use this / keep mine buttons">
 
-- **Which AI writes them:** pick it next to the generate button. **Anthropic** is the default if you've set up an API key (the same key as the LLM widget; it wrote the best questions in testing, in about 3 seconds). **Ollama** uses a chat model on your own computer, such as `gemma4:12b` (about 8 seconds); decision models can't write, so they aren't listed. **GreenPT** needs its own key. If a key is missing, **set up key** opens the file to paste it into.
+- **Which AI writes them:** pick it next to the generate button. **Ollama** is the default: a chat model on your own computer, such as `gemma4:12b` (about 8 seconds), so nothing leaves the computer and no key is needed. Decision models can't write, so they aren't listed. **Anthropic** uses the same API key as the LLM widget, and wrote the best questions in testing, in about 3 seconds. **GreenPT** needs its own key. If a key is missing, **set up key** opens the file to paste it into.
 - **Nothing changes until you say so.** The new questions appear in a yellow box, with a note of what each outlet will carry instead (`out1: lights → visitor`) — a cable on out1 will now carry the new answer. Click **use this** to take them, or **keep mine**.
 - **Then it tests them.** After **use this**, Decide runs every test phrase through the decision model (the outlets don't change) and marks each one ✓ if it came out as intended, ✗ if not. Hover over a phrase to see what was meant and what came out. A ✗ usually means a question needs rewording: edit it in the questions box, and click **test all** again.
 - **Click a test phrase** to send it through the widget like real input, outlets included — a quick way to try the rest of your patch.
+- **The test phrases are folded away** under a **test phrases** heading, with the score next to it (`5 of 8 as intended`). Click the heading to open them.
+- **Add your own.** Type something someone might say in **add a phrase to test…** at the bottom and press Enter. Decide tries it straight away and shows what came out (`? hey, it's me → friend, no`). If that's right, click **keep**: those answers become what the phrase should give, and **test all** checks it from then on. If not, reword a question until it comes out right, then keep it. **×** removes a phrase. Your phrases are saved with the patch, alongside the generated ones.
 
 <img src="images/decide-tests.png" width="300" alt="Test phrases after test all: 5 of 8 as intended, each phrase with a green check or red cross and its intended answers in brackets, e.g. I have a package for you (delivery, no)">
 
@@ -132,7 +134,7 @@ The first decision after a model loads takes a few seconds. To avoid that wait, 
 
 The two small ▸ ports on the title bar chain Decide with other steps:
 
-- **trigger** (left) - decides on the current text when its value rises past the **trigger threshold** (512), just like clicking **decide**. With something wired to trigger, **decide when the text changes** is off: trigger alone says when to decide.
+- **trigger** (left) - decides on the current text when its value rises past **trigger at** in the settings (512), just like clicking **decide**. With something wired to trigger, **decide when the text changes** is off: trigger alone says when to decide.
 - **next** (right) - when the answers arrive and reach the outlets, sends 1023 for a fifth of a second, then 0, and flashes amber. An error or a cancelled decision doesn't fire it.
 
 The title bar glows amber while Decide is deciding.
@@ -141,17 +143,20 @@ Wire **SpeechIn's next** into Decide's **trigger** along with SpeechIn's text in
 
 ## Settings in the more panel
 
-<img src="images/decide-settings.png" width="300" alt="The settings: model tev1:4b, address http://localhost:11434, confidence 0.5, when unsure: keep the last answer, and checkboxes for hold the others when the first answers none and decide when the text changes when trigger isn't wired, pause 400 ms, trigger threshold 512, and yes/no outlets send 0 or 1023">
+<img src="images/decide-settings.png" width="300" alt="The settings section, opened: its heading says decides with tev1:4b; then decides with tev1:4b, address http://localhost:11434, confidence 0.5, when unsure: keep the last answer, checkboxes for hold the others when the first answers none and decide when the text changes when trigger isn't wired, pause 400 ms, trigger at 512, and a checkbox for yes/no outlets send 0 or 1023">
 
-- **describe it** and **generate** — see "Letting an AI write the questions".
-- **questions** — the questions, as above.
-- **test phrases** and **test all** — see "Letting an AI write the questions".
-- **model** — the Ollama decision model. Click the box to pick from the decision models installed.
+The panel follows the three steps of making a Decide, numbered: **1 describe it**, **2 questions**, **3 test phrases**. Below them, **settings** is folded away, with the decision model named in its heading.
+
+- **describe it**, **writes with** and **AI generate** — see "Letting an AI write the questions". **writes with** is the AI that writes the questions, used only while you build the patch.
+- **questions** — the questions, as above. **wider** next to it doubles the width of the panel, for long question lines; **narrower** puts it back. The width is saved with the patch.
+- **test phrases** (folded), **test all** and **add a phrase to test** — see "Letting an AI write the questions".
+- **settings** — click to open everything below. It's folded away because the defaults suit most patches.
+- **decides with** — the Ollama decision model, the one that answers the questions while the patch runs. Click the box to pick from the decision models installed.
 - **address** — where Ollama runs: this computer (`http://localhost:11434`) or another computer on the network.
 - **confidence** and **when unsure** — see above.
 - **hold the others when the first answers none** — see above.
 - **decide when the text changes, when trigger isn't wired** and **pause (ms)** — see "When it decides".
-- **trigger threshold** — the level the trigger port has to rise past (512 by default).
+- **trigger at** — the level the trigger port has to rise past (512 by default).
 - **yes/no outlets send 0 or 1023** — see Outlets.
 
 ## Good uses

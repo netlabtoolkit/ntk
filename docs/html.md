@@ -2,7 +2,7 @@
 
 Put your own HTML and CSS on the screen, and let up to four inputs change its parts - bars that grow, labels that change, blocks that move or fade.
 
-<img src="images/html-body.png" width="135" alt="The HTML widget: four inputs, each row showing the class it sets and its value - .elementa 120, .elementb 70, .elementa 100, .elementb 60">
+<img src="images/html-body.png" width="135" alt="The HTML widget: four inputs, each row showing its value and the class it sets - 120 .elementa, 70 .elementb, 100 .elementa, 60 .elementb">
 
 ## Contents
 
@@ -36,6 +36,8 @@ Each input has two settings in the more panel:
 - **property** - what it changes about them (below).
 
 Several inputs can set different properties of the same class: in the default display, input 1 sets `elementa`'s width and input 3 its opacity.
+
+To try an input without wiring anything in, **drag its number in the body up or down**: by 2 per pixel (1 for opacity), or ten times as fast with Shift held. The number is highlighted while you drag. Inputs set to bgcolor, text or html have no number to drag.
 
 An input acts when its value changes, so after loading a patch the elements look as the HTML and CSS describe until the first value arrives.
 

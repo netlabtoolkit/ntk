@@ -54,7 +54,7 @@ On a Raspberry Pi Pico 2 W, the board LED (pin **24**) can't be dimmed: an Analo
 
 ## Settings in the more panel
 
-<img src="images/analogout-more.png" width="192" alt="The AnalogOut more panel: Device set to Network, ip ntk-device.local, port 3030, LED gamma ticked, and gamma value 2.8">
+<img src="images/analogout-more.png" width="198" alt="The AnalogOut more panel: Device set to Network, ip ntk-device.local, port 3030, LED gamma ticked, and gamma value 2.8">
 
 - **Device** — **Network** for a board on WiFi, with its address (**ip**) and **port** (3030), or **Serial** for a board on USB. A new widget takes these from the default Device in the left panel.
 - **LED gamma** — even-looking brightness for LEDs. On by default; see **LED gamma**.

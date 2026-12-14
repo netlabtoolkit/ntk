@@ -5,9 +5,10 @@ define([
 	'modules/Patcher',
 	'modules/ToolBar',
 	'buildConfig',
+	'utils/UpdateCheck',
 ],
 
-function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig) {
+function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig, UpdateCheck) {
     'use strict';
 
 
@@ -72,39 +73,13 @@ function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buil
 		App.module('ToolBar', ToolBarModule);
 	});
 
-	var currentVersion;
-
+	// The toolbar's version line, or UPDATE AVAILABLE with what's new
+	// (utils/UpdateCheck - compares with the published GitHub releases).
 	$.getJSON('package.json', function(localData) {
-		currentVersion = localData.version.split('.');
-
-		$.getJSON('https://raw.githubusercontent.com/netlabtoolkit/ntk/master/package.json', function(data) {
-			var latestVersion = data.version.split('.');
-
-			var breakLoop = false,
-				versionIsCurrent = true,
-				i = 0;
-
-			while(i < 3 && !breakLoop) {
-				if(parseInt(latestVersion[i], 10) > parseInt(currentVersion[i],10)) {
-					breakLoop = true;
-					versionIsCurrent = false;
-				}
-				else if(parseInt(latestVersion[i], 10) !== parseInt(currentVersion[i],10) ) {
-					breakLoop = true;
-					versionIsCurrent = true;
-				}
-
-				i++;
-			}
-
-			if(versionIsCurrent) {
-				$('#toolBarRegion .settings').append('<div class="version">v'+localData.version+'</div>');
-			}
-			else {
-				$('#toolBarRegion .settings').append('<div class="version"><a href="http://www.netlabtoolkit.org/download/" TARGET="_BLANK">UPDATE AVAILABLE</a></div>');
-			}
-		});
+		App.version = localData.version;
+		UpdateCheck.check(localData.version);
 	});
+	App.UpdateCheck = UpdateCheck;
 
 	return App;
 });

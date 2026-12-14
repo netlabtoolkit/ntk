@@ -31,25 +31,25 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-        <label class="narrowLabel">Device</label> <select type="text" rv-value="widget:deviceType">
+        <label class="narrowLabel wordLabel">Device</label> <select type="text" rv-value="widget:deviceType">
           <option selected value="ArduinoUno">Serial</option>
           <option selected value="network">Network</option>
         </select><br>
             <div class="deviceIp" rv-class-networkmode="widget:deviceType | isNetworkDeviceType">
-              <label class="narrowLabel">ip</label> <input class="address" type="text" pattern="[0-9]*" rv-value="widget:server">
+              <label class="narrowLabel wordLabel">ip</label> <input class="address" type="text" pattern="[0-9]*" rv-value="widget:server">
             </div>
             <div class="devicePort" rv-class-networkmode="widget:deviceType | isNetworkDeviceType">
-              <label class="narrowLabel">port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port">
+              <label class="narrowLabel wordLabel">port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port">
             </div>
             <div class="serialPortPicker" rv-class-networkmode="widget:deviceType | isNetworkDeviceType">
-              <label class="narrowLabel">port</label> <select class="serialPortSelect" rv-value="widget:server">
+              <label class="narrowLabel wordLabel">port</label> <select class="serialPortSelect" rv-value="widget:server">
                 <option value="auto">Auto-detect</option>
               </select>
             </div>
             <hr>
-            <label class="wide-label">LED gamma</label> <input type="checkbox" rv-checked="widget:gammaCorrect" /><br>
+            <label class="narrowLabel wordLabel">gamma</label> <input type="checkbox" rv-checked="widget:gammaCorrect" /> LED gamma curve<br>
             <div rv-show="widget:gammaCorrect">
-              <label class="wide-label">gamma value</label> <input class="moreParam" type="text" pattern="[0-9.]*" rv-value="widget:gammaValue">
+              <label class="narrowLabel wordLabel">value</label> <input class="moreParam" type="text" pattern="[0-9.]*" rv-value="widget:gammaValue">
             </div>
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/analogout/" target="_blank">Widget help</a>

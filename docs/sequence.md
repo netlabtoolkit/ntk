@@ -58,7 +58,7 @@ The title bar glows amber while a sequence plays. Wire **next** into the **trigg
 
 ## Settings in the more panel
 
-<img src="images/sequence-more.png" width="192" alt="The Sequence more panel: threshold 512, trigger plays set to Sequence 1, then Sequences 1 to 3 with loop off, return to 420 with a duration of 1000, and their moves, and Sequence 4 empty">
+<img src="images/sequence-more.png" width="198" alt="The Sequence more panel: threshold 512, trigger plays set to Sequence 1, then Sequences 1 to 3 with loop off, return to 420 with a duration of 1000, and their moves, and Sequence 4 empty">
 
 - **threshold** - the level the inputs have to rise past (512 by default).
 - **trigger plays** - which sequence the trigger port plays, or random.

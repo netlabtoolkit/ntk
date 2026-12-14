@@ -12,6 +12,16 @@
  *                          earlier ones folded (count="6" sets how many
  *                          releases in all; latest="1" shows only the
  *                          latest)
+ *   Download buttons: link them to the Download page with ?ntk_get=mac
+ *   or ?ntk_get=win (download-blocks.php redirects to the latest zip).
+ *
+ *   [ntk_download platform="mac"]   the latest release's zip for that
+ *                          platform (mac or win; the .dmg on a Mac when
+ *                          the release has one) - a URL, for a button's
+ *                          link. Matches old names (NTK-darwin-arm64.zip)
+ *                          and versioned ones (NTK-2026.21.0-mac-arm64.zip)
+ *   [ntk_downloads platform="mac"]  how many times that zip was downloaded
+ *                          (GitHub's count)
  *
  * Shortcodes work anywhere in the block editor's content, including
  * button text ("DOWNLOAD NTK [ntk_version] - APPLE SILICON").
@@ -43,8 +53,10 @@ function ntk_releases_fetch() {
 	if ( $releases !== null ) {
 		return $releases;
 	}
-	$key  = 'ntk_releases';
-	$last = 'ntk_releases_last';
+	// _2: since the zips were added (2026-12-14), so an older cached
+	// copy without them isn't used.
+	$key  = 'ntk_releases_2';
+	$last = 'ntk_releases_last_2';
 
 	$refresh = isset( $_GET['ntk_refresh'] ) && current_user_can( 'edit_pages' );
 	if ( ! $refresh ) {
@@ -71,12 +83,21 @@ function ntk_releases_fetch() {
 				continue;
 			}
 			$tag = isset( $r['tag_name'] ) ? $r['tag_name'] : '';
+			$assets = array();
+			foreach ( isset( $r['assets'] ) ? $r['assets'] : array() as $a ) {
+				$assets[] = array(
+					'name'      => $a['name'],
+					'url'       => $a['browser_download_url'],
+					'downloads' => isset( $a['download_count'] ) ? (int) $a['download_count'] : 0,
+				);
+			}
 			$releases[] = array(
 				'version' => ltrim( $tag, 'v' ),
 				'tag'     => $tag,
 				'date'    => strtotime( $r['published_at'] ),
 				'url'     => $r['html_url'],
 				'body'    => isset( $r['body'] ) ? $r['body'] : '',
+				'assets'  => $assets,
 			);
 		}
 		set_transient( $key, $releases, NTK_RELEASES_CACHE );
@@ -158,6 +179,44 @@ function ntk_releases_shortcode_notes( $atts ) {
 	return $out;
 }
 
+/** The latest release's zip for a platform (mac / win), or null. */
+function ntk_releases_asset( $platform ) {
+	$r = ntk_releases_fetch();
+	if ( ! $r || empty( $r[0]['assets'] ) ) {
+		return null;
+	}
+	// -win, not just win: "darwin" contains it.
+	$want = strtolower( $platform ) === 'win' ? '/-win/i' : '/-(mac|darwin)/i';
+	// The Mac disk image first (drag NTK to Applications), then a zip.
+	foreach ( array( '/\.dmg$/i', '/\.zip$/i' ) as $type ) {
+		foreach ( $r[0]['assets'] as $a ) {
+			if ( preg_match( $want, $a['name'] ) && preg_match( $type, $a['name'] ) ) {
+				return $a;
+			}
+		}
+	}
+	return null;
+}
+
+/** The zip's URL; if it can't be found, the releases page, which has it too. */
+function ntk_releases_download_url( $platform ) {
+	$a = ntk_releases_asset( $platform );
+	return $a ? $a['url'] : NTK_RELEASES_PAGE;
+}
+
+function ntk_releases_shortcode_download( $atts ) {
+	$atts = shortcode_atts( array( 'platform' => 'mac' ), $atts, 'ntk_download' );
+	return esc_url( ntk_releases_download_url( $atts['platform'] ) );
+}
+
+function ntk_releases_shortcode_downloads( $atts ) {
+	$atts = shortcode_atts( array( 'platform' => 'mac' ), $atts, 'ntk_downloads' );
+	$a    = ntk_releases_asset( $atts['platform'] );
+	return $a ? esc_html( number_format( $a['downloads'] ) ) : '';
+}
+
+add_shortcode( 'ntk_download', 'ntk_releases_shortcode_download' );
+add_shortcode( 'ntk_downloads', 'ntk_releases_shortcode_downloads' );
 add_shortcode( 'ntk_version', 'ntk_releases_shortcode_version' );
 add_shortcode( 'ntk_release_date', 'ntk_releases_shortcode_date' );
 add_shortcode( 'ntk_release_notes', 'ntk_releases_shortcode_notes' );

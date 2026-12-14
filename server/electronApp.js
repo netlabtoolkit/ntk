@@ -182,6 +182,7 @@ ipcMain.handle('tts-speak', function(event, opts) {
 		voice: opts.voice || '',
 		rate: opts.rate,
 		pitch: opts.pitch,
+		volume: opts.volume,
 	}));
 });
 ipcMain.handle('tts-stop', function(event, opts) { tts.writeExisting(opts.wid, 'stop'); return true; });
@@ -345,6 +346,16 @@ ipcMain.handle('llm-show-document-in-folder', function(event, opts) {
 });
 
 var mainWindow = null;
+
+// Save-and-quit on SIGUSR2, for buildScripts/rebuildRelaunch.sh: Claude
+// rebuilds after a change and reopens NTK, so the patch is saved without
+// the "Save changes?" prompt. If the save fails, NTK stays open and says
+// so, and the script stops without building. Set up in createWindow.
+var saveAndQuit = null;
+process.on('SIGUSR2', function() {
+	if (saveAndQuit) { saveAndQuit(); } else { app.quit(); }
+});
+
 // Help > Board Pinouts windows, by image path.
 var pinoutWindows = {};
 
@@ -415,7 +426,10 @@ app.on('ready', function() {
 	  x: savedBounds ? savedBounds.x : undefined,
 	  y: savedBounds ? savedBounds.y : undefined,
 	  title: "NTK",
-	  autoHideMenuBar: true,
+	  // Windows/Linux: keep the menu bar showing. true hid it until Alt
+	  // was pressed, and again after the next click - read as "the menu
+	  // bar isn't always visible" (#159). macOS ignores this.
+	  autoHideMenuBar: false,
 	  webPreferences: {
 		  nodeIntegration: false,
 		  contextIsolation: true,
@@ -466,7 +480,22 @@ app.on('ready', function() {
 	  return allowedPermissions[permission] === true;
   });
 
-  mainWindow.loadURL('http://localhost:9001');
+  // A dev build empties the HTTP cache before loading: after an
+  // `npm run build`, Chromium kept serving the old widget JS from it,
+  // so a rebuilt change seemed not to work until View > Force Reload
+  // (2026-12-14). Only the HTTP cache - localStorage (the saved device
+  // address etc.) is untouched. A packaged app's files never change
+  // under it, so it keeps its cache.
+  if(app.isPackaged) {
+	  mainWindow.loadURL('http://localhost:9001');
+  }
+  else {
+	  mainWindow.webContents.session.clearCache().then(function() {
+		  mainWindow.loadURL('http://localhost:9001');
+	  }, function() {
+		  mainWindow.loadURL('http://localhost:9001');
+	  });
+  }
 
   // Widget help links (target="_blank") should open in the user's real
   // browser, not get silently denied (Electron's default for
@@ -528,6 +557,23 @@ app.on('ready', function() {
 		  detail: 'Choose Cancel to keep NTK open, then try File > Save or Export.',
 	  });
 	  return retry.response === 0;
+  };
+  saveAndQuit = async function() {
+	  if(!mainWindow) { app.quit(); return; }
+	  var saved = await Promise.race([
+		  mainWindow.webContents.executeJavaScript('window.app.savePatchAndWait ? window.app.savePatchAndWait() : false').catch(function() { return false; }),
+		  new Promise(function(resolve) { setTimeout(function() { resolve(false); }, 7000); }),
+	  ]);
+	  if(!saved) {
+		  dialog.showMessageBox(mainWindow, {
+			  type: 'warning',
+			  message: "NTK couldn't save your patch, so it was not rebuilt.",
+			  detail: 'It is still open. Try File > Save, then ask for the rebuild again.',
+		  });
+		  return;
+	  }
+	  closeConfirmed = true;
+	  app.quit();
   };
   mainWindow.on('close', function(e) {
 	  saveWindowBounds();

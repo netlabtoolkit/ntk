@@ -361,6 +361,52 @@ and shipped. Its historical step-by-step plan is at
 
 ## Releases
 
+- **Old downloads: preserve, then tidy the folder** — after the
+  workshop (Phil, 2026-12-10). netlabtoolkit.org/downloads/ holds 17
+  old zips (~900 MB) that exist nowhere else - GitHub releases start
+  at v2026.2.2, no older tags: NETLabToolkit 5.3.2 / 5.3.4 mac+win
+  (2015), NTK-mac-1-0, NTK-Mac-1-1 to 1-1-9 and NTK-Server-1-1 to
+  1-1-8 (2015-2017). Website logs 15 Sep-10 Dec 2026: 71 downloads of
+  these vs 50 of the current zips, 17 via the folder listing and 54
+  with no referrer, spread across every old version (looks like
+  scripts walking the listing, not people). Steps: (1) copy them all
+  to GitHub releases - tag each on the matching old commit where
+  package.json's history identifies it, or one "legacy" release
+  holding them all - plus a local backup. (2) Keep NTK-Mac-1-1-9 on
+  the site as the Arduino-over-USB option (it still works; see the
+  serial-removal plans) and say so on the Download page. (3) Make the
+  folder listing (index.php) show only the current zips and 1.1.9,
+  linking to the GitHub releases for the rest. Phil: the NTK-Server
+  zips can probably be deleted outright (no obvious use to anyone) -
+  decide when doing this item, not before.
+
+- **Anonymous launch counts** — after the workshop (Phil, 2026-12-10):
+  Phil wants to know how much NTK is used, with no personal data.
+  Shape agreed in chat: once per day (not per launch) NTK sends only
+  its version and platform (mac/win) to a tiny PHP counter on
+  netlabtoolkit.org that stores daily totals and never the IP
+  address (GDPR: an IP is personal data - keep it out of the server's
+  access log for that URL too). No per-install ID unless unique users
+  are really needed. Opt-out, announced on first run ("NTK counts
+  launches anonymously - version and Mac/Windows only. Turn it off in
+  Settings."), with the setting in the toolbar's settings, and stated
+  in the README and on the Download page. Scratch/test launches
+  (NTK_SCRATCH_PATCH) and dev builds never send. Meanwhile GitHub's
+  per-release download counts give a trend (`gh api
+  repos/netlabtoolkit/ntk/releases`): 105 zips by 2026-12-10, most
+  of them Phil's own.
+
+- **DONE 2026-12-14 (#143, f15b65b)** ~~Show what's new in "UPDATE AVAILABLE"~~ — after the workshop (Phil,
+  2026-12-10): the toolbar's update link (application.js compares the
+  local package.json with master's on GitHub) only says an update
+  exists. Clicking it should show the new version's release notes,
+  from the GitHub releases API (same source as the website's
+  `[ntk_release_notes]`), with a download button - and maybe every
+  release between the installed one and the latest. Also worth
+  comparing against the latest *release* rather than master's
+  package.json, which runs ahead of the published zips between the
+  version bump and the upload.
+
 - **[Release packaging changes](release-packaging.md)** — after the
   2026-12-11 workshop: versioned zip and folder names, Download buttons
   that follow the latest release, no version marker file, NTK.app's
@@ -373,6 +419,14 @@ and shipped. Its historical step-by-step plan is at
   GitHub), plus ideas for faster doc drafting. Parked until more docs
   are written.
 
+## LLM help
+
+- **[LLM help](llm-help.md)** — a Help panel where someone stuck on a
+  patch asks a question and gets an answer that knows every widget
+  (from `docs/*.md`) and sees their patch and its live state. Reuses
+  `llmProxy.js`; Ollama needs an explicit `num_ctx` and the
+  index + selected-pages route. Plan only (Phil, 2026-12-12).
+
 ## Blue-sky directions
 
 - **[Grid observer](grid-observer.md)** — a live patch as a digital twin:
@@ -384,13 +438,45 @@ and shipped. Its historical step-by-step plan is at
 
 ## Board firmware
 
-- **Move to CircuitPython 11 once it's officially released** (Phil,
-  2026-12-09): compile the `.mpy` files (standalone_interpreter,
-  scene_script, withrottle) with CircuitPython 11's mpy-cross, make 11
-  the loader's default `--cp-version`, and let the C6 use rotaryio
-  again (drop the C6 default in `_software_encoders_default()` - issue
-  #11917 is fixed in 11). The 10.3.1 `.mpy` files have worked on
-  11.0.0-alpha.3 in limited testing, so there's no rush before then.
+- **Move to CircuitPython 11** — **deferred until 11.0.1 (the first
+  point release) is out** (Phil, 2026-12-14). 11.0.0 is officially out (Phil,
+  2026-12-10); issue #149. After the workshop: compile the `.mpy`
+  files (standalone_interpreter, scene_script, withrottle) with
+  CircuitPython 11's mpy-cross; test live and standalone on the XIAO
+  S3, XIAO C6 and Pico 2 W; let the C6 use rotaryio again (drop the C6
+  default in `_software_encoders_default()` - issue #11917 is fixed in
+  11); make 11 the loader's default `--cp-version` and update the
+  board readmes. The 10.3.1 `.mpy` files have worked on
+  11.0.0-alpha.3 in limited testing.
+  11.0.0's breaking changes, checked against our firmware:
+  `displayio.release_displays()` is deprecated, and both
+  `oled_display.py` files (XIAO and Pico 2 W) call it before setting
+  up the OLED - check whether it still works or warns, switch to 11's
+  replacement, and test the OLED on both boards (Pico in both I2C
+  sockets). Espressif chip UIDs (`microcontroller.cpu.uid`) change
+  byte order - NTK doesn't use them; the WiThrottle client id comes
+  from `wifi.radio.mac_address`, but confirm a DCC-EX station still
+  sees the same id. 10.x library bundles stay compatible; move `lib/`
+  to the 11 bundle anyway.
+  More from the 10.3.1..11.0.0 pull requests (2026-12-11), issue #156.
+  To check: socket errors now report the real cause on Espressif
+  (`ECONNRESET`/`EBADF` instead of `EAGAIN` or a hang), which is the
+  case `send_all()`'s 5 s EAGAIN give-up works around; the Pico 2 W's
+  `poll()` no longer reports a listening socket readable with no
+  connection waiting; cleanup at the end of `code.py` now runs per
+  object and releases board I2C; the XIAO C6 no longer drives D6/TX
+  high at boot. To use: `.mpy` files run straight from flash (RAM back
+  on the C6); native `foo.<arch>.mpy` with fallback; `hmac` for signing
+  Push/Pull; Pico 2 W `board.I2C()`, `wifi.radio.ap_info` and an mDNS
+  lock fix. The watchdog's new timeout check doesn't affect us (both
+  `code.py` files set `timeout` before `mode`).
+
+- **Board clock** — every board keeps the time with no clock chip:
+  NTK sets the chip's own clock from the Mac on connect (and writes the
+  PCF8563 when fitted, replacing `test_rtc.py`); standalone falls back
+  to the PCF8563, then an internet time server. GroveIn's Clock reading
+  then works on any board. Plan only (Phil, 2026-12-13):
+  [board-clock.md](board-clock.md).
 
 - **Give up on a WiFi network that isn't there** — after the workshop
   (Phil, 2026-12-09): when the board can't find the network named in
@@ -406,7 +492,7 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
-- **Saving shouldn't reload the patch** — after the workshop (found
+- **DONE (#135, d778ee6)** ~~Saving shouldn't reload the patch~~ — after the workshop (found
   2026-12-10): a save (`saveCurrentPatch` -> nlMultiClientSync's
   `loadPatch` -> `setMaster`) sends the whole patch back to every
   window as `loadPatchFromServer`, and the window rebuilds every
@@ -419,7 +505,7 @@ and shipped. Its historical step-by-step plan is at
   (e.g. ids or mappings fixed up by the round trip). Server-only
   change, relaunch to test.
 
-- **A blank min/max field shouldn't turn values into NaN** — after the
+- **DONE (#136, 2ce5fe3)** ~~A blank min/max field shouldn't turn values into NaN~~ — after the
   workshop (found 2026-12-10): an AnalogIn's output max field was
   empty (cleared by hand somehow), `parseInt('')` in
   SignalChainFunctions' scaling made every value NaN, the AnalogIn

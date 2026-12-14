@@ -582,8 +582,11 @@ body.ntk-monitoring .monitorBlockOverlay {
             // last letter. Used on every label that starts a row in that
             // block (min, ease, smooth) so their fields all share one
             // left edge.
+            // Also the hardware widgets' Device / ip / port labels, so the
+            // whole panel shares one left edge (#148; "Device" touched its
+            // menu at 30px).
             .narrowLabel.wordLabel {
-                width: 46px;
+                width: 50px;
             }
 
             .moreParam {
@@ -731,6 +734,51 @@ body.ntk-monitoring .monitorBlockOverlay {
 .widget .detachedEl {
 	z-index: 1;
 }
+
+// #158: which widget a display box belongs to (WidgetMulti.linkDisplayBox).
+// Hovering either one outlines both; double-clicking the name flashes
+// the widget. A neutral slate (amber read as a warning); darkMode.scss
+// lightens it.
+:root {
+	--linkColor: #6b7785;
+	--linkText: #fff;
+}
+.widget.linkHighlight > .widgetAuthoring,
+.detachedEl.linkHighlight {
+	outline: 2px solid var(--linkColor);
+	outline-offset: 2px;
+}
+@keyframes linkFlash {
+	0%, 100% { outline-color: transparent; }
+	50%      { outline-color: var(--linkColor); }
+}
+.widget.linkFlash > .widgetAuthoring {
+	outline: 3px solid var(--linkColor);
+	outline-offset: 3px;
+	animation: linkFlash 0.4s ease-in-out 3;
+}
+// The name on boxes without a drag bar: a tag floating over the box's
+// top-left corner, shown while the box (or its widget) is hovered.
+.displayNameTag {
+	display: none;
+	position: fixed;
+	z-index: 40;
+	max-width: 160px;
+	padding: 1px 6px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font: 11px/16px sans-serif;
+	color: var(--linkText);
+	background: var(--linkColor);
+	border-radius: 0 0 4px 0;
+	cursor: pointer;
+	pointer-events: auto;
+}
+.displayNameTag.shown { display: block; }
+// A presentation (Full Screen) shows the content only.
+:fullscreen .displayNameTag { display: none !important; }
+:fullscreen .linkHighlight, :fullscreen .linkHighlight > .widgetAuthoring { outline: none !important; }
 
 .detachedEl {
 	position: fixed;
@@ -1755,9 +1803,20 @@ body.ntk-monitoring .monitorBlockOverlay {
 }
 
 .speechout {
+    // Rows line up with the inputs (26px each): the play button, the
+    // text and the mute button beside the text input, then the three
+    // property inputs' numbers beside theirs.
     .widgetBody {
         text-align: center;
         position: relative;
+    }
+    .speechProps {
+        position: absolute;
+        top: 26px;
+        left: 0;
+        right: 0;
+        text-align: left;
+        .inletValue { white-space: nowrap; }
     }
 
     // Speaker toggle, top-right of the body. Muted: crossed-out speaker
@@ -1777,40 +1836,55 @@ body.ntk-monitoring .monitorBlockOverlay {
         &.muted { opacity: 1; background-color: rgba(201, 74, 74, 0.25); }
     }
 
-    // Play triangle -> stop square (when .speaking)
+    // Play triangle -> stop square (when .speaking), top-left of the body.
     .playButton {
+        position: absolute;
+        top: 5px;
+        left: 4px;
         width: 0;
         height: 0;
         border-style: solid;
-        border-width: 14px 0 14px 22px;
+        border-width: 8px 0 8px 13px;
         border-color: transparent transparent transparent #3a7d3a;
-        margin: 10px auto 6px;
         cursor: pointer;
         transition: border-color 0.15s;
 
         &.speaking {
-            width: 26px;
-            height: 26px;
+            top: 6px;
+            width: 13px;
+            height: 13px;
             border: none;
             background-color: #c94a4a;
-            margin: 4px auto 6px;
             animation: speechinRecordPulse 1s ease-in-out infinite;
         }
     }
 
     .ttsEngine {
-        font-size: 0.7em;
+        font-size: 0.8em;
         color: #888;
         text-transform: capitalize;
     }
 
     .speechTranscript {
-        font-size: 0.8em;
+        position: absolute;
+        top: 2px;
+        left: 21px;
+        right: 22px;
+        font-size: 0.75em;
+        line-height: 11px;
         color: #333;
-        max-height: 34px;
+        max-height: 22px;
         overflow: hidden;
-        padding: 0 4px;
+        text-align: left;
         word-break: break-word;
+    }
+
+    .speechError {
+        position: absolute;
+        top: 26px;
+        left: 2px;
+        right: 2px;
+        background-color: rgba(255, 255, 255, 0.9);
     }
 
     // "more" panel layout - the shared .content rules assume short
@@ -2301,19 +2375,34 @@ body.ntk-monitoring .monitorBlockOverlay {
         pointer-events: auto;
         &:hover { color: #000; }
     }
+    // The widget's header name, after the minimize triangle (#158).
+    .displayName {
+        position: absolute;
+        left: 16px;
+        top: 0;
+        max-width: 40%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font: bold 9px/13px sans-serif;
+        color: #555;
+        cursor: move;
+    }
     .collapsedLabel { display: none; }
     // Minimized: a 150x20 bar (Text.js sets the size) - triangle, then
     // the start of the text so you can tell boxes apart.
     &.collapsed {
         .displayScroll, .ui-resizable-handle { display: none; }
-        .detachedDrag { height: 100%; border-bottom: none; background: #ececec; }
+        .detachedDrag { height: 100%; border-bottom: none; background: #ececec; display: flex; align-items: center; padding-left: 18px; box-sizing: border-box; }
+        // Name, then the start of the text, in a row.
+        .displayName { position: static; flex: none; max-width: 45%; margin-right: 6px; font-size: 11px; line-height: 18px; }
         .displayCollapse { width: 18px; height: 18px; line-height: 18px; font-size: 13px; }
         .collapsedLabel {
             display: block;
-            position: absolute;
-            left: 18px;
-            right: 4px;
-            top: 0;
+            position: static;
+            flex: 1;
+            min-width: 0;
+            padding-right: 4px;
             line-height: 18px;
             font-size: 11px;
             color: #444;
@@ -2398,6 +2487,46 @@ body.ntk-monitoring .monitorBlockOverlay {
     &.ui-resizable-resizing { opacity: 0.9; }
 }
 
+// Watch widget (app/scripts/views/Watch/) - the values passing through,
+// newest at the top, in Concat's small font.
+.watch {
+    .widgetBody {
+        .watchLog {
+            margin: 2px 2px 0;
+            height: 88px;
+            overflow-x: hidden;
+            overflow-y: auto;     // scroll back through older values
+            font-size: 0.8em;
+            line-height: 1.25;
+            color: #000;
+            word-break: break-word;
+        }
+        .watchLine { color: #777; }
+        .watchLine.latest { color: #000; font-weight: bold; }
+        .watchGap { color: #999; font-weight: normal; margin-right: 4px; }
+        .watchEmpty { color: #999; font-style: italic; }
+        // Added by trigger, so it may repeat the one below.
+        .watchLine.triggered::before { content: '\25B8'; margin-right: 2px; color: #999; }
+        .watchFoot {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            margin: 0 2px;
+            font-size: 9px;
+            .watchCount { flex: 1; color: #888; }
+            button {
+                font-size: 9px;
+                padding: 0 3px;
+                border: 1px solid #98a6ac;
+                border-radius: 3px;
+                background: #fff;
+                cursor: pointer;
+                &.on { background: #ffe082; }
+            }
+        }
+    }
+}
+
 // Concat widget (app/scripts/views/Concat/) - joins up to 4 string/
 // number inlets into one string with a configurable separator.
 .concat {
@@ -2413,11 +2542,36 @@ body.ntk-monitoring .monitorBlockOverlay {
     }
 
     .widgetBottom .content {
+        // One label width, so separator and format start at one left
+        // edge; decimals shares the separator's row (both are the
+        // join's settings).
+        label {
+            display: inline-block;
+            width: 58px;
+        }
+        .joinRow { white-space: nowrap; margin-bottom: 2px; }
         .separator {
-            width: 90px;
+            width: 34px;
+        }
+        .concatFormat {
+            width: 104px;
+        }
+        .separator, .concatFormat {
             box-sizing: border-box;
             font-family: monospace;
+            font-size: 11px;
         }
+        label.decimalsLabel {
+            width: auto;
+            margin: 0 3px 0 6px;
+        }
+        .concatDecimals {
+            width: 22px;
+            box-sizing: border-box;
+        }
+        // The join's settings do nothing while a format is set.
+        label.unused { opacity: 0.4; }
+        .separator:disabled, .concatDecimals:disabled { opacity: 0.4; }
         .hint {
             font-size: 0.75em;
             color: #888;
@@ -2614,6 +2768,12 @@ body.ntk-monitoring .monitorBlockOverlay {
     .narrowLabel {
         width: 70px;
     }
+}
+// Device / ip / port join the panel's one label column (#148).
+.widget .widgetBottom .content.neoPixelMore label.narrowLabel.wordLabel {
+    width: 70px;
+}
+.widgetBottom .content.neoPixelMore {
 
     .moreParam {
         width: 100px;
@@ -2628,18 +2788,34 @@ body.ntk-monitoring .monitorBlockOverlay {
 // to absolute positioning, with layoutPreview() placing them via cos/
 // sin around the container's own center.
 .neoPixel {
+    // The three input numbers sit above the preview, each level with
+    // its inlet (the usual .inletValue spacing, 26px).
+    .widgetBody { position: relative; }
+    .widgetBody .neoProps {
+        margin: -4px 4px 0;
+        .inletValue { white-space: nowrap; }
+    }
     .widgetBody .neoPixelPreview {
         position: relative;
-        margin: 4px;
-        height: 80px;
+        margin: 2px 4px 0;
+        height: 30px;
+        overflow: hidden;
         box-sizing: border-box;
         display: flex;
         flex-wrap: wrap;
         align-content: flex-start;
         gap: 2px;
 
+        // The ring sits in the body's bottom-right corner, beside the
+        // numbers, so it can be taller than the strip.
         &.ring {
             display: block;
+            position: absolute;
+            right: 2px;
+            bottom: 2px;
+            width: 46px;
+            height: 46px;
+            margin: 0;
         }
 
         .pixel {
@@ -2647,7 +2823,7 @@ body.ntk-monitoring .monitorBlockOverlay {
             height: 10px;
             border-radius: 50%;
             background-color: #000;
-            border: 1px solid #333;
+            box-sizing: border-box;
             flex: 0 0 auto;
         }
     }
@@ -3164,6 +3340,10 @@ body.ntk-monitoring .monitorBlockOverlay {
     // "lights: choice on | off | dim | none=Not about the lights".
     .widgetBottom .content {
         width: 300px;
+        // The "wider" button next to questions.
+        &.decidewide { width: 560px; }
+        .decideWiden { float: right; }
+        .decideGenNote { margin: 3px 0 0; color: #777; font-size: 10px; line-height: 1.3; }
 
         .decideEditor {
             position: relative;
@@ -3229,8 +3409,33 @@ body.ntk-monitoring .monitorBlockOverlay {
             code { font-family: Menlo, Monaco, monospace; font-size: 10px; }
         }
         .decideModel, .decideBaseURL { width: 170px; }
-        // The shared label width (60px) wrapped "when unsure" in two.
-        label.decideUnsureLabel { width: auto; margin-right: 4px; }
+        // Step numbers on the three headings: 1 describe, 2 questions, 3 test.
+        .decideStep {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            margin-right: 3px;
+            border-radius: 50%;
+            background: #6b7785;
+            color: #fff;
+            font-size: 10px;
+            line-height: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        label.decideHeading { width: auto; }
+        label.decideWritesWith { width: auto; margin-right: 4px; font-size: 11px; }
+        // Settings: one label column, every field and checkbox starting
+        // at the same left edge (CLAUDE.md); checkbox text wraps inside.
+        .decideRow {
+            display: flex;
+            align-items: baseline;
+            margin: 3px 0;
+            > label { width: 78px; flex: none; float: none; margin: 0; }
+            > span { flex: 1; min-width: 0; }
+            label.decideCheck { width: auto; float: none; display: block; margin: 0; line-height: 1.3; }
+        }
+        .decideSettingsModel { color: #888; font-size: 11px; margin-left: 4px; }
 
         // Generate: describe it, an LLM writes the questions.
         // Headings as plain blocks - the shared label rule fixes labels'
@@ -3238,6 +3443,51 @@ body.ntk-monitoring .monitorBlockOverlay {
         .decideHeading {
             margin: 2px 0;
             font-size: 12px;
+        }
+        .decideExamples {
+            float: right;
+            font-size: 10px;
+        }
+        // Folded by default (template's <details>): test phrases, behavior.
+        details.decideFold > summary {
+            display: block;
+            list-style: none;
+            cursor: pointer;
+            margin: 2px 0;
+            font-size: 12px;
+            &::-webkit-details-marker { display: none; }
+            // Its own arrow - the page's styles hide the built-in one.
+            &::before {
+                content: '\25B8';   // right-pointing triangle
+                display: inline-block;
+                width: 12px;
+            }
+        }
+        details.decideFold[open] > summary::before { content: '\25BE'; }   // down-pointing
+        // Test phrases you added: what came out, keep, remove, add.
+        .decideTests {
+            .decideGot { color: #555; }
+            .decideKeepTest, .decideRemoveTest {
+                font-size: 10px;
+                color: #1565c0;
+                text-decoration: none;
+                margin-left: 2px;
+            }
+            .decideRemoveTest { color: #999; }
+            .decideAddTest {
+                display: flex;
+                gap: 4px;
+                margin-top: 4px;
+                input.decideNewTest { flex: 1; font-size: 11px; min-width: 0; }
+            }
+            .decideAddTestButton {
+                padding: 1px 6px;
+                border: 1px solid #98a6ac;
+                border-radius: 3px;
+                background-color: #fff;
+                font-size: 10px;
+                cursor: pointer;
+            }
         }
         textarea.decideRequest {
             display: block;
@@ -3252,7 +3502,7 @@ body.ntk-monitoring .monitorBlockOverlay {
             select { font-size: 10px; max-width: 82px; }
             input.decideGenModel { width: 120px; font-size: 10px; }
         }
-        .decideGenerate, .decideUse, .decideKeep, .decideTestAll {
+        .decideGenerate, .decideUse, .decideKeep, .decideTestAll, .decideWiden {
             padding: 1px 6px;
             border: 1px solid #98a6ac;
             border-radius: 3px;
@@ -3364,7 +3614,7 @@ body.ntk-monitoring .monitorBlockOverlay {
         line-height: 20px;
         text-align: center;
     }
-    .headerPort.inlet { border-radius: 5px 0 0 5px; }
+    .headerPort.inlet { border-radius: 5px 0 0 5px; cursor: pointer; }
     .headerPort.outlet { border-radius: 0 5px 5px 0; }
     .headerPort.inlet.hover { background-color: #000; }
     // done's pulse going out
@@ -3377,3 +3627,63 @@ body.ntk-monitoring .monitorBlockOverlay {
     0%, 100% { box-shadow: 0 0 0 2px rgba(255, 179, 0, 0.8), 0 0 5px 2px rgba(255, 179, 0, 0.35); }
     50%      { box-shadow: 0 0 0 3px #ffb300, 0 0 12px 4px rgba(255, 179, 0, 0.7); }
 }
+
+// A property input's number in the body: drag it up or down to change it
+// (PropertyInputs.enableScrub). Highlighted while being dragged.
+.widget .propScrub {
+    cursor: ns-resize;
+    user-select: none;
+    border-radius: 3px;
+    padding: 0 2px;
+    margin-left: -2px;
+    &:hover { background-color: rgba(0, 0, 0, 0.08); }
+    &.scrubbing { background-color: #ffb300; color: #000; }
+}
+
+// More-panel alignment (#148): row labels that need a wider column than
+// the shared 60px, kept to one width within their panel.
+.widget .widgetBottom .content {
+    // Text: the class field held only "displa"
+    input.textClassField { width: 110px; }
+    // Sequence: "trigger plays" wrapped at 60px; threshold shares its column
+    label.seqLabel { width: 86px; }
+}
+.widget .widgetBottom .content.llmMore label.llmRowLabel {
+    display: inline-block;
+    width: 92px;
+}
+
+
+// Folded sections in a more panel (<details class="moreFold">): a
+// heading with an arrow, and its current values in grey beside it.
+// Text uses it; Decide's decideFold is the same idea.
+.widget .widgetBottom .content {
+    details.moreFold {
+        border-top: 1px solid #ddd;
+        padding: 3px 0;
+        > summary {
+            display: block;
+            list-style: none;
+            cursor: pointer;
+            margin: 2px 0;
+            &::-webkit-details-marker { display: none; }
+            &::before {
+                content: '\25B8';
+                display: inline-block;
+                width: 12px;
+            }
+        }
+        &[open] > summary::before { content: '\25BE'; }
+        &[open] > summary { margin-bottom: 4px; }
+    }
+    .foldValue { color: #888; font-size: 11px; margin-left: 4px; }
+    &.textMore details.textFold { border-top: none; padding-top: 0; }
+    &.textMore .textHeading {
+        margin: 2px 0 4px;
+        font-weight: bold;
+        label.textMarkdown { float: right; width: auto; font-weight: normal; font-size: 11px; }
+    }
+    &.textMore .hint { color: #888; font-size: 10px; line-height: 1.3; }
+}
+.widget .widgetBottom .content.textMore .textStats,
+.widget .widgetBottom .content.textMore .textStats span { font-weight: normal; color: #555; font-size: 11px; }

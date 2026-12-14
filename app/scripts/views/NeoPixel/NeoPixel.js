@@ -3,9 +3,19 @@ define([
     'rivets',
 	'views/item/WidgetMulti',
 	'text!./template.js',
+	'utils/PropertyInputs',
 ],
-function(Backbone, rivets, WidgetView, Template){
+function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 	'use strict';
+
+	var PROPERTY_INPUTS = [
+		{field: 'prop1', prop: 'neoProperty1', shown: 'prop1Shown', label: 'prop1Label'},
+		{field: 'prop2', prop: 'neoProperty2', shown: 'prop2Shown', label: 'prop2Label'},
+		{field: 'prop3', prop: 'neoProperty3', shown: 'prop3Shown', label: 'prop3Label'},
+	];
+	// Which of NeoPixel's own fields each property sets. 'in' keeps its
+	// meaning: the VU meter level, or brightness in the other modes.
+	var FIELD_MAP = {level: 'in', brightness: 'brightness', patternSpeed: 'speed', hue: 'colorHue'};
 
 	// speed (0-100 widget scale) -> seconds per full cycle, same
 	// mapping as neopixel_output.py's own _speed_to_period_s (kept in
@@ -111,6 +121,12 @@ function(Backbone, rivets, WidgetView, Template){
 		template: _.template(Template),
 		widgetEvents: {
 			'mousedown .serialPortPicker': 'requestSerialPorts',
+			// rivets only publishes the picker on 'change' (when it
+			// closes); this follows it while a color is being picked.
+			'input .neoColorPicker': 'onColorPicking',
+		},
+		onColorPicking: function(e) {
+			this.model.set('displayColor', e.target.value);
 		},
 
 		// 'in' is the primary inlet - in "vu" mode it's the live meter
@@ -128,18 +144,32 @@ function(Backbone, rivets, WidgetView, Template){
 		// truncated) and what it was meant to be ("light up one
 		// specific pixel"), and on reflection neither was judged worth
 		// an inlet of its own.
+		// Property inputs (2026-12-14, utils/PropertyInputs.js): each
+		// input's menu in the more panel says what it sets. They start as
+		// level / speed / color, the three fixed inputs they replace.
 		ins: [
-			{title: 'in (vu level / brightness)', to: 'in'},
-			{title: 'speed', to: 'speed'},
-			{title: 'color', to: 'colorHue'},
+			{title: 'level', to: 'prop1'},
+			{title: 'speed', to: 'prop2'},
+			{title: 'color', to: 'prop3'},
 		],
+		// A patch saved before the property inputs has its cables on the
+		// old inputs' fields (PatchLoader moves them).
+		renamedInlets: {in: 'prop1', speed: 'prop2', colorHue: 'prop3'},
 		sources: [],
 
 		initialize: function(options) {
 			WidgetView.prototype.initialize.call(this, options);
 
+			this.lastPropIns = {};
+
 			this.model.set({
 				title: 'NeoPixel',
+				prop1: this.model.get('prop1') !== undefined ? this.model.get('prop1') : '',
+				prop2: this.model.get('prop2') !== undefined ? this.model.get('prop2') : '',
+				prop3: this.model.get('prop3') !== undefined ? this.model.get('prop3') : '',
+				neoProperty1: this.model.get('neoProperty1') || 'level',
+				neoProperty2: this.model.get('neoProperty2') || 'patternSpeed',
+				neoProperty3: this.model.get('neoProperty3') || 'hue',
 				activeOut: false,
 				// Plain field, deliberately not "outputMapping" - this
 				// widget sends one composite NEOPIXEL_REQUEST message
@@ -238,6 +268,10 @@ function(Backbone, rivets, WidgetView, Template){
 			var changed = model.changedAttributes();
 			if(!changed) { return; }
 
+			// A value at a property input sets its property's field;
+			// the body's numbers and the inlets' tooltips follow.
+			PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, changed);
+
 			if(changed.server) {
 				this.model.set({server: changed.server, activeOut: false});
 			}
@@ -277,7 +311,9 @@ function(Backbone, rivets, WidgetView, Template){
 			// bug that made this seem risky was actually just colorHue
 			// never being initialized as a model attribute at all (see
 			// its own initialize() comment), unrelated to reentrancy.
-			if(changed.in !== undefined && this.model.get('mode') !== 'vu' && this.isWired('in')) {
+			// Dragging the body's level number sets 'in' too, with
+			// nothing wired.
+			if(changed.in !== undefined && this.model.get('mode') !== 'vu' && this.isDriven('in')) {
 				var inRaw = Math.max(0, Math.min(1023, parseInt(this.model.get('in'), 10) || 0));
 				var brightnessPercent = Math.round(inRaw / 1023 * 100);
 				if(this.model.get('brightness') !== brightnessPercent) {
@@ -297,7 +333,7 @@ function(Backbone, rivets, WidgetView, Template){
 			// or a hex color ("#ff8000") - e.g. from a Text or LLM widget.
 			// Text that's neither a number nor a color leaves the color
 			// as it was.
-			if(changed.colorHue !== undefined && this.isWired('colorHue')) {
+			if(changed.colorHue !== undefined && this.isDriven('colorHue')) {
 				var raw = this.model.get('colorHue'),
 					hex = isNaN(parseFloat(raw)) || /[#a-z]/i.test(String(raw)) ? colorFromText(raw) : rgbToHex(colorwheel(parseFloat(raw) / 1023 * 255));
 				if(hex && this.model.get('color') !== hex) {
@@ -405,7 +441,7 @@ function(Backbone, rivets, WidgetView, Template){
 			// pattern as AnalogOut/DigitalOut's identical method (see
 			// their comments for the fuller history). Keeps everything
 			// mapped to the real inlets ('in'/'speed'/'colorHue').
-			var realInlets = {in: true, speed: true, colorHue: true};
+			var realInlets = {prop1: true, prop2: true, prop3: true};
 			var kept = [];
 			for(var i=0; i<this.sources.length; i++) {
 				if(realInlets[this.sources[i].map.destinationField]) {
@@ -423,6 +459,22 @@ function(Backbone, rivets, WidgetView, Template){
 		// picker) rather than just reading whatever 'in'/'colorHue'
 		// happen to be sitting at (0 when nothing's wired, which would
 		// otherwise look identical to a real wired zero).
+		// Is a model field being set from outside right now: a property
+		// input wired to it, or its body number being dragged?
+		isDriven: function(field) {
+			if(!app.server && this.$('.propScrub.scrubbing').length) { return true; }
+			for(var i=0; i<PROPERTY_INPUTS.length; i++) {
+				var inp = PROPERTY_INPUTS[i];
+				if(FIELD_MAP[this.model.get(inp.prop)] === field && this.isWired(inp.field)) { return true; }
+			}
+			return false;
+		},
+		// A saved property input's last value isn't applied again when
+		// the patch loads.
+		setFromModel: function(model) {
+			PropertyInputs.remember(this, PROPERTY_INPUTS, model);
+			return WidgetView.prototype.setFromModel.call(this, model);
+		},
 		isWired: function(destinationField) {
 			for(var i=0; i<this.sources.length; i++) {
 				if(this.sources[i].map.destinationField === destinationField) { return true; }
@@ -529,6 +581,11 @@ function(Backbone, rivets, WidgetView, Template){
 				this.requestSerialPorts();
 			}
 
+			// Drag a body number to set its input's property, as Text,
+			// Image and SpeechOut do.
+			PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
+			PropertyInputs.enableScrub(this, PROPERTY_INPUTS, FIELD_MAP);
+
 			if(!app.server) {
 				// render() regenerates this widget's entire DOM from its
 				// template (Backbone/Marionette re-render - not just
@@ -580,18 +637,27 @@ function(Backbone, rivets, WidgetView, Template){
 			var n = $pixels.length;
 			if(n === 0) { return; }
 
+			// The strip is 86 x 30px, under the three input numbers; the
+			// ring is 46 x 46px in the body's bottom-right corner.
+			// Pixels shrink when there are too many to fit at 10px.
 			if(this.model.get('previewShape') === 'ring') {
-				var radius = 32;
-				var center = 40;
+				// The dots stay inside the 46px box: the bigger they are,
+				// the smaller the circle they sit on.
+				var center = 23;
+				var size = Math.max(3, Math.min(10, Math.floor(2 * Math.PI * 19 / n) - 1));
+				var radius = center - size / 2;
 				for(var i=0; i<n; i++) {
 					var angle = (2 * Math.PI * i / n) - (Math.PI / 2);
-					var left = center + radius * Math.cos(angle) - 5;
-					var top = center + radius * Math.sin(angle) - 5;
-					$pixels.eq(i).css({position: 'absolute', left: left + 'px', top: top + 'px'});
+					var left = center + radius * Math.cos(angle) - size / 2;
+					var top = center + radius * Math.sin(angle) - size / 2;
+					$pixels.eq(i).css({position: 'absolute', left: left + 'px', top: top + 'px', width: size + 'px', height: size + 'px'});
 				}
 			}
 			else {
-				$pixels.css({position: '', left: '', top: ''});
+				// 7 x 2 fit at 10px (plus a 2px gap); more shrink to fit,
+				// down to 3px. Past that, the rest are cut off.
+				var stripSize = n <= 14 ? 10 : Math.max(3, Math.floor(Math.sqrt(86 * 30 / n)) - 2);
+				$pixels.css({position: '', left: '', top: '', width: stripSize + 'px', height: stripSize + 'px'});
 			}
 		},
 

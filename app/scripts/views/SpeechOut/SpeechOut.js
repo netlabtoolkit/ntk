@@ -6,8 +6,9 @@ define([
 
 	'utils/SignalChainFunctions',
 	'utils/SignalChainClasses',
+	'utils/PropertyInputs',
 ],
-function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses){
+function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses, PropertyInputs){
 	'use strict';
 
 	// Preferred default when its voice is installed (System Settings ->
@@ -19,6 +20,17 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 	// step outlet.
 	var DONE_MS = 200;
 
+	// The three inputs under text are property inputs
+	// (plans/property-inputs.md, 2026-12-12): each one's menu in the more
+	// panel says what it sets - rate, pitch or volume. They take effect
+	// on the next thing spoken (a voice can't change mid-sentence).
+	var PROPERTY_INPUTS = [
+		{field: 'prop1', prop: 'speechProperty1', shown: 'prop1Shown', label: 'prop1Label'},
+		{field: 'prop2', prop: 'speechProperty2', shown: 'prop2Shown', label: 'prop2Label'},
+		{field: 'prop3', prop: 'speechProperty3', shown: 'prop3Shown', label: 'prop3Label'},
+	];
+	var FIELD_MAP = {rate: 'rate', pitch: 'pitch', volume: 'volume'};
+
 	return WidgetView.extend({
 		// start / done are header ports (plans/control-flow.md): start
 		// speaks when its value rises past the threshold (it was the
@@ -27,6 +39,9 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		ins: [
 			{title: 'trigger', to: 'in1', header: true},
 			{title: 'text', to: 'in2'},
+			{title: 'rate', to: 'prop1'},
+			{title: 'pitch', to: 'prop2'},
+			{title: 'volume', to: 'prop3'},
 		],
 		outs: [
 			{title: 'next', from: 'done', to: 'out1', header: true},
@@ -49,6 +64,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			// Read by onModelChange, which the set below already fires.
 			this.lastSpeaking = false;
 			this.doneTimer = null;
+			this.lastPropIns = {};
 
 			this.model.set({
 				title: 'SpeechOut',
@@ -56,6 +72,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				in2: 'Hello world, this is a test',
 				voice: PREFERRED_APPLE_VOICE,
 				rate: 0.5,
+				pitch: 1,
+				volume: 100,
+				prop1: '',
+				prop2: '',
+				prop3: '',
+				speechProperty1: 'rate',
+				speechProperty2: 'pitch',
+				speechProperty3: 'volume',
 				engine: '',        // 'apple' | 'web'
 				speaking: false,
 				done: 0,
@@ -75,9 +99,17 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			});
 		},
 
+		// A patch's saved last input values aren't applied again on load.
+		setFromModel: function(model) {
+			PropertyInputs.remember(this, PROPERTY_INPUTS, model);
+			return WidgetView.prototype.setFromModel.call(this, model);
+		},
+
 		onRender: function() {
 			WidgetView.prototype.onRender.call(this);
+			PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
 			if(app.server) { this.model.set('domReady', true); return; }
+			PropertyInputs.enableScrub(this, PROPERTY_INPUTS, FIELD_MAP);
 
 			var self = this;
 			this.$('.playButton').css('cursor', 'pointer');
@@ -219,18 +251,40 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				window.ntkElectron.ttsSpeak(this.model.get('wid'), {
 					text: text,
 					voice: this.model.get('voice'),
-					rate: parseFloat(this.model.get('rate')) || 0.5,
+					rate: this.rateValue(),
+					pitch: this.pitchValue(),
+					volume: this.volumeValue(),
 				});
 				this.model.set('speaking', true);
 			} else if(this.engine === 'web' && this.msg) {
 				window.speechSynthesis.cancel();
 				this.msg.text = text;
-				this.msg.rate = (parseFloat(this.model.get('rate')) || 0.5) * 2; // web rate 0.1..10, ~1 = normal
+				this.msg.rate = Math.max(0.1, this.rateValue() * 2); // web rate 0.1..10, ~1 = normal
+				this.msg.pitch = this.pitchValue();   // web pitch 0..2, 1 = normal
+				this.msg.volume = this.volumeValue();
 				var voices = window.speechSynthesis.getVoices();
 				var v = voices.filter(function(x) { return x.name === this.model.get('voice'); }.bind(this))[0];
 				if(v) { this.msg.voice = v; this.msg.lang = v.lang; }
 				window.speechSynthesis.speak(this.msg);
 			}
+		},
+
+		// 0-1, 0.5 natural. A rate of 0 is the slowest, not "unset".
+		rateValue: function() {
+			var r = parseFloat(this.model.get('rate'));
+			return isNaN(r) ? 0.5 : Math.max(0, Math.min(1, r));
+		},
+
+		// 0.5-2, 1 normal.
+		pitchValue: function() {
+			var p = parseFloat(this.model.get('pitch'));
+			return isNaN(p) ? 1 : Math.max(0.5, Math.min(2, p));
+		},
+
+		// 0-1, from the model's 0-100.
+		volumeValue: function() {
+			var v = parseFloat(this.model.get('volume'));
+			return isNaN(v) ? 1 : Math.max(0, Math.min(100, v)) / 100;
 		},
 
 		stop: function() {
@@ -282,6 +336,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		},
 
 		onModelChange: function(model) {
+			if(this.lastPropIns) { PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, model.changedAttributes() || {}); }
 			if(app.server || !this.model.get('domReady')) { return; }
 			var changed = model.changedAttributes();
 			if(!changed) { return; }

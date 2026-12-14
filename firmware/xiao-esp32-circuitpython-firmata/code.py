@@ -1,4 +1,4 @@
-# Firmware build: 2026.20.0 (packaged 2026-12-09) - update this (and the matching
+# Firmware build: 2026.20.1 (packaged 2026-12-10) - update this (and the matching
 # print() further down) on every manual/dev deploy to CIRCUITPY, so
 # it's visible both in Thonny's editor view (before even running
 # anything - Thonny doesn't always reload a changed file automatically)
@@ -80,7 +80,7 @@ except ImportError:  # not every CircuitPython build ships it
 # re-reading every file's own content over serial. Previously paired
 # with a separate ntk_version.py (dropped 2026-10-02 as redundant once
 # this line started covering the packaged-release case too).
-print("Firmware build:", "2026.20.0 (packaged 2026-12-09)")
+print("Firmware build:", "2026.20.1 (packaged 2026-12-10)")
 
 # A byte on the serial console in the next few seconds drops straight
 # to the REPL, before anything below can hang or crash. Kept here,
@@ -114,6 +114,11 @@ FIRMATA_PORT = 3030
 # its own mdns.Server as a top-level global for the program's entire
 # life, never re-assigned or dropped - this mirrors that.
 _mdns_server = None
+
+# Set by _connect_station() when it gives up on the WiFi network (#141):
+# a short reason ("WiFi not found" ...), passed on to
+# ntk_firmata_main.run(), which then stays offline instead of serving.
+wifi_error = None
 
 # Optional SSD1306 status display (see oled_display.py's own module
 # docstring) - shown here, before the WiFi calls below, so it can
@@ -205,6 +210,7 @@ def _connect_station():
     """Plain station-mode join - see the module docstring for why this
     has to run here rather than from ntk_firmata_main.py's old
     connect_wifi() (removed; this replaces it)."""
+    global wifi_error
     ssid = os.getenv("NTK_WIFI_SSID")
     password = os.getenv("NTK_WIFI_PASSWORD")
     if not ssid:
@@ -254,6 +260,13 @@ def _connect_station():
     # network. Bounding each attempt keeps that unresponsive window
     # short and gives Ctrl+C a window to land between retries, while
     # still eventually connecting on a flaky network.
+    #
+    # Gives up after 5 failed attempts (#141, 2026-12-12): retrying
+    # forever kept a board whose network isn't there (wrong name, away
+    # from home, router off) stuck here, so even its standalone patch
+    # never started. ntk_firmata_main.run() then stays offline - runs
+    # the standalone patch if there is one - until RESET or power-on.
+    attempts = 0
     while True:
         if wdt is not None:
             try:
@@ -267,7 +280,22 @@ def _connect_station():
                 wifi.radio.connect(ssid, timeout=10)
             break
         except ConnectionError as e:
-            print("WiFi connect attempt failed, retrying:", e)
+            attempts += 1
+            if attempts < 5:
+                print("WiFi connect attempt %d of 5 failed, retrying:" % attempts, e)
+                continue
+            reason = str(e)
+            if "No network" in reason:
+                wifi_error = "WiFi not found"
+            elif "Authentication" in reason:
+                wifi_error = "WiFi password wrong"
+            else:
+                wifi_error = "WiFi failed"
+            print("WiFi connect attempt 5 of 5 failed:", e)
+            print("\n*** %s: %s - giving up. Press RESET to try again.\n" % (wifi_error, ssid))
+            oled_display.set_status(ip=ssid, hostname=wifi_error)
+            oled_display.set_mode("offline")
+            return
     # Reset the watchdog budget right after a successful connect, before
     # anything below (mDNS setup, the collision-check loop) gets to
     # spend any of it - connect() above can itself take most of the 20s
@@ -484,4 +512,4 @@ else:
 
 import ntk_firmata_main
 
-ntk_firmata_main.run(ap_started, FIRMATA_PORT)
+ntk_firmata_main.run(ap_started, FIRMATA_PORT, wifi_error)

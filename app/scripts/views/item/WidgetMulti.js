@@ -5,8 +5,9 @@ define([
 	'text!tmpl/item/Widget_tmpl.js',
 	'jqueryui',
 	'jquerytouchpunch',
+	'utils/SignalChainFunctions',
 ],
-function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouchpunch ) {
+function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouchpunch, SignalChainFunctions ) {
     'use strict';
 
     // A "more" panel can be wider than the widget body and overlap a
@@ -27,6 +28,8 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			'click .inlet .unMap': 'unMapInlet',
 			'click .remove': 'removeWidget',
 			'blur .settings input': 'onChangeSettings',
+			'blur input': 'restoreBlankRange',
+			'click .inlet.headerPort': 'clickTrigger',
 		},
 		widgetEvents: {},
 
@@ -123,6 +126,9 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			// so this is always the type's default.
 			if(this.defaultTitle === undefined) { this.defaultTitle = this.model.get('title'); }
 			this.setupTitleRename();
+			// After the widget's own onRender has placed its display box
+			// (Text moves it out to the canvas layer).
+			_.defer(function() { self.linkDisplayBox(); });
 
 			// Serial-free build (Windows/Linux, or --no-serial): drop the
 			// "Serial" option from any Device dropdown and hide the serial
@@ -381,6 +387,14 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				}).bind(this),
 			});
 
+			// Trigger ports fire on a click (clickTrigger) - say so.
+			this.$('.inlet.headerPort[title]').each(function() {
+				var title = this.getAttribute('title');
+				if(title.indexOf('click to fire') === -1) {
+					this.setAttribute('title', title + ' (or click to fire it)');
+				}
+			});
+
 		},
 		/**
 		 * attach custom rivets binders for Widget views
@@ -442,6 +456,17 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
             rivets.formatters.roundedOrText = function (value){
                 if (value === undefined || value === null || value === '') return '--';
                 if (isNaN(value)) return String(value);
+                return Number(value).toFixed(0);
+            }
+            // A number rounded, or the start of a text value - for a
+            // small display that a text input passes through (Process's
+            // input, #160): "test200" shows as "test2…".
+            rivets.formatters.roundedOrFragment = function (value){
+                if (value === undefined || value === null || value === '') return '--';
+                if (isNaN(value)) {
+                    var text = String(value).replace(/\s+/g, ' ').trim();
+                    return text.length > 6 ? text.slice(0, 5) + '\u2026' : text;
+                }
                 return Number(value).toFixed(0);
             }
             rivets.formatters.rounded = function (value){
@@ -705,6 +730,57 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		},
 		destinationModels: [],
 		onSync: function() {},
+		// A min/max range field left blank goes back to its default when
+		// it loses focus, so the field shows the value scaling uses (#136).
+		restoreBlankRange: function() {
+			var model = this.model, defaults = SignalChainFunctions.RANGE_DEFAULTS;
+			_.each(defaults, function(defaultValue, field) {
+				if(!model.has(field)) return;
+				if(isNaN(parseInt(model.get(field), 10))) model.set(field, defaultValue);
+			});
+		},
+
+		// Clicking a widget's trigger port (the header inlet) fires it,
+		// as if a cable had pulsed it - so a chain can be tried without
+		// wiring a Button in first (#161). The pulse arrives the way a
+		// cable's value does (updateNoTrigger), rises past the widget's
+		// threshold, and drops back after a moment; the port flashes
+		// for that time. A drag (unwiring) never fires a click - jQuery
+		// UI swallows it.
+		clickTrigger: function(e) {
+			if($(e.target).closest('.unMap').length) { return; }
+			var $port = $(e.currentTarget),
+				field = $port.attr('data-field'),
+				model = this.model;
+			if(!field || this.triggerPulsing) { return; }
+
+			var high = 1023;
+			_.each(['threshold', 'triggerThreshold'], function(name) {
+				var t = parseFloat(model.get(name));
+				if(!isNaN(t) && t >= high) { high = t + 1; }
+			});
+			var before = parseFloat(model.get(field));
+			if(isNaN(before)) { before = 0; }
+
+			var self = this,
+				set = function(value) {
+					var attrs = {};
+					attrs[field] = value;
+					model.set(attrs, {updateNoTrigger: true});
+				};
+			this.triggerPulsing = true;
+			$port.addClass('ctlflash');
+			// Already high (a cable holding it up): drop it first, so the
+			// pulse is a real rise.
+			if(before >= high - 1) { set(0); }
+			set(high);
+			setTimeout(function() {
+				set(before >= high - 1 ? before : 0);
+				$port.removeClass('ctlflash');
+				self.triggerPulsing = false;
+			}, 200);
+		},
+
 		onChangeSettings: function(e) {
 
 			// The field that was edited. There is one .settings input per
@@ -955,6 +1031,134 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			this.stopListening(this.model, 'change:title', this.updateTitleRenamed);
 			this.listenTo(this.model, 'change:title', this.updateTitleRenamed);
 			this.updateTitleRenamed();
+		},
+
+		// #158: a widget's on-canvas box (Text's display, Image, Video,
+		// HTML, Knob, Button - .detachedEl) shows the widget's header
+		// name, hovering either one outlines both, and double-clicking
+		// the name finds the widget. Text shows the name on its drag bar;
+		// the others, whose whole box is the content, on a tag in the
+		// corner that appears on hover.
+		displayBox: function() {
+			return (this.$box && this.$box.length) ? this.$box : this.$('.detachedEl');
+		},
+		linkDisplayBox: function() {
+			var self = this,
+				$box = this.displayBox();
+			if(!$box.length || window.app.server) { return; }
+			var $drag = $box.find('.detachedDrag').first(),
+				$name;
+			if($drag.length) {
+				// After the minimize triangle, before Text's own label.
+				$name = $drag.find('.displayName');
+				if(!$name.length) {
+					$name = $('<span class="displayName"></span>');
+					var $collapse = $drag.find('.displayCollapse').first();
+					if($collapse.length) { $name.insertAfter($collapse); } else { $name.prependTo($drag); }
+				}
+			} else {
+				// The box can be the content element itself (Image's box
+				// is the <img>), so the tag floats on the canvas over its
+				// top-left corner instead of inside it.
+				if(this.$nameTag) { this.$nameTag.remove(); }
+				// A frame loop from the last render follows the old box.
+				if(this._tagFrame) { cancelAnimationFrame(this._tagFrame); this._tagFrame = null; }
+				$name = this.$nameTag = $('<div class="displayNameTag"></div>').appendTo(document.body);
+			}
+			this.$displayName = $name;
+			this.stopListening(this.model, 'change:title', this.updateDisplayName);
+			this.listenTo(this.model, 'change:title', this.updateDisplayName);
+			this.updateDisplayName();
+
+			// Leaving the box for its floating tag mustn't hide the tag,
+			// so turning off waits a moment for the next enter.
+			var offTimer,
+				highlight = function(on) {
+					clearTimeout(offTimer);
+					if(!on) {
+						offTimer = setTimeout(function() { show(!!self.pointerOverBox); }, 150);
+						return;
+					}
+					show(true);
+				},
+				show = function(on) {
+					$box.toggleClass('linkHighlight', on);
+					self.$el.toggleClass('linkHighlight', on);
+					if(self.$nameTag) {
+						var r = $box.get(0).getBoundingClientRect();
+						self.$nameTag.css({left: r.left + 'px', top: r.top + 'px'})
+							.toggleClass('shown', on && r.width > 0 && !document.fullscreenElement);
+						if(on) { follow(); }
+					}
+				},
+				// While the tag shows, keep it on the box's corner every
+				// frame, so it moves with the box as it's dragged (it
+				// used to stay where it was until the next hover).
+				follow = function() {
+					if(self._tagFrame) { return; }
+					var step = function() {
+						self._tagFrame = null;
+						if(!self.$nameTag || !self.$nameTag.hasClass('shown')) { return; }
+						var r = $box.get(0).getBoundingClientRect();
+						self.$nameTag.css({left: r.left + 'px', top: r.top + 'px'});
+						self._tagFrame = requestAnimationFrame(step);
+					};
+					self._tagFrame = requestAnimationFrame(step);
+				};
+			this.$el.off('.displayLink')
+				.on('mouseenter.displayLink', function() { highlight(true); })
+				.on('mouseleave.displayLink', function() { highlight(false); });
+			// Text's box is outside the widget, and only its drag bar
+			// takes the mouse; the others sit inside the widget already.
+			$box.add(this.$nameTag || $()).off('.displayLink')
+				.on('mouseenter.displayLink', function() { highlight(true); })
+				.on('mouseleave.displayLink', function() { highlight(false); });
+			// Text's box body lets clicks through to widgets under it
+			// (pointer-events: none), so it never gets mouse events - only
+			// its bar and edges do. Follow the pointer against its
+			// rectangle instead.
+			if(this._boxMoveHandler) { document.removeEventListener('mousemove', this._boxMoveHandler); this._boxMoveHandler = null; }
+			if($box.css('pointer-events') === 'none') {
+				var boxEl = $box.get(0);
+				this.pointerOverBox = false;
+				this._boxMoveHandler = function(e) {
+					var r = boxEl.getBoundingClientRect(),
+						inside = r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+					if(inside !== self.pointerOverBox) {
+						self.pointerOverBox = inside;
+						highlight(inside);
+					}
+				};
+				document.addEventListener('mousemove', this._boxMoveHandler, {passive: true});
+			}
+			($drag.length ? $drag : $name).off('dblclick.displayLink').on('dblclick.displayLink', function(e) {
+				if($(e.target).closest('.displayCollapse').length) { return; }
+				e.stopPropagation();
+				self.revealWidget();
+			});
+		},
+		// The floating name tag lives outside this.$el - take it along.
+		remove: function() {
+			if(this.$nameTag) { this.$nameTag.remove(); this.$nameTag = null; }
+			if(this._tagFrame) { cancelAnimationFrame(this._tagFrame); this._tagFrame = null; }
+			if(this._boxMoveHandler) { document.removeEventListener('mousemove', this._boxMoveHandler); this._boxMoveHandler = null; }
+			return Backbone.Marionette.ItemView.prototype.remove.apply(this, arguments);
+		},
+		updateDisplayName: function() {
+			if(!this.$displayName) { return; }
+			var name = this.model.get('title') || this.defaultTitle || '';
+			this.$displayName.text(name)
+				.attr('title', name + ' - double-click to find the widget');
+		},
+		// Bring the widget into view and flash it.
+		revealWidget: function() {
+			var el = this.el;
+			if(el.scrollIntoView) { el.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'nearest'}); }
+			this.$el.removeClass('linkFlash');
+			void el.offsetWidth;  // restart the animation
+			this.$el.addClass('linkFlash');
+			clearTimeout(this.linkFlashTimer);
+			this.linkFlashTimer = setTimeout(function() { $(el).removeClass('linkFlash'); }, 1300);
 		},
 
 		updateTitleRenamed: function() {

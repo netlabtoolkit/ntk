@@ -40,6 +40,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				smoothingAmount: 250,
 				mathOperator: 'none',
 				mathOperand: 0,
+				numberFromText: false,
 
 			});
 
@@ -48,6 +49,10 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			// Applied first, ahead of scale/invert/easing/smoothing - "math
 			// on the input" means transforming the raw incoming value
 			// before everything else in the chain runs on the result.
+			// "number from text" (#160) goes before everything: the rest
+			// of the chain works on numbers.
+			this.lastTextNumber = NaN;
+			this.signalChainFunctions.push(this.numberFromText);
 			this.signalChainFunctions.push(SignalChainFunctions.math);
 			this.signalChainFunctions.push(SignalChainFunctions.scale);
 			this.signalChainFunctions.push(SignalChainFunctions.invert);
@@ -154,6 +159,17 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			e.preventDefault();
 			e.stopPropagation();
 			this.model.set('easing', !this.model.get('easing'));
+		},
+
+		// With "number from text" on (#160), the first number in a text
+		// input ("temp: 21.5 C" -> 21.5, "-3 degrees" -> -3) goes on down
+		// the chain. Text with no number in it holds the last one found
+		// rather than sending NaN. A plain number passes straight through.
+		numberFromText: function(input, model) {
+			if(!model.numberFromText || typeof input !== 'string') { return input; }
+			var match = input.match(/[-+]?(?:\d+(?:\.\d+)?|\.\d+)/);
+			if(match) { this.lastTextNumber = parseFloat(match[0]); }
+			return this.lastTextNumber;
 		},
 
 		easing: function(input) {

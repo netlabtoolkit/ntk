@@ -653,7 +653,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		// the grid cell beside it too (see placeNewWidget), which Text's
 		// default box width (see Text.js) is sized to stay inside.
 		DETACHED_DISPLAY_BESIDE: {
-			Text: {left: 165, top: 0},
+			Text: {left: 160, top: 47},
 		},
 		GRID_STEP_X: 200,
 		GRID_STEP_Y: 190,

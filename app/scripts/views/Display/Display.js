@@ -2,9 +2,10 @@ define([
 	'backbone',
 	'rivets',
 	'views/item/WidgetMulti',
+	'utils/FormatTemplate',
 	'text!./template.js',
 ],
-function(Backbone, rivets, WidgetView, Template){
+function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 	'use strict';
 
 	return WidgetView.extend({
@@ -308,6 +309,19 @@ function(Backbone, rivets, WidgetView, Template){
 			}
 		},
 
+		// A line's format string, with its placeholders filled in -
+		// <1> <2> <3> are this widget's three INPUTS (not lines), each
+		// formatted with its own line's decimals. See utils/FormatTemplate
+		// for <2:2> padding and <2+> signs; the standalone interpreter's
+		// _fill_format mirrors it.
+		composeFormat: function(format) {
+			var self = this;
+			return FormatTemplate.fill(format, 3, function(n) {
+				var v = self.inputValue(n);
+				return {value: v, text: self.formatValue(v, self.model.get('line' + n + 'Decimals'))};
+			});
+		},
+
 		// Numeric inputs are shown to a FIXED number of decimal places,
 		// set per line in the "more" panel (default 2). Fixed, rather
 		// than "as many as the number happens to have": a wired-in
@@ -319,62 +333,8 @@ function(Backbone, rivets, WidgetView, Template){
 		// or unusable setting falls back to 2; more than 4 is capped.
 		// Non-numeric values (strings) pass through unchanged. The
 		// standalone interpreter's _eval_display mirrors this.
-		// A line's format string, with its placeholders filled in - the
-		// same <1> <2> <3> convention as Webhook's URL template, where
-		// the number is one of this widget's three INPUTS (not lines):
-		//   <2>     input 2, formatted as on its own line (formatValue
-		//           with line 2's decimals)
-		//   <2:2>   the same, with a number's whole part padded with
-		//           zeros to at least 2 digits (5 -> "05") - what a time
-		//           readout needs. One digit, 1-9; text values are never
-		//           padded.
-		//   <2+>    a number always carries a sign, so a value that
-		//           changes sign doesn't shift the line: "+5", "-5",
-		//           and " 0" - a space where the sign goes - for zero
-		//           (the OLED font is fixed width). Combines with
-		//           padding: <2+:2> -> "+05".
-		// Anything else in the string is kept as typed. The standalone
-		// interpreter's _display_format mirrors this exactly.
-		composeFormat: function(format) {
-			var self = this;
-			return format.replace(/<([123])(\+)?(?::(\d))?>/g, function(match, n, sign, pad) {
-				var v = self.inputValue(n);
-				var text = self.formatValue(v, self.model.get('line' + n + 'Decimals'));
-				if(pad && typeof v === 'number') { text = self.zeroPad(text, parseInt(pad, 10)); }
-				if(sign && typeof v === 'number') { text = self.withSign(text); }
-				return text;
-			});
-		},
-
-		// "5" -> "+5", "-5" unchanged, "0" -> " 0". Decided on the
-		// formatted text, so a value that rounds to zero ("-0.00") is
-		// shown as zero, not as a negative.
-		withSign: function(text) {
-			var n = parseFloat(text);
-			if(n > 0) { return '+' + text; }
-			if(n < 0) { return text; }
-			return ' ' + text.replace('-', '');
-		},
-
-		// "5" -> "05", "5.25" -> "05.25", "-5" -> "-05" for width 2.
-		zeroPad: function(text, width) {
-			var negative = text.charAt(0) === '-';
-			var body = negative ? text.slice(1) : text;
-			var dot = body.indexOf('.');
-			var whole = dot === -1 ? body : body.slice(0, dot);
-			var rest = dot === -1 ? '' : body.slice(dot);
-			while(whole.length < width) { whole = '0' + whole; }
-			return (negative ? '-' : '') + whole + rest;
-		},
-
 		formatValue: function(v, decimals) {
-			if(v === undefined || v === null || v === '') { return ''; }
-			if(typeof v === 'number') {
-				var places = parseInt(decimals, 10);
-				if(isNaN(places) || places < 0) { places = 2; }
-				return v.toFixed(Math.min(places, 4));
-			}
-			return String(v);
+			return FormatTemplate.fixed(v, decimals, 2);
 		},
 	});
 });

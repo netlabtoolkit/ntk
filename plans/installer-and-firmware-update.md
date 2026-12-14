@@ -1,6 +1,6 @@
 # Mac installer and in-app board firmware update
 
-**Status:** plan only, written 2026-12-01; section 3 (Set Up Board,
+**Status:** section 1 (DMG) BUILT 2026-12-14: `packageElectron.js` makes `NTK-<version>-mac-arm64.dmg` (NTK.app, Applications alias, CircuitPython/), signed, notarized and stapled in a release build; `--dmg` makes one from a dev build. A test DMG was notarized (Accepted). Plain window, no background picture yet. Website button and in-app update prefer the .dmg on a Mac. Sections 2-3 plan only, written 2026-12-01; section 3 (Set Up Board,
 installing CircuitPython too) added 2026-12-04. Nothing built in the app.
 Part of the [NTK plans](README.md).
 

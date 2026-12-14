@@ -21,6 +21,17 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 		'        What does the speaker want the lights to do?',
 		'upset:  yes/no Is the speaker frustrated or annoyed?',
 	].join('\n');
+	// A new widget's describe box: the description the starter questions
+	// answer, so generate works straight away and shows what to write.
+	var STARTER_REQUEST = 'Turn the lamp on when someone asks for light, dim it if they want to relax, and tell me if they sound annoyed.';
+	// The examples menu above the describe box: picking one puts its
+	// text in the box, to generate from or edit.
+	var EXAMPLE_REQUESTS = {
+		lamp: STARTER_REQUEST,
+		doorbell: 'A video doorbell helper: sort visitors into a delivery, a friend, a salesperson or someone unknown, and flag if they sound urgent.',
+		mood: "Tell me the speaker's mood - happy, sad, angry or calm - and score how positive or negative what they said is, from very negative to very positive.",
+		pet: 'A robot pet: understand the commands come, sit, play and stop, and tell me whether the speaker is praising or scolding it.',
+	};
 
 	var DEFAULT_MODEL = 'tev1:4b';
 	var DEFAULT_BASE_URL = 'http://localhost:11434';
@@ -62,12 +73,19 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			'mousedown .decideErrors li': 'jumpToError',
 			'focus .decideModel': 'fetchModels',
 			'click .decideGenerate': 'generate',
+			'click .decideWiden': 'toggleWide',
+			'change .decideExamples': 'pickExample',
+			'input .decideRequest': 'showExample',
 			'click .decideUse': 'usePreview',
 			'click .decideKeep': 'keepMine',
 			'click .decideSetupKey': 'setupKey',
 			'change .decideGenProvider': 'onGenProviderChange',
 			'focus .decideGenModel': 'fetchGenModels',
 			'click .decideTests li': 'runTestPhrase',
+			'click .decideKeepTest': 'keepTestAnswers',
+			'click .decideRemoveTest': 'removeTest',
+			'click .decideAddTestButton': 'addTest',
+			'keydown .decideNewTest': 'onNewTestKey',
 			'click .decideTestAll': 'testAll',
 		},
 		// trigger / next are header ports (docs/trigger-and-next.md), as
@@ -163,9 +181,12 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 
 				// Generate: a plain description -> an LLM writes the script
 				// and test phrases (only while building, never at run time).
-				request: get('request', ''),
+				request: get('request', STARTER_REQUEST),
 				genProvider: get('genProvider', ''),
 				genModel: get('genModel', ''),
+				// The more panel at double width, for long question lines.
+				wide: get('wide', false),
+				example: get('example', ''),   // the example last picked, for the menu's label
 				testPhrases: get('testPhrases', []),
 				genStatus: '',
 				genError: false,
@@ -201,6 +222,7 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			this.$('.decideGenModel').attr('list', listID + '-gen');
 			this.nameOutlets();
 			this.renderGutter();
+			this.showExample();
 			if(!window.ntkElectron || !window.ntkElectron.decide) {
 				this.setStatus('needs the desktop app', '', true);
 				return;
@@ -312,7 +334,21 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			}
 			for(var k = 0; k < 12; k++) { html.push(''); }
 			$gutter.html(html.join('\n'));
+			this.fitScript(count);
 			this.syncGutterScroll();
+		},
+
+		// The questions box as tall as its lines (at least 3), not a
+		// fixed 9 rows of mostly blank space. From the line count, not
+		// scrollHeight, so it's right while the more panel is closed.
+		fitScript: function(count) {
+			var textarea = this.$('.decideScript')[0];
+			if(!textarea) { return; }
+			var lineHeight = 11 * 1.35;
+			// Room for a horizontal scrollbar when long lines need one.
+			var bar = textarea.offsetHeight && textarea.scrollWidth > textarea.clientWidth ?
+				Math.max(0, textarea.offsetHeight - textarea.clientHeight - 2) : 0;
+			textarea.style.height = Math.ceil(Math.max(3, count) * lineHeight + 6 + bar) + 'px';
 		},
 
 		syncGutterScroll: function() {
@@ -589,19 +625,49 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 
 		// ---- Generate: an LLM writes the questions ----
 
-		// A new widget's generator: Anthropic if a key is set up (it wrote
-		// the best questions in the spike, in ~3 s), else a local Ollama
-		// chat model.
+		// A new widget's generator: a local Ollama chat model, like the
+		// decision model - no key needed, nothing leaves the computer
+		// (Phil, 2026-12-13; it used to be Anthropic when a key was set
+		// up). Anthropic and GreenPT stay one pick away.
 		pickGenProvider: function() {
-			if(this.model.get('genProvider')) { this.fetchGenModels(); return; }
-			var choose = function(provider) {
-				this.model.set({genProvider: provider, genModel: storedGenModel(provider)});
-				this.fetchGenModels();
-			}.bind(this);
-			if(!window.ntkElectron || !window.ntkElectron.llmKeyStatus) { choose('ollama'); return; }
-			window.ntkElectron.llmKeyStatus('anthropic').then(function(k) {
-				choose(k && k.hasKey ? 'anthropic' : 'ollama');
-			});
+			if(!this.model.get('genProvider')) {
+				this.model.set({genProvider: 'ollama', genModel: storedGenModel('ollama')});
+			}
+			this.fetchGenModels();
+		},
+
+		pickExample: function(e) {
+			var key = e.currentTarget.value;
+			var text = EXAMPLE_REQUESTS[key];
+			e.currentTarget.value = '';   // back to "examples", so the same one can be picked again
+			if(!text) { this.showExample(); return; }
+			this.model.set({request: text, example: key});
+			this.$('.decideRequest').val(text);
+			this.showExample();
+		},
+
+		// The menu shows the example that's in the box ("video doorbell");
+		// edited, it reads "video doorbell (edited)", and picking that
+		// example again puts the original back.
+		showExample: function() {
+			var $menu = this.$('.decideExamples');
+			if(!$menu.length) { return; }
+			var request = String(this.$('.decideRequest').val() || this.model.get('request') || '').trim();
+			var match = _.find(_.keys(EXAMPLE_REQUESTS), function(k) { return EXAMPLE_REQUESTS[k].trim() === request; });
+			var picked = this.model.get('example');
+			var $first = $menu.find('option[value=""]');
+			if(match) {
+				$first.text('examples');
+				$menu.val(match);
+			} else {
+				var name = picked && $menu.find('option[value="' + picked + '"]').text();
+				$first.text(name ? name + ' (edited)' : 'examples');
+				$menu.val('');
+			}
+		},
+
+		toggleWide: function() {
+			this.model.set('wide', !this.model.get('wide'));
 		},
 
 		onGenProviderChange: function() {
@@ -757,13 +823,21 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 				var names = this.parsed.questions.map(function(q) { return q.name; }).filter(function(n) { return expect[n] !== undefined; });
 				if(!names.length) { names = _.keys(expect); }
 				var intended = names.map(function(n) { return expect[n]; }).join(', ');
-				var detail = 'Click to try it.' + (want ? ' Meant: ' + want + '.' : '');
+				var detail = 'Click to try it.' + (want ? ' Meant: ' + want + '.' : ' No intended answers yet.');
+				// A phrase you added has no intended answers until you
+				// keep what it gave: it shows what came out, not ✓/✗.
+				var open = r && r.checked === 0;
 				if(r) {
-					checked++;
-					if(r.ok) { right++; }
+					if(!open) {
+						checked++;
+						if(r.ok) { right++; }
+					}
 					detail += ' Got: ' + r.results.map(function(x) { return x.name + '=' + x.got + (x.ok === false ? ' ✗' : ''); }).join(', ') + '.';
 				}
-				return {index: i, phrase: t.phrase, intended: intended ? '(' + intended + ')' : '', mark: r ? (r.ok ? '✓' : '✗') : '·', pass: !!(r && r.ok), fail: !!(r && !r.ok), detail: detail};
+				return {index: i, phrase: t.phrase, intended: intended ? '(' + intended + ')' : '',
+					got: open ? '→ ' + r.results.map(function(x) { return x.got; }).join(', ') : '',
+					canKeep: !!open,
+					mark: r ? (open ? '?' : r.ok ? '✓' : '✗') : '·', pass: !!(r && r.ok && !open), fail: !!(r && !r.ok), detail: detail};
 			}, this);
 			this.model.set({
 				tests: tests,
@@ -794,6 +868,61 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 			if(!t) { return; }
 			this.model.set('in', t.phrase);
 			this.decide(false);
+		},
+
+		// Your own test phrases: added with no intended answers, tried at
+		// once (outlets untouched); keep saves what came out as intended.
+		onNewTestKey: function(e) {
+			if(e.key === 'Enter') { e.preventDefault(); this.addTest(); }
+		},
+
+		addTest: function(e) {
+			if(e) { e.preventDefault(); }
+			var $in = this.$('.decideNewTest');
+			var phrase = String($in.val() || '').trim();
+			if(!phrase) { return; }
+			var phrases = (this.model.get('testPhrases') || []).slice();
+			phrases.push({phrase: phrase, expect: {}});
+			$in.val('');
+			this.model.set('testPhrases', phrases);   // clears the marks (onModelChange)
+			this.testAll();
+		},
+
+		keepTestAnswers: function(e) {
+			e.preventDefault();
+			e.stopPropagation();   // not a click on the phrase itself
+			var i = parseInt($(e.currentTarget).closest('li').attr('data-index'), 10);
+			var r = (this._testResults || {})[i];
+			var phrases = (this.model.get('testPhrases') || []).slice();
+			if(!r || !phrases[i]) { return; }
+			var expect = {};
+			r.results.forEach(function(x) { if(x.got !== '') { expect[x.name] = x.got; } });
+			phrases[i] = {phrase: phrases[i].phrase, expect: expect};
+			var results = this._testResults;
+			this.model.set('testPhrases', phrases);
+			// Still right - it's what just came out.
+			this._testResults = results;
+			this._testResults[i] = {ok: true, checked: r.results.length,
+				results: r.results.map(function(x) { return {name: x.name, got: x.got, want: x.got, ok: true}; })};
+			this.renderTests();
+		},
+
+		removeTest: function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+			var i = parseInt($(e.currentTarget).closest('li').attr('data-index'), 10);
+			var phrases = (this.model.get('testPhrases') || []).slice();
+			if(!phrases[i]) { return; }
+			phrases.splice(i, 1);
+			// The other phrases keep their marks, moved up past the gap.
+			var old = this._testResults || {}, kept = {};
+			_.each(old, function(r, k) {
+				k = parseInt(k, 10);
+				if(k < i) { kept[k] = r; } else if(k > i) { kept[k - 1] = r; }
+			});
+			this.model.set('testPhrases', phrases);   // clears the marks (onModelChange)
+			this._testResults = kept;
+			this.renderTests();
 		},
 
 		// Every phrase, one after another, without touching the outlets.
@@ -868,6 +997,9 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 				// Marks from the old questions no longer say anything.
 				this._testResults = {};
 				this.renderTests();
+			}
+			if(changed.request !== undefined || changed.example !== undefined) {
+				this.showExample();
 			}
 			if(changed.testPhrases !== undefined) {
 				this._testResults = {};

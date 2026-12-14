@@ -132,7 +132,7 @@ import neopixel_output
 PORTABLE_TYPE_IDS = frozenset([
     'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveSensor',
     'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count',
-    'Concat', 'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut',
+    'Concat', 'Watch', 'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut',
     'CloudIn', 'CloudOut', 'Display', 'NeoPixel', 'Encoder',
     'DCCThrottle', 'DCCFunction', 'Scene', 'Cases',
 ])
@@ -200,6 +200,13 @@ def _hex_to_rgb(hex_str):
     except (ValueError, IndexError):
         return (255, 0, 0)
 
+
+# NeoPixel property inputs (NeoPixel.js FIELD_MAP / PROPERTY_INPUTS).
+# brightness and speed arrive as 0-1023 into their own fields (scaled to
+# the widget's 0-100 in _build_neopixel_config), not into the 0-100
+# 'brightness' / 'speed' fields an older patch's cable writes directly.
+_NEOPIXEL_PROPERTY_FIELDS = {'level': 'in', 'brightness': 'brightnessIn', 'patternSpeed': 'speedIn', 'hue': 'colorHue'}
+_NEOPIXEL_DEFAULT_PROPS = {'prop1': 'level', 'prop2': 'patternSpeed', 'prop3': 'hue'}
 
 # Color names a NeoPixel's color inlet takes as text - the same list as
 # NeoPixel.js's COLOR_NAMES, so NTK and the board show the same color.
@@ -1039,33 +1046,87 @@ def _eval_encoder(values, state, now):
         _encoder_set_count(values, _num(set_value))
 
 
+# Most boards' CircuitPython floats are 32-bit (about 7 digits), so
+# _fixed trims float noise at 6 digits there and 12 on a desktop Python.
+_FLOAT_DIGITS = 6 if (1.0 + 1e-8) == 1.0 else 12
+_FLOAT_TRIM = '%%.%dg' % _FLOAT_DIGITS   # no '%.*g' in every build
+
+
+def _fixed(v, places):
+    """v with `places` decimals, rounded half away from zero: 2.5 ->
+    "3", -2.5 -> "-3", 23.45 -> "23.5" at 1 place - FormatTemplate.js's
+    toFixed(). '%.1f' rounds exact halves to even and works on the binary
+    value, so it doesn't match the app; built from whole numbers instead.
+    A value that rounds to zero has no "-"."""
+    f = 10 ** places
+    x = float(_FLOAT_TRIM % (abs(v) * f))
+    r = int(x + 0.5)
+    whole = str(r // f)
+    frac = str(r % f)
+    while len(frac) < places:
+        frac = '0' + frac
+    return ('-' if v < 0 and r != 0 else '') + whole + ('.' + frac if places > 0 else '')
+
+
+def _concat_value_text(values, n, places=None, in_format=False):
+    """Input n (1-4) as Concat shows it: (text, is_number). A number gets
+    `places` decimals if given (a <1.2> placeholder); in the join, the
+    widget's decimals setting (0-4); otherwise it is shown as it arrives
+    - Concat.js's rebuild() via FormatTemplate.fixed(). A format ignores
+    the decimals setting, like the separator."""
+    v = values.get('in%d' % n, '')
+    if v is None or v == '':
+        return '', False
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        if places is None and not in_format:
+            try:
+                places = int(values.get('decimals'))
+            except (TypeError, ValueError):
+                places = None
+        if places is None or places < 0:
+            if isinstance(v, float) and v == int(v):
+                return str(int(v)), True   # 512.0 -> "512", as in JS
+            return str(v), True
+        return _fixed(v, min(places, 4)), True
+    return str(v), False
+
+
 def _eval_concat(values, state, now):
+    fmt = values.get('format', '')
+    if isinstance(fmt, str) and fmt != '':
+        values['out1'] = _fill_format(fmt, '1234', lambda n, places: _concat_value_text(values, n, places, True))
+        return
     sep = values.get('separator', ', ')
+    if sep is None:
+        sep = ''
     parts = []
-    for key in ('in1', 'in2', 'in3', 'in4'):
-        v = values.get(key, '')
-        if v != '':
-            parts.append(str(v))
+    for n in (1, 2, 3, 4):
+        text, _ = _concat_value_text(values, n)
+        if text != '':
+            parts.append(text)
     values['out1'] = sep.join(parts)
 
 
-def _display_value_text(values, n):
+def _display_value_text(values, n, places=None):
     """Input n (1-3) as Display shows it: (text, is_number). A number is
     given a fixed count of decimal places, set per line in the widget
     (line<n>Decimals; 2 if missing or unusable, capped at 4), matching
     Display.js's formatValue() on the live-connection side - see that
-    comment for why. 0 gives whole numbers (14, not 14.00)."""
+    comment for why. 0 gives whole numbers (14, not 14.00). `places`,
+    from a <1.2> placeholder, overrides the line's setting."""
     v = values.get('in%d' % n)
     if v is None or v == '':
         return '', False
     if isinstance(v, (int, float)) and not isinstance(v, bool):
+        if places is not None:
+            return _fixed(v, min(places, 4)), True
         try:
             places = int(values.get('line%dDecimals' % n))
         except (TypeError, ValueError):
             places = 2
         if places < 0:
             places = 2
-        return ('%%.%df' % min(places, 4)) % v, True
+        return _fixed(v, min(places, 4)), True
     return str(v), False
 
 
@@ -1097,32 +1158,42 @@ def _display_with_sign(text):
 
 
 def _display_format(fmt, values):
-    """A line's format string with its placeholders filled in - ported
-    from Display.js's composeFormat(): <1> <2> <3> insert the widget's
-    three inputs, <2:2> pads a number's whole part with zeros to 2
-    digits (one digit of width), <2+> always gives a number a sign (a
-    space for zero), and <2+:2> does both. Anything else is kept as
-    typed. Scanned by hand rather than with `re`, which not every
-    board's CircuitPython build includes."""
+    """A Display line's format: <1> <2> <3> are its three inputs."""
+    return _fill_format(fmt, '123', lambda n, places: _display_value_text(values, n, places))
+
+
+def _fill_format(fmt, digits, value_text):
+    """A format string with its placeholders filled in - ported from
+    utils/FormatTemplate.js (Display, Concat): <1> inserts input 1 (any
+    of `digits`; value_text(n, places) gives (text, is_number), places
+    None for the widget's own decimals), <2.1> gives a number 1 decimal
+    place (0-4), <2:2> pads its whole part with zeros to 2 digits (one
+    digit of width), <2+> always gives it a sign (a space for zero).
+    They combine in that order: <2+.1:2>. Anything else is kept as
+    typed. Scanned by hand rather
+    than with `re`, which not every board's CircuitPython build
+    includes."""
     out = []
     i = 0
     length = len(fmt)
     while i < length:
-        if fmt[i] == '<' and i + 2 < length and fmt[i + 1] in '123':
+        if fmt[i] == '<' and i + 2 < length and fmt[i + 1] in digits:
             n = int(fmt[i + 1])
             j = i + 2
             sign = fmt[j] == '+'
             if sign:
                 j += 1
-            end = -1
+            places = None
+            if j + 1 < length and fmt[j] == '.' and fmt[j + 1] in '0123456789':
+                places = int(fmt[j + 1])
+                j += 2
             pad = 0
-            if j < length and fmt[j] == '>':
-                end = j
-            elif j + 2 < length and fmt[j] == ':' and fmt[j + 1] in '0123456789' and fmt[j + 2] == '>':
+            if j + 1 < length and fmt[j] == ':' and fmt[j + 1] in '0123456789':
                 pad = int(fmt[j + 1])
-                end = j + 2
+                j += 2
+            end = j if j < length and fmt[j] == '>' else -1
             if end >= 0:
-                text, is_number = _display_value_text(values, n)
+                text, is_number = value_text(n, places)
                 if pad and is_number:
                     text = _display_zero_pad(text, pad)
                 if sign and is_number:
@@ -1972,6 +2043,7 @@ OUTS_BY_TYPE = {
     'Mix': [('output', 'out1')],
     'Count': [('output', 'out1'), ('done', 'done')],
     'Concat': [('out1', 'out1')],  # Concat writes out1 directly, no separate internal field
+    'Watch': [('in', 'out')],  # passes its input straight through (the list is app-only)
     'Pulse': [('output', 'out1'), ('done', 'out2')],
     'Tween': [('output', 'out1'), ('done', 'out2')],
     'Splitter': [('outA', 'out1'), ('outB', 'out2'), ('outC', 'out3'), ('outD', 'out4')],
@@ -2243,6 +2315,17 @@ class StandaloneInterpreter:
         for line in lines:
             print(" ", line)
 
+    def _map_destination(self, wid, field):
+        """A NeoPixel's three inputs are property inputs (prop1-3,
+        2026-12-14): each one's menu (neoProperty1-3) says which field it
+        sets, as NeoPixel.js's FIELD_MAP does. Cables saved before that
+        go straight to 'in' / 'speed' / 'colorHue' and pass through."""
+        w = self.widgets.get(wid)
+        if w is None or w['typeID'] != 'NeoPixel' or field not in ('prop1', 'prop2', 'prop3'):
+            return field
+        prop = w['values'].get('neoProperty' + field[4]) or _NEOPIXEL_DEFAULT_PROPS[field]
+        return _NEOPIXEL_PROPERTY_FIELDS.get(prop, field)
+
     def _build_steps(self, widgets, mappings):
         widget_ids = set(self.widgets.keys())
 
@@ -2337,7 +2420,7 @@ class StandaloneInterpreter:
         for wid in ordered:
             for m in w2w_mappings:
                 if m.get('viewWID') == wid:
-                    steps.append(('map', m.get('modelWID'), m['map']['sourceField'], wid, m['map']['destinationField']))
+                    steps.append(('map', m.get('modelWID'), m['map']['sourceField'], wid, self._map_destination(wid, m['map']['destinationField'])))
             if wid in hw_in_mappings:
                 steps.append(('hw_in', wid, hw_in_mappings[wid]['map']['sourceField']))
             if wid in osc_in_mappings:
@@ -2385,13 +2468,17 @@ class StandaloneInterpreter:
 
         self.steps = steps
 
-        # A Display input with no cable shows nothing (Display.js's
-        # inputValue) - the saved value is just whatever was last wired
-        # in. Nothing can change an unwired input on the board, so
-        # emptying it once here is enough.
+        # A Display or Concat input with no cable shows nothing
+        # (Display.js's inputValue, Concat.js's rebuild) - the saved
+        # value is just whatever was last wired in. Nothing can change
+        # an unwired input on the board, so emptying it once here is
+        # enough.
+        unwired_inputs = {'Display': ('in1', 'in2', 'in3'),
+                          'Concat': ('in1', 'in2', 'in3', 'in4')}
         for wid, w in self.widgets.items():
-            if w['typeID'] == 'Display':
-                for field in ('in1', 'in2', 'in3'):
+            fields = unwired_inputs.get(w['typeID'])
+            if fields:
+                for field in fields:
                     if not self._is_wired(wid, field):
                         w['values'][field] = ''
 
@@ -2435,18 +2522,24 @@ class StandaloneInterpreter:
         if rgb is None:
             rgb = _hex_to_rgb(values.get('color'))
 
-        if mode != 'vu' and self._is_wired(wid, 'in'):
+        if self._is_wired(wid, 'brightnessIn'):
+            brightness = max(0, min(1023, _num(values.get('brightnessIn'), 0))) / 1023.0
+        elif mode != 'vu' and self._is_wired(wid, 'in'):
             in_raw = max(0, min(1023, int(_num(values.get('in'), 0))))
             brightness = in_raw / 1023.0
         else:
             brightness = max(0.0, min(1.0, _num(values.get('brightness'), 100) / 100.0))
+        if self._is_wired(wid, 'speedIn'):
+            speed = int(round(max(0, min(1023, _num(values.get('speedIn'), 0))) / 1023.0 * 100))
+        else:
+            speed = int(_num(values.get('speed'), 0))
 
         return {
             'pin': _pin_index_for_dpin(pins, values.get('pin')),
             'numPixels': max(1, int(_num(values.get('numPixels'), 1))),
             'bpp': 4 if values.get('pixelFormat') == 'RGBW' else 3,
             'mode': mode,
-            'speed': int(_num(values.get('speed'), 0)),
+            'speed': speed,
             'color': [rgb[0], rgb[1], rgb[2], 0],
             'brightness': brightness,
             'level': max(0, min(1023, int(_num(values.get('in'), 0)))),

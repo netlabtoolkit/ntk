@@ -3,9 +3,23 @@ define([
 		'rivets',
 		'views/item/WidgetMulti',
 		'text!./template.js',
+		'utils/PropertyInputs',
 	],
-	function(Backbone, rivets, WidgetView, Template) {
+	function(Backbone, rivets, WidgetView, Template, PropertyInputs) {
 		'use strict';
+
+		// The three inputs under Play are property inputs
+		// (plans/property-inputs.md, 2026-12-12): each one's menu in the
+		// more panel says what it sets. They start as speed, time and
+		// opacity, the old fixed inputs.
+		var PROPERTY_INPUTS = [
+			{field: 'prop1', prop: 'videoProperty1', shown: 'prop1Shown', label: 'prop1Label'},
+			{field: 'prop2', prop: 'videoProperty2', shown: 'prop2Shown', label: 'prop2Label'},
+			{field: 'prop3', prop: 'videoProperty3', shown: 'prop3Shown', label: 'prop3Label'},
+		];
+		// Which of Video's own fields each property sets.
+		var FIELD_MAP = {speed: 'speed', time: 'time', opacity: 'opacity', volume: 'volume',
+			x: 'left', y: 'top', scale: 'displayWidth', rotation: 'rotation'};
 
 		// done stays at 1023 this long - long enough to see, like SpeechOut's.
 		var DONE_MS = 200;
@@ -20,10 +34,13 @@ define([
 			ins: [
 				{title: 'trigger', to: 'start', header: true},
 				{title: 'Play', to: 'play'},
-				{title: 'Speed', to: 'speed'},
-				{title: 'Time', to: 'time'},
-				{title: 'opacity', to: 'opacity'},
+				{title: 'speed', to: 'prop1'},
+				{title: 'time', to: 'prop2'},
+				{title: 'opacity', to: 'prop3'},
 			],
+			// A patch saved before the property inputs has its cables on
+			// the old fixed inputs' fields (PatchLoader moves them).
+			renamedInlets: {speed: 'prop1', time: 'prop2', opacity: 'prop3'},
 			outs: [
 				{title: 'next', from: 'done', to: 'out1', header: true},
 			],
@@ -48,6 +65,7 @@ define([
 				// Read by onModelChange, which the set below already fires.
 				this.lastStart = 0;
 				this.doneTimer = null;
+				this.lastPropIns = {};
 
 				this.model.set({
 					src: 'assets/video/nyc_people.mp4',
@@ -87,8 +105,13 @@ define([
 					left: 100,
 					top: 200,
 					opacity: 100,
-
-
+					rotation: 0,
+					prop1: '',
+					prop2: '',
+					prop3: '',
+					videoProperty1: 'speed',
+					videoProperty2: 'time',
+					videoProperty3: 'opacity',
 				});
 
 				this.playing = false;
@@ -129,6 +152,7 @@ define([
 					// widget re-renders it, which used to snap it back
 					// to 500).
 					this.applyDisplayWidth();
+					PropertyInputs.enableScrub(this, PROPERTY_INPUTS, FIELD_MAP);
 
 					//console.log("vid: " + this.$(".video")[0].currentSrc);
 					this.domReady = true;
@@ -142,16 +166,24 @@ define([
 				}
 
 				//console.log($(".video")[0].duration);
+				PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
+			},
 
+			// A patch's saved last input values aren't applied again on
+			// load (the video may have been moved since).
+			setFromModel: function(model) {
+				PropertyInputs.remember(this, PROPERTY_INPUTS, model);
+				return WidgetView.prototype.setFromModel.call(this, model);
 			},
 
 			onModelChange: function(model, options) {
+				PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, model.changedAttributes() || {});
 				// Off the model, not only the width field's own DOM event
 				// (setVideoDimensions) - so a width that arrives any other
 				// way is applied too, in particular a loaded patch's saved
 				// width, which is set on the model after the widget has
 				// already rendered at the default.
-				if (this.domReady && model.changedAttributes().displayWidth !== undefined) {
+				if (this.domReady && (model.changedAttributes().displayWidth !== undefined || model.changedAttributes().rotation !== undefined)) {
 					this.applyDisplayWidth();
 				}
 
@@ -172,6 +204,11 @@ define([
 				}
 
 				if (this.domReady) {
+
+					if (!app.server && model.changedAttributes().volume !== undefined) {
+						var vol = parseFloat(this.model.get('volume'));
+						this.$(".video")[0].volume = isNaN(vol) ? 1 : Math.max(0, Math.min(100, vol)) / 100;
+					}
 
 					if (!app.server && (model.changedAttributes().play != undefined || model.changedAttributes().speed != undefined || model.changedAttributes().time != undefined)) {
 						var play = parseInt(this.model.get('play'), 10);
@@ -279,7 +316,9 @@ define([
 				if (app.server) { return; }
 				var width = parseInt(this.model.get('displayWidth'), 10);
 				if (!(width > 0)) { return; }
-				this.$('.detachedEl').css({width: width + 'px', height: 'auto'});
+				var degrees = parseFloat(this.model.get('rotation')) || 0;
+				this.$('.detachedEl').css({width: width + 'px', height: 'auto',
+					transform: degrees ? 'rotate(' + degrees + 'deg)' : ''});
 			},
 
 			setVideoDimensions: function() {
