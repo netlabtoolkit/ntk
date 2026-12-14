@@ -1,6 +1,6 @@
 {
   "name": "NTK",
-  "version": "2026.20.1",
+  "version": "2026.21.0",
   "dependencies": {
     "underscore": "^1.13.8"
   },
