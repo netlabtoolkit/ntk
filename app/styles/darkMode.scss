@@ -149,4 +149,13 @@
 	#toolBarRegion .addWidgets .deviceStatusBar.status-pending { background-color: #24262b !important; color: #888 !important; border-color: #4a4d55 !important; }
 	#toolBarRegion .addWidgets .deviceStatusBar.status-unreachable { background-color: #2a2c31 !important; color: #999 !important; border-color: #55585f !important; }
 	#toolBarRegion .addWidgets .deviceStatusBar.status-connecting { background-color: #1f3d22 !important; color: #a5d6a7 !important; }
+
+	// What's new panel (utils/UpdateCheck.js).
+	.ntkUpdatePanel { background: #2a2c31 !important; color: #ddd !important; }
+	.ntkUpdatePanel .ntkUpdateHave, .ntkUpdatePanel .ntkUpdateHow, .ntkUpdatePanel h3 span { color: #999 !important; }
+	.ntkUpdatePanel .ntkUpdateNotes { border-color: #44474e !important; }
+	.ntkUpdatePanel .ntkUpdateNotes section + section { border-color: #44474e !important; }
+	.ntkUpdatePanel .ntkUpdateNotes a, .ntkUpdatePanel .ntkUpdateLink { color: #8ab4f8 !important; }
+	.ntkUpdatePanel .ntkUpdateNotes code { background: #3a3d44 !important; }
+	.ntkUpdatePanel .ntkUpdateDownload { background: #3b6fc4 !important; }
 }

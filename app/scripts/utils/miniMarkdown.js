@@ -28,7 +28,8 @@ define([], function() {
 			.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 			.replace(/__([^_]+)__/g, '<strong>$1</strong>')
 			.replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>')
-			.replace(/(^|[^_])_([^_\s][^_]*?)_/g, '$1<em>$2</em>');
+			// _italic_ only at word edges, so oled_display.py stays as is
+			.replace(/(^|[^\w_])_([^_\s][^_]*?)_(?!\w)/g, '$1<em>$2</em>');
 	}
 
 	return function miniMarkdown(src) {
