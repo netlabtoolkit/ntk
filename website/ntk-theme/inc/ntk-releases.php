@@ -16,7 +16,8 @@
  *   or ?ntk_get=win (download-blocks.php redirects to the latest zip).
  *
  *   [ntk_download platform="mac"]   the latest release's zip for that
- *                          platform (mac or win) - a URL, for a button's
+ *                          platform (mac or win; the .dmg on a Mac when
+ *                          the release has one) - a URL, for a button's
  *                          link. Matches old names (NTK-darwin-arm64.zip)
  *                          and versioned ones (NTK-2026.21.0-mac-arm64.zip)
  *   [ntk_downloads platform="mac"]  how many times that zip was downloaded
@@ -186,9 +187,12 @@ function ntk_releases_asset( $platform ) {
 	}
 	// -win, not just win: "darwin" contains it.
 	$want = strtolower( $platform ) === 'win' ? '/-win/i' : '/-(mac|darwin)/i';
-	foreach ( $r[0]['assets'] as $a ) {
-		if ( preg_match( $want, $a['name'] ) && preg_match( '/\.zip$/i', $a['name'] ) ) {
-			return $a;
+	// The Mac disk image first (drag NTK to Applications), then a zip.
+	foreach ( array( '/\.dmg$/i', '/\.zip$/i' ) as $type ) {
+		foreach ( $r[0]['assets'] as $a ) {
+			if ( preg_match( $want, $a['name'] ) && preg_match( $type, $a['name'] ) ) {
+				return $a;
+			}
 		}
 	}
 	return null;

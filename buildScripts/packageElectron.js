@@ -138,6 +138,33 @@ function setCreationDateNow(appPath) {
 	try { execFileSync('/usr/bin/SetFile', ['-d', stamp, appPath]); } catch (e) { /* cosmetic only */ }
 }
 
+// The Mac disk image: the standard drag-to-install window - NTK.app, an
+// Applications alias to drag it onto, and the CircuitPython folder.
+// Signed and notarized like the app (a DMG needs only the Developer ID
+// Application certificate; a .pkg would need a separate Installer one).
+// Built from the same staged folder as the zip, so both hold the same.
+function makeDmg(stageDir, dmgPath, { sign, notarize }) {
+	const dmgDir = `${stageDir}-dmg`;
+	fs.rmSync(dmgDir, { recursive: true, force: true });
+	fs.mkdirSync(dmgDir);
+	execFileSync('cp', ['-R', '-c', path.join(stageDir, 'NTK.app'), dmgDir]);
+	execFileSync('cp', ['-R', '-c', path.join(stageDir, 'CircuitPython'), dmgDir]);
+	fs.symlinkSync('/Applications', path.join(dmgDir, 'Applications'));
+	fs.rmSync(dmgPath, { force: true });
+	execFileSync('hdiutil', ['create', '-volname', `NTK ${pkg.version}`, '-srcfolder', dmgDir,
+		'-fs', 'HFS+', '-format', 'UDZO', '-ov', dmgPath], { stdio: 'inherit' });
+	fs.rmSync(dmgDir, { recursive: true, force: true });
+	if (sign) {
+		execFileSync('codesign', ['--sign', SIGN_IDENTITY, '--timestamp', dmgPath], { stdio: 'inherit' });
+	}
+	if (notarize) {
+		console.log('Notarizing the disk image (a few minutes)...');
+		execFileSync('xcrun', ['notarytool', 'submit', dmgPath, '--keychain-profile', NOTARIZE_KEYCHAIN_PROFILE, '--wait'], { stdio: 'inherit' });
+		execFileSync('xcrun', ['stapler', 'staple', dmgPath], { stdio: 'inherit' });
+	}
+	console.log('Disk image:', dmgPath);
+}
+
 function bundleCircuitPythonFirmware(destDir) {
 	fs.mkdirSync(destDir, { recursive: true });
 	for (const board of BOARD_FIRMWARE) {
@@ -277,6 +304,7 @@ async function main() {
 	const args = process.argv.slice(2);
 	const forceNoSign = args.includes('--no-sign');
 	const forceNoNotarize = args.includes('--no-notarize');
+	const wantDmg = args.includes('--dmg');   // a DMG from a dev build too
 
 	const platform = getFlagValue(args, '--platform') || 'darwin';
 	const arch = getFlagValue(args, '--arch') || (platform === 'darwin' ? 'arm64' : 'x64');
@@ -308,7 +336,8 @@ async function main() {
 		execFileSync(path.join(__dirname, 'buildSpeechHelper.sh'), [], { stdio: 'inherit' });
 	}
 
-	checkNoPatchBundled();
+	// Releases only (notarized): a dev build may carry the open patch.
+	if (canNotarize) checkNoPatchBundled();
 
 	const appPaths = await packager({
 		dir: './server',
@@ -393,6 +422,17 @@ async function main() {
 		const appPath = path.join(outDir, 'NTK.app');
 		setCreationDateNow(appPath);
 
+		// --dmg on a dev build: make the disk image anyway (unsigned or
+		// just signed), to try it out.
+		if (!canNotarize && wantDmg) {
+			fs.rmSync(stageDir, { recursive: true, force: true });
+			fs.mkdirSync(stageDir);
+			execFileSync('cp', ['-R', '-c', appPath, stageDir]);
+			bundleCircuitPythonFirmware(path.join(stageDir, 'CircuitPython'));
+			makeDmg(stageDir, zipPath.replace(/\.zip$/, '.dmg'), { sign: canSign, notarize: false });
+			fs.rmSync(stageDir, { recursive: true, force: true });
+		}
+
 		if (!canNotarize) {
 			// The zip only exists for distributing a signed + notarized
 			// macOS release - package:dev always signs too (the identity
@@ -426,8 +466,9 @@ async function main() {
 		// distribution.
 		fs.rmSync(zipPath, { force: true });
 		execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', stageDir, zipPath]);
-		fs.rmSync(stageDir, { recursive: true, force: true });
 		console.log('Zipped:', zipPath);
+		makeDmg(stageDir, zipPath.replace(/\.zip$/, '.dmg'), { sign: true, notarize: true });
+		fs.rmSync(stageDir, { recursive: true, force: true });
 	}
 
 	if (platform !== 'darwin') {

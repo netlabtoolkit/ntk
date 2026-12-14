@@ -41,7 +41,9 @@ define(['jquery', 'utils/miniMarkdown'], function($, miniMarkdown) {
 		// Old names (NTK-darwin-arm64.zip, NTK-win32-x64.zip) and
 		// versioned ones (NTK-2026.21.0-mac-arm64.zip, ...-win-x64.zip).
 		var want = win ? /-win/i : /-(mac|darwin)/i;   // -win: "darwin" contains win
-		var asset = (release.assets || []).filter(function(a) { return want.test(a.name); })[0];
+		var mine = (release.assets || []).filter(function(a) { return want.test(a.name); });
+		// The Mac disk image (drag to Applications) over the zip, when there is one.
+		var asset = mine.filter(function(a) { return /\.dmg$/i.test(a.name); })[0] || mine[0];
 		return asset ? asset.browser_download_url : null;
 	}
 

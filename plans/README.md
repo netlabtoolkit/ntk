@@ -438,7 +438,8 @@ and shipped. Its historical step-by-step plan is at
 
 ## Board firmware
 
-- **Move to CircuitPython 11** — 11.0.0 is officially out (Phil,
+- **Move to CircuitPython 11** — **deferred until 11.0.1 (the first
+  point release) is out** (Phil, 2026-12-14). 11.0.0 is officially out (Phil,
   2026-12-10); issue #149. After the workshop: compile the `.mpy`
   files (standalone_interpreter, scene_script, withrottle) with
   CircuitPython 11's mpy-cross; test live and standalone on the XIAO
