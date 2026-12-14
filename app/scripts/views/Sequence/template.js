@@ -40,8 +40,8 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label>threshold</label> <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:threshold"><br>
-            <label title="which sequence the trigger port (on the title bar) plays">trigger plays</label>
+            <label class="seqLabel">threshold</label> <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:threshold"><br>
+            <label class="seqLabel" title="which sequence the trigger port (on the title bar) plays">trigger plays</label>
             <select class="startPlays" rv-value="widget:startPlays" title="which sequence the trigger port (on the title bar) plays">
                 <option value="0">Sequence 1</option>
                 <option value="1">Sequence 2</option>

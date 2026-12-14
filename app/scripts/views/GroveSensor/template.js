@@ -39,24 +39,24 @@
     <div class="widgetBottom">
         <div class="tab"><p>more</p></div>
         <div class="content">
-            <label class="narrowLabel">Device</label> <select type="text" rv-value="widget:deviceType">
+            <label class="narrowLabel wordLabel">Device</label> <select type="text" rv-value="widget:deviceType">
                 <option selected value="ArduinoUno">Serial</option>
                 <option selected value="network">Network</option>
             </select><br>
             <div class="deviceIp" rv-class-networkmode="widget:deviceType | isNetworkDeviceType">
-                <label class="narrowLabel">ip</label> <input class="address" type="text" pattern="[0-9]*" rv-value="widget:server">
+                <label class="narrowLabel wordLabel">ip</label> <input class="address" type="text" pattern="[0-9]*" rv-value="widget:server">
             </div>
             <div class="devicePort" rv-class-networkmode="widget:deviceType | isNetworkDeviceType">
-                <label class="narrowLabel">port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port">
+                <label class="narrowLabel wordLabel">port</label> <input class="port" type="text" pattern="[0-9]*" rv-value="widget:port">
             </div>
             <div class="serialPortPicker" rv-class-networkmode="widget:deviceType | isNetworkDeviceType">
                 <span class="noSerialMessage">Doesn't support serial</span>
             </div>
             <div class="pinField" rv-class-visible="widget:needsPin">
-                <label class="narrowLabel">pin</label> <input class="pinInput" type="text" pattern="[A-Za-z0-9]*" rv-value="widget:pin" placeholder="D7">
+                <label class="narrowLabel wordLabel">pin</label> <input class="pinInput" type="text" pattern="[A-Za-z0-9]*" rv-value="widget:pin" placeholder="D7">
             </div>
             <div class="modeField" rv-class-visible="widget:needsMode">
-                <label class="narrowLabel">mode</label> <select class="modeSelect"></select>
+                <label class="narrowLabel wordLabel">mode</label> <select class="modeSelect"></select>
             </div>
             <hr>
             input range<br>

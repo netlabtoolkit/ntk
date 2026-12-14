@@ -50,14 +50,14 @@
             </div>
             <div class="f wide autoSendRow">
                 <span class="inlineMini" title="the trigger port sends when its value rises past this">
-                    <label>trigger threshold</label>
+                    <label class="llmRowLabel">trigger threshold</label>
                     <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:threshold">
                 </span>
             </div>
 
             <div class="f wide responseRow">
                 <span class="inlineMini">
-                    <label>length</label>
+                    <label class="llmRowLabel">length</label>
                     <input class="moreParam lengthInput" type="text" pattern="[0-9]*" rv-value="widget:length">
                 </span>
                 <label class="checkRow"><input type="checkbox" rv-checked="widget:markdown" /> Markdown</label>

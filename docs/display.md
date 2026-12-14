@@ -99,7 +99,7 @@ Line 2 then reads `Step  0`, and briefly `Step +1` or `Step -1` as the knob clic
 
 ## Settings in the more panel
 
-<img src="images/display-more.png" width="192" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; line 3 empty; each line with a blank checkbox and a format field">
+<img src="images/display-more.png" width="198" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; line 3 empty; each line with a blank checkbox and a format field">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
 - **line 1 / line 2 / line 3** — the prepend, append, decimals, blank and format settings described above.

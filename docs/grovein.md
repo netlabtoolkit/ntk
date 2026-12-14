@@ -75,7 +75,7 @@ Line 1 then shows `14:05:09`.
 
 ## Settings in the more panel
 
-<img src="images/grovein-more.png" width="192" alt="The GroveIn more panel for Temp & Humidity: Device Network, ip ntk-device.local, port 3030, pin D7, input range 0 to 100, output range 0 to 100, ease 30 and smooth 250">
+<img src="images/grovein-more.png" width="198" alt="The GroveIn more panel for Temp & Humidity: Device Network, ip ntk-device.local, port 3030, pin D7, input range 0 to 100, output range 0 to 100, ease 30 and smooth 250">
 
 - **Device** - must be **Network**. Set the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically).
 - **pin** - only shown for the single-wire sensors (Temp & Humidity, Ultrasonic). The board pin the sensor is wired to; defaults to `D7`.

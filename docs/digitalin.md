@@ -27,7 +27,7 @@ Turn the widget's dial past halfway to try it without hardware.
 
 ## Pull-up
 
-<img src="images/digitalin-more.png" width="228" alt="The DigitalIn more panel: Device set to Network with its ip and port, the input range, ease and smooth settings, and the pull-up checkbox, ticked">
+<img src="images/digitalin-more.png" width="198" alt="The DigitalIn more panel: Device set to Network with its ip and port, the input range, ease and smooth settings, and the pull-up checkbox, ticked">
 
 The **pull-up** checkbox in the widget's more panel depends on how your sensor is connected. It is on by default.
 

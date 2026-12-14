@@ -95,7 +95,7 @@ Below the buttons a small readout analyses the text, updating live as it changes
 
 ## Settings in the more panel
 
-<img src="images/text-more.png" width="262" alt="The Text more panel: the property menus for input 2 (x) and input 3 (y), Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
+<img src="images/text-more.png" width="268" alt="The Text more panel: the property menus for input 2 (x) and input 3 (y), Hide text display button, Append new text and Only send on trigger checkboxes, width, height, class and opacity fields, font settings, Render Markdown, the text box with a {value} prompt, the hint, import and export buttons, and word statistics">
 
 - **input 2**, **input 3** — what the second and third inputs set (see **Property inputs**).
 - **Hide text display / Show text display** — toggle the on-canvas box. Hide it when you're using the widget only as an inline pass-through or a prompt source and don't want the box in the way. The state is saved with the patch.

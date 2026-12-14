@@ -51,7 +51,7 @@ A servo has three wires:
 
 ## Settings in the more panel
 
-<img src="images/servo-more.png" width="192" alt="The Servo more panel: Device set to Network, ip ntk-device.local, port 3030, angle 0 to 180, max speed empty, and pulse 600 to 2400 microseconds">
+<img src="images/servo-more.png" width="198" alt="The Servo more panel: Device set to Network, ip ntk-device.local, port 3030, angle 0 to 180, max speed empty, and pulse 600 to 2400 microseconds">
 
 - **Device** — **Network** for a board on WiFi, with its address (**ip**) and **port** (3030), or **Serial** for a board on USB. A new widget takes these from the default Device in the left panel.
 - **angle** — the lowest and highest angle the servo is sent, 0 to 180 by default. Narrow it to keep the servo off its end stops, or inside the range a mechanism can move (e.g. `30` to `150` for a gate that hits something at the ends). Inputs outside it are held at the nearest limit.

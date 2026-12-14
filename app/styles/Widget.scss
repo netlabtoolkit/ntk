@@ -582,8 +582,11 @@ body.ntk-monitoring .monitorBlockOverlay {
             // last letter. Used on every label that starts a row in that
             // block (min, ease, smooth) so their fields all share one
             // left edge.
+            // Also the hardware widgets' Device / ip / port labels, so the
+            // whole panel shares one left edge (#148; "Device" touched its
+            // menu at 30px).
             .narrowLabel.wordLabel {
-                width: 46px;
+                width: 50px;
             }
 
             .moreParam {
@@ -3614,3 +3617,17 @@ body.ntk-monitoring .monitorBlockOverlay {
     &:hover { background-color: rgba(0, 0, 0, 0.08); }
     &.scrubbing { background-color: #ffb300; color: #000; }
 }
+
+// More-panel alignment (#148): row labels that need a wider column than
+// the shared 60px, kept to one width within their panel.
+.widget .widgetBottom .content {
+    // Text: the class field held only "displa"
+    input.textClassField { width: 110px; }
+    // Sequence: "trigger plays" wrapped at 60px; threshold shares its column
+    label.seqLabel { width: 86px; }
+}
+.widget .widgetBottom .content.llmMore label.llmRowLabel {
+    display: inline-block;
+    width: 92px;
+}
+

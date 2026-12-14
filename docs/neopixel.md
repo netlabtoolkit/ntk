@@ -85,7 +85,7 @@ The same names work in a standalone patch running on the board.
 
 ## Settings in the more panel
 
-<img src="images/neopixel-more.png" width="262" alt="The NeoPixel more panel: Device set to Network, ip ntk-device.local, port 3030, pixels 8, format RGB, mode Full, speed 50, an orange color picker, brightness 100, and preview Strip">
+<img src="images/neopixel-more.png" width="268" alt="The NeoPixel more panel: Device set to Network, ip ntk-device.local, port 3030, pixels 8, format RGB, mode Full, speed 50, an orange color picker, brightness 100, and preview Strip">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address, port or pin unticks the checkbox; tick it again to reconnect.
 - **pixels** — the number of LEDs on the strip. The on-screen preview draws up to 300.

@@ -70,7 +70,7 @@ The body shows each input's property and its current value, e.g. `50 rate`, and 
 
 ## Settings in the more panel
 
-<img src="images/speechout-more.png" width="224" alt="The SpeechOut more panel: the property menus for inputs 2 to 4 (rate, pitch, volume), the voice menu, the rate, pitch and volume sliders, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
+<img src="images/speechout-more.png" width="198" alt="The SpeechOut more panel: the property menus for inputs 2 to 4 (rate, pitch, volume), the voice menu, the rate, pitch and volume sliders, threshold 512, autoplay on, autocancel when trigger goes low, and the text box">
 
 - **input 2** to **input 4** — what the three inputs under text set (see **Rate pitch and volume**).
 - **voice** is followed by the speech engine in use (Apple on a Mac).

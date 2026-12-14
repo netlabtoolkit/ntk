@@ -58,7 +58,7 @@
             <input class="rate" type="range" min="0.5" max="2" step="0.05" rv-value="widget:pitch"><br>
             <label>volume</label>
             <input class="rate" type="range" min="0" max="100" step="1" rv-value="widget:volume"><br>
-            <label class="wide-label">threshold</label>
+            <label>threshold</label>
             <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:threshold"><br>
             <label class="checkRow"><input type="checkbox" rv-checked="widget:autoPlay" /> autoplay when trigger isn't wired</label>
             <label class="checkRow"><input type="checkbox" rv-checked="widget:autoCancel" /> autocancel when trigger goes low</label>

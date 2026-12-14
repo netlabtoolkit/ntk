@@ -53,13 +53,13 @@
             <button class="toggleDisplay" type="button">Hide text display</button><br>
             <div class="inletValue"><input class="appendText" type="checkbox" rv-checked="widget:appendText" /> Append new text</div>
             <div class="inletValue" title="Send the text out only when the trigger port (top left) rises past 512. The box still shows changes as they happen."><input class="onlyOnTrigger" type="checkbox" rv-checked="widget:onlyOnTrigger" /> Only send on trigger</div>
-            <label class="narrowLabel">width</label> <input class="displayWidth moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayWidth">
+            <label class="narrowLabel wordLabel">width</label> <input class="displayWidth moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayWidth">
             <label class="narrowLabel">height</label> <input class="displayHeight moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayHeight"><br>
-            <label class="narrowLabel">class</label> <input class="displayClass moreParam" type="text" rv-value="widget:displayClass"><br>
-            <label>opacity</label> <input class="displayOpacity moreParam" type="text" pattern="[0-9]*" rv-value="widget:opacity" title="0 (invisible) to 100"><br>
+            <label class="narrowLabel wordLabel">class</label> <input class="displayClass moreParam textClassField" type="text" rv-value="widget:displayClass"><br>
+            <label class="narrowLabel wordLabel">opacity</label> <input class="displayOpacity moreParam" type="text" pattern="[0-9]*" rv-value="widget:opacity" title="0 (invisible) to 100"><br>
             <hr><strong>Font</strong><br>
-            <label class="narrowLabel">size</label> <input class="displayFontSize" class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayFontSize"><br>
-            <label class="narrowLabel">color</label> <input class="displayFontColor" class="moreParam" type="text" rv-value="widget:displayFontColor"><br>
+            <label class="narrowLabel wordLabel">size</label> <input class="displayFontSize" class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:displayFontSize"><br>
+            <label class="narrowLabel wordLabel">color</label> <input class="displayFontColor" class="moreParam" type="text" rv-value="widget:displayFontColor"><br>
             <div class="inletValue"><input class="displayFontItalic" type="checkbox" rv-checked="widget:displayFontItalic" /> Italic  
             <input class="displayFontBold" type="checkbox" rv-checked="widget:displayFontBold" /> Bold</div>
             <select class="displayFontFamily" rv-value='widget:displayFont'>
