@@ -36,3 +36,4 @@ server/speechHelper/ttshelper
 # real AI keys file for the LLM widget (never commit)
 ai-keys.toml
 **/ai-keys.toml
+buildScripts/.venv-dmg/
