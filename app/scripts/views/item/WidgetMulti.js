@@ -326,6 +326,9 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				}
 			};
 
+			// For a group drag: the other widgets' cables follow too.
+			this.updateCables = updateCables.bind(this);
+
 			// Make Widget draggable. Lift it above its neighbours only for
 			// the duration of the drag, then drop it back to the shared
 			// baseline. (jQuery UI's `stack` option instead rewrites every
@@ -340,8 +343,15 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				// starts right at the edge, and slowly.
 				scrollSensitivity: 10,
 				scrollSpeed: 6,
-				drag: (updateCables).bind(this),
-				start: (function() { this.$el.css('z-index', 20); }).bind(this),
+				// The other selected widgets follow (Patcher's group drag).
+				drag: (function(e, ui) {
+					updateCables.call(this, e, ui);
+					window.app.Patcher.Controller.groupDragMove(this, ui.position);
+				}).bind(this),
+				start: (function() {
+					this.$el.css('z-index', 20);
+					window.app.Patcher.Controller.groupDragStart(this);
+				}).bind(this),
 				// jQuery UI 1.11's drag start (_normalizeRightBottom) pins
 				// the widget's width and height inline whenever css('right')
 				// isn't "auto" - and Chromium reports a computed px value
@@ -352,6 +362,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				// clicks (found 2026-11-02 on Scene, whose panel is the
 				// biggest). Let the box size itself again.
 				stop: (function() {
+					window.app.Patcher.Controller.groupDragEnd();
 					this.$el.css({width: '', height: ''});
 					this.restoreStack();
 				}).bind(this),

@@ -105,9 +105,28 @@
 	&.shown { opacity: 1; }
 }
 
-// The widget Duplicate (Cmd+D) copies - the one last clicked.
-#patcherRegion .widget.selectedWidget {
-	outline: 2px solid #4a90e2;
-	outline-offset: 3px;
-	border-radius: 4px;
+// The selected widgets (Patcher.setupSelection).
+// Around the title and body only: the widget's box also holds its
+// port columns and more tab.
+#patcherRegion .widget.selectedWidget::after {
+	content: '';
+	position: absolute;
+	left: 21px;
+	top: -4px;
+	width: 106px;
+	height: 146px;
+	box-sizing: border-box;
+	border: 2px solid #4a90e2;
+	border-radius: 6px;
+	pointer-events: none;
+	z-index: 5;
+}
+
+// Shift-drag on the empty canvas (Patcher.rubberBand).
+.rubberBand {
+	position: fixed;
+	z-index: 90;
+	border: 1px solid #4a90e2;
+	background: rgba(74, 144, 226, 0.12);
+	pointer-events: none;
 }

@@ -155,105 +155,222 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 * @return {void}
 		 */
 		/**
-		 * setupSelection - the widget you last clicked is the selected
-		 * one, outlined, and Edit > Duplicate (Cmd+D) copies it. Clicking
-		 * the empty canvas clears it. The start of multi-select
-		 * (plans/multi-select.md).
+		 * setupSelection - selecting widgets (2026-12-14,
+		 * plans/multi-select.md). Click a widget to select it, Shift-click
+		 * to add or take it out, Shift-drag on the empty canvas for a
+		 * rubber band (a plain drag there pans). Selected widgets are
+		 * outlined; dragging one moves them all, Delete removes them,
+		 * Edit > Duplicate (Cmd+D) copies them with the cables between
+		 * them. Clicking the empty canvas clears it.
 		 *
 		 * @return {void}
 		 */
 		setupSelection: function() {
 			var self = this;
+			this.selection = [];
+			var isTextField = function(el) {
+				return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|OPTION)$/.test(el.tagName));
+			};
 			// Capture phase: some widgets stop the mouse-down reaching
 			// the document (NeoPixel's).
 			document.addEventListener('mousedown', function(e) {
 				var region = document.getElementById('patcherRegion');
-				if(!region || !region.contains(e.target)) { return; }
+				if(!region || !region.contains(e.target) || e.button !== 0) { return; }
 				var el = e.target.closest && e.target.closest('.widget'),
 					view = el && _.find(self.widgets, function(v) { return v.el === el; });
 				if(view) {
-					self.selectWidget(view);
+					if(e.shiftKey && !isTextField(e.target)) {
+						// Toggle, and don't start a drag.
+						self.setSelection(_.contains(self.selection, view) ? _.without(self.selection, view) : self.selection.concat([view]));
+						e.stopPropagation();
+						e.preventDefault();
+					}
+					else if(!_.contains(self.selection, view)) {
+						self.setSelection([view]);
+					}
 				}
-				else if(e.target === region || $(e.target).is('#patcherRegion > .widgets, svg.patchCables')) {
-					self.selectWidget(null);
+				else if(!e.shiftKey && (e.target === region || $(e.target).is('#patcherRegion > .widgets, svg.patchCables'))) {
+					self.setSelection([]);
 				}
 			}, true);
+			// Delete / Backspace removes the selection (not while typing).
+			$(document).on('keydown', function(e) {
+				if((e.key === 'Backspace' || e.key === 'Delete') && !isTextField(document.activeElement) && self.selection.length) {
+					e.preventDefault();
+					self.deleteSelection();
+				}
+			});
 			window.app.duplicateSelected = function() {
-				if(self.selectedWidget && _.contains(self.widgets, self.selectedWidget)) {
-					self.duplicateWidget(self.selectedWidget);
+				var views = _.filter(self.selection, function(v) { return _.contains(self.widgets, v); });
+				if(views.length) {
+					self.duplicateWidgets(views);
 				}
 				else {
 					self.showToast('Click a widget to duplicate it');
 				}
 			};
 		},
+		setSelection: function(views) {
+			_.each(this.selection || [], function(v) { v.$el.removeClass('selectedWidget'); });
+			this.selection = _.uniq(views);
+			_.each(this.selection, function(v) { v.$el.addClass('selectedWidget'); });
+		},
+		// One widget, or none (null).
 		selectWidget: function(view) {
-			if(this.selectedWidget && this.selectedWidget !== view) {
-				this.selectedWidget.$el.removeClass('selectedWidget');
-			}
-			this.selectedWidget = view;
-			if(view) { view.$el.addClass('selectedWidget'); }
+			this.setSelection(view ? [view] : []);
 		},
 		/**
-		 * duplicateWidget - a copy of a widget with all its settings,
-		 * 30px down and right of it, selected. Its device connection
-		 * (the pin it reads or drives) is copied too; cables from other
-		 * widgets aren't. Built the way a loaded patch is (PatchLoader's
-		 * addToPatch), so it's set up exactly like the saved widget.
-		 * Undoable.
+		 * rubberBand - Shift-drag on the empty canvas: every widget the
+		 * box touches joins the selection.
 		 *
-		 * @param {WidgetView} view
+		 * @param {Event} e - the mouse-down
 		 * @return {void}
 		 */
-		duplicateWidget: function(view) {
+		rubberBand: function(e) {
+			var self = this,
+				x0 = e.clientX, y0 = e.clientY,
+				$box = $('<div class="rubberBand"></div>').appendTo(document.body),
+				before = this.selection.slice();
+			e.preventDefault();
+			var rect = function(ev) {
+				return {left: Math.min(x0, ev.clientX), top: Math.min(y0, ev.clientY), right: Math.max(x0, ev.clientX), bottom: Math.max(y0, ev.clientY)};
+			};
+			var move = function(ev) {
+				var r = rect(ev);
+				$box.css({left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top});
+				var hit = _.filter(self.widgets, function(v) {
+					var b = v.el.getBoundingClientRect();
+					return b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom;
+				});
+				self.setSelection(before.concat(hit));
+			};
+			var up = function() {
+				$box.remove();
+				$(document).off('mousemove', move).off('mouseup', up);
+			};
+			$(document).on('mousemove', move).on('mouseup', up);
+		},
+		/**
+		 * Group drag: WidgetMulti's own drag calls these, and the other
+		 * selected widgets follow the one being dragged.
+		 */
+		groupDragStart: function(view) {
+			this.groupDrag = null;
+			if(this.selection.length < 2 || !_.contains(this.selection, view)) { return; }
+			this.groupDrag = {
+				start: view.$el.position(),
+				others: _.map(_.without(this.selection, view), function(v) {
+					return {view: v, start: v.$el.position()};
+				}),
+			};
+		},
+		groupDragMove: function(view, position) {
+			var drag = this.groupDrag;
+			if(!drag) { return; }
+			var dx = position.left - drag.start.left,
+				dy = position.top - drag.start.top;
+			_.each(drag.others, function(o) {
+				o.view.$el.css({left: o.start.left + dx, top: o.start.top + dy});
+				if(o.view.updateCables) { o.view.updateCables(); }
+			});
+		},
+		groupDragEnd: function() {
+			this.groupDrag = null;
+		},
+		deleteSelection: function() {
 			if(window.app.monitoring && window.app.monitoring.active) {
 				window.app.vent.trigger('Monitor:blockedEdit');
 				return;
 			}
-			var STEP = 30,
-				source = view.model.toJSON(),
-				copy = JSON.parse(JSON.stringify(source)),
-				num = function(v) { return parseFloat(v) || 0; };
-			this.largestCID++;
-			copy.wid = 'n' + this.largestCID;
+			var views = this.selection.slice();
+			this.setSelection([]);
+			_.each(views, function(v) { v.removeWidget(); });
+			this.recordEdit();
+		},
+		/**
+		 * duplicateWidgets - copies of these widgets with all their
+		 * settings and the cables between them, 30px down and right
+		 * (past any earlier copies), selected. Built the way a loaded
+		 * patch is (PatchLoader's addToPatch). A copy of a widget that
+		 * reads or drives the board comes in switched off, so two
+		 * widgets don't drive one pin; tick it to connect it
+		 * (plans/multi-select.md). Undoable.
+		 *
+		 * @param {array} views
+		 * @return {void}
+		 */
+		duplicateWidgets: function(views) {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			var self = this,
+				STEP = 30,
+				num = function(v) { return parseFloat(v) || 0; },
+				lead = views[0].model;
 			// Past any earlier copies, so Cmd+D twice gives two you can see.
 			var shift = STEP,
 				taken = function(d) {
-					return this.widgetModels.some(function(m) {
-						return num(m.get('offsetLeft')) === num(source.offsetLeft) + d && num(m.get('offsetTop')) === num(source.offsetTop) + d;
+					return self.widgetModels.some(function(m) {
+						return num(m.get('offsetLeft')) === num(lead.get('offsetLeft')) + d && num(m.get('offsetTop')) === num(lead.get('offsetTop')) + d;
 					});
-				}.bind(this);
+				};
 			while(taken(shift) && shift < STEP * 20) { shift += STEP; }
-			STEP = shift;
-			copy.offsetLeft = num(source.offsetLeft) + STEP;
-			copy.offsetTop = num(source.offsetTop) + STEP;
-			// Its display box too, if it has one, so it isn't hidden
-			// under the original's.
-			if(source.left !== undefined && source.top !== undefined) {
-				copy.left = num(source.left) + STEP;
-				copy.top = num(source.top) + STEP;
-			}
-			var deviceMappings = _.chain(this.widgetMappings)
-				.filter(function(m) { return m.viewWID == source.wid && String(m.modelWID).indexOf(':') !== -1; })
-				.map(function(m) { return _.extend(JSON.parse(JSON.stringify(m)), {viewWID: copy.wid}); })
+
+			var newIds = {}, hardware = {};
+			var copies = _.map(views, function(view) {
+				var source = view.model.toJSON(),
+					copy = JSON.parse(JSON.stringify(source));
+				self.largestCID++;
+				copy.wid = 'n' + self.largestCID;
+				newIds[source.wid] = copy.wid;
+				copy.offsetLeft = num(source.offsetLeft) + shift;
+				copy.offsetTop = num(source.offsetTop) + shift;
+				// Its display box too, so it isn't hidden under the original's.
+				if(source.left !== undefined && source.top !== undefined) {
+					copy.left = num(source.left) + shift;
+					copy.top = num(source.top) + shift;
+				}
+				if(view.enableDevice !== undefined) {
+					copy.active = false;
+					copy.activeOut = false;
+					hardware[source.wid] = true;
+				}
+				return copy;
+			});
+			var mappings = _.chain(this.widgetMappings)
+				.filter(function(m) {
+					if(!newIds[m.viewWID]) { return false; }
+					// Its pin (kept, so ticking it connects) or a cable
+					// to another copied widget.
+					return String(m.modelWID).indexOf(':') !== -1 || !!newIds[m.modelWID];
+				})
+				.map(function(m) {
+					var c = JSON.parse(JSON.stringify(m));
+					c.viewWID = newIds[m.viewWID];
+					if(newIds[m.modelWID]) { c.modelWID = newIds[m.modelWID]; }
+					return c;
+				})
 				.value();
 
-			var views;
+			var newViews;
 			this.loadingPatch = true;
 			try {
-				views = this.patchLoader.addToPatch([copy], deviceMappings);
+				newViews = this.patchLoader.addToPatch(copies, mappings) || [];
 			}
 			finally {
 				this.loadingPatch = false;
 			}
-			var newView = views && views[0];
-			if(!newView) { return; }
-			window.app.vent.trigger('addWidget', newView.model);
+			_.each(newViews, function(v) { window.app.vent.trigger('addWidget', v.model); });
 			window.app.vent.trigger('updateModelMappings', this.widgetMappings);
 			window.app.patchDirty = true;
-			this.selectWidget(newView);
+			this.setSelection(newViews);
 			this.updateCanvasExtent();
 			this.recordEdit();
+			if(_.size(hardware)) {
+				this.showToast(_.size(hardware) === views.length && views.length === 1 ?
+					'Copy is switched off - tick it to connect' : 'Board widgets copied switched off - tick to connect');
+			}
 		},
 		setupUndo: function() {
 			var self = this;
@@ -403,6 +520,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// display box.
 			$(scroller).on('mousedown', function(e) {
 				if(e.button !== 0 || (e.target !== scroller && e.target !== canvas && e.target !== svg)) { return; }
+				if(e.shiftKey) { self.rubberBand(e); return; }
 				var startX = e.clientX, startY = e.clientY,
 					left = scroller.scrollLeft, top = scroller.scrollTop;
 				e.preventDefault();
@@ -1337,6 +1455,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 			this.widgets = _.reject(this.widgets, function(view) { return widgetView === view; });
 			this.widgetModels.remove(widgetView.model);
+			if(this.selection) { this.selection = _.without(this.selection, widgetView); }
 
 
 			// Get any mappings related to this widget
@@ -1614,6 +1733,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// built - each would hand the server a partial list, and it
 			// closes any device connection the list doesn't mention. One
 			// sync of the finished list at the end instead.
+			if(this.setSelection) { this.setSelection([]); }
 			this.loadingPatch = true;
 			try {
 				// Remove all previous mappings and widgets
