@@ -52,6 +52,18 @@ function(app){
 				var newWidget = this.addFunction(widgets[i].typeID, true, widgets[i].wid);
 				// after adding the widget, duplicate the settings by passing them to the widget's own method for doing that
 				newWidget.setFromModel(widgets[i]);
+				// A patch saved before a widget's inputs were renamed
+				// (renamedInlets) also saved the old input list, which
+				// setFromModel just put back: the inlets then carried the
+				// old names while their cables (renamed below) had the
+				// new ones, so a cable couldn't be pulled off (NeoPixel,
+				// 2026-12-14). Rename the list's inputs too.
+				var renamedIns = newWidget.renamedInlets, savedIns = newWidget.model.get('ins');
+				if(renamedIns && _.isArray(savedIns) && _.some(savedIns, function(inlet) { return renamedIns[inlet.to]; })) {
+					newWidget.model.set('ins', _.map(savedIns, function(inlet) {
+						return renamedIns[inlet.to] ? _.extend({}, inlet, {to: renamedIns[inlet.to]}) : inlet;
+					}));
+				}
 
 				widgetViews.push(newWidget);
 			}
