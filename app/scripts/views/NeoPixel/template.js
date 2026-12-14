@@ -12,9 +12,12 @@
     </div>
 
     <div class="widgetBody">
-        <!-- Drag the number to set input 1 (vu level / brightness) with
-             nothing wired in, so a patch can be tried before hardware. -->
-        <div class="inletValue neoLevel"><span class="propScrub" data-input="0" title="drag up or down to change (Shift: faster)" rv-text="widget:in | rounded">0</span> <span>level</span></div>
+        <!-- Each input's value; drag one to set it with nothing wired in. -->
+        <div class="neoProps">
+            <div class="inletValue"><span class="propScrub" data-input="0" title="drag up or down to change (Shift: faster)" rv-text="widget:prop1Shown | roundedOrFragment"></span> <span rv-text="widget:prop1Label"></span></div>
+            <div class="inletValue"><span class="propScrub" data-input="1" title="drag up or down to change (Shift: faster)" rv-text="widget:prop2Shown | roundedOrFragment"></span> <span rv-text="widget:prop2Label"></span></div>
+            <div class="inletValue"><span class="propScrub" data-input="2" title="drag up or down to change (Shift: faster)" rv-text="widget:prop3Shown | roundedOrFragment"></span> <span rv-text="widget:prop3Label"></span></div>
+        </div>
         <div class="neoPixelPreview" rv-class-ring="widget:previewShape | isRing">
             <div rv-each-pixelIndex="widget:pixelIndexes" class="pixel"></div>
         </div>
@@ -46,6 +49,25 @@
                 <option value="auto">Auto-detect</option>
               </select>
             </div>
+            <hr>
+            <label class="narrowLabel" title="the first input on the left">input 1</label> <select class="moreParam" rv-value="widget:neoProperty1" title="what input 1 sets">
+                <option value="level">level</option>
+                <option value="brightness">brightness</option>
+                <option value="patternSpeed">speed</option>
+                <option value="hue">color</option>
+            </select><br>
+            <label class="narrowLabel" title="the second input on the left">input 2</label> <select class="moreParam" rv-value="widget:neoProperty2" title="what input 2 sets">
+                <option value="level">level</option>
+                <option value="brightness">brightness</option>
+                <option value="patternSpeed">speed</option>
+                <option value="hue">color</option>
+            </select><br>
+            <label class="narrowLabel" title="the third input on the left">input 3</label> <select class="moreParam" rv-value="widget:neoProperty3" title="what input 3 sets">
+                <option value="level">level</option>
+                <option value="brightness">brightness</option>
+                <option value="patternSpeed">speed</option>
+                <option value="hue">color</option>
+            </select><br>
             <hr>
             <label class="narrowLabel">pixels</label> <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:numPixels"><br>
             <label class="narrowLabel">format</label> <select class="moreParam" rv-value="widget:pixelFormat">

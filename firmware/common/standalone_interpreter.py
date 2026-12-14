@@ -201,6 +201,10 @@ def _hex_to_rgb(hex_str):
         return (255, 0, 0)
 
 
+# NeoPixel property inputs (NeoPixel.js FIELD_MAP / PROPERTY_INPUTS).
+_NEOPIXEL_PROPERTY_FIELDS = {'level': 'in', 'brightness': 'brightness', 'patternSpeed': 'speed', 'hue': 'colorHue'}
+_NEOPIXEL_DEFAULT_PROPS = {'prop1': 'level', 'prop2': 'patternSpeed', 'prop3': 'hue'}
+
 # Color names a NeoPixel's color inlet takes as text - the same list as
 # NeoPixel.js's COLOR_NAMES, so NTK and the board show the same color.
 COLOR_NAMES = {'red': '#ff0000', 'orange': '#ff8000', 'yellow': '#ffff00', 'lime': '#80ff00', 'green': '#00ff00', 'teal': '#00ff80', 'cyan': '#00ffff', 'sky': '#0080ff', 'blue': '#0000ff', 'purple': '#8000ff', 'violet': '#c000ff', 'magenta': '#ff00ff', 'pink': '#ff0080', 'white': '#ffffff', 'warmwhite': '#ffb060', 'black': '#000000', 'off': '#000000'}
@@ -2308,6 +2312,17 @@ class StandaloneInterpreter:
         for line in lines:
             print(" ", line)
 
+    def _map_destination(self, wid, field):
+        """A NeoPixel's three inputs are property inputs (prop1-3,
+        2026-12-14): each one's menu (neoProperty1-3) says which field it
+        sets, as NeoPixel.js's FIELD_MAP does. Cables saved before that
+        go straight to 'in' / 'speed' / 'colorHue' and pass through."""
+        w = self.widgets.get(wid)
+        if w is None or w['typeID'] != 'NeoPixel' or field not in ('prop1', 'prop2', 'prop3'):
+            return field
+        prop = w['values'].get('neoProperty' + field[4]) or _NEOPIXEL_DEFAULT_PROPS[field]
+        return _NEOPIXEL_PROPERTY_FIELDS.get(prop, field)
+
     def _build_steps(self, widgets, mappings):
         widget_ids = set(self.widgets.keys())
 
@@ -2402,7 +2417,7 @@ class StandaloneInterpreter:
         for wid in ordered:
             for m in w2w_mappings:
                 if m.get('viewWID') == wid:
-                    steps.append(('map', m.get('modelWID'), m['map']['sourceField'], wid, m['map']['destinationField']))
+                    steps.append(('map', m.get('modelWID'), m['map']['sourceField'], wid, self._map_destination(wid, m['map']['destinationField'])))
             if wid in hw_in_mappings:
                 steps.append(('hw_in', wid, hw_in_mappings[wid]['map']['sourceField']))
             if wid in osc_in_mappings:

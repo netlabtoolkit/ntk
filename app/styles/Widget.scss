@@ -2768,6 +2768,12 @@ body.ntk-monitoring .monitorBlockOverlay {
     .narrowLabel {
         width: 70px;
     }
+}
+// Device / ip / port join the panel's one label column (#148).
+.widget .widgetBottom .content.neoPixelMore label.narrowLabel.wordLabel {
+    width: 70px;
+}
+.widgetBottom .content.neoPixelMore {
 
     .moreParam {
         width: 100px;
@@ -2782,12 +2788,16 @@ body.ntk-monitoring .monitorBlockOverlay {
 // to absolute positioning, with layoutPreview() placing them via cos/
 // sin around the container's own center.
 .neoPixel {
-    // The input-1 level number sits above the preview.
-    .widgetBody .neoLevel { margin: 4px 4px 0; }
+    // The three input numbers sit above the preview.
+    .widgetBody .neoProps {
+        margin: 3px 4px 0;
+        .inletValue { margin: 0; height: 17px; line-height: 17px; white-space: nowrap; }
+    }
     .widgetBody .neoPixelPreview {
         position: relative;
-        margin: 2px 4px 4px;
-        height: 80px;
+        margin: 2px 4px 0;
+        height: 52px;
+        overflow: hidden;
         box-sizing: border-box;
         display: flex;
         flex-wrap: wrap;
@@ -2804,6 +2814,7 @@ body.ntk-monitoring .monitorBlockOverlay {
             border-radius: 50%;
             background-color: #000;
             border: 1px solid #333;
+            box-sizing: border-box;
             flex: 0 0 auto;
         }
     }

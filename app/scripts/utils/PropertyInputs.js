@@ -90,7 +90,20 @@ define([], function() {
 				return Math.round(m < 1 ? (m - 0.5) * 100 : m * 50);
 			},
 		},
-		// A 0-1023 input level (NeoPixel's input 1: vu level / brightness).
+		// NeoPixel (2026-12-14). level: the VU meter level in VU meter
+		// mode, brightness (0-1023) in the others. brightness and speed:
+		// 0-100, like their more-panel fields. hue: a number picks a
+		// color around the wheel (0-1023); text is a color name or #hex.
+		brightness: { label: 'brightness', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.round(Math.max(0, Math.min(100, n))); } },
+		patternSpeed: { label: 'speed', scrubStep: 1, scrubMin: 0, scrubMax: 100, convert: function(v) { var n = num(v); return n === null ? null : Math.round(Math.max(0, Math.min(100, n))); } },
+		hue: {
+			label: 'color', scrubStep: 4, scrubMin: 0, scrubMax: 1023, scrubFrom: 0,
+			convert: function(v) {
+				if (v === undefined || v === null || v === '') { return null; }
+				var n = num(v);
+				return (n === null || isNaN(Number(v))) ? String(v).trim() : n;
+			},
+		},
 		level: { label: 'level', scrubStep: 4, scrubMin: 0, scrubMax: 1023, convert: function(v) { var n = num(v); return n === null ? null : Math.max(0, Math.min(1023, n)); } },
 		width: { label: 'width', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
 		height: { label: 'height', convert: function(v) { var n = num(v); return n === null ? null : Math.max(10, Math.round(n)); } },
