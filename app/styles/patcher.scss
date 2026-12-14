@@ -86,3 +86,21 @@
 #patcherRegion:fullscreen {
 	overflow: hidden;
 }
+
+// "Undo", "Nothing to undo" (Patcher.showToast).
+.ntkToast {
+	position: fixed;
+	z-index: 150;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%);
+	padding: 6px 14px;
+	border-radius: 14px;
+	background: rgba(30, 30, 30, 0.85);
+	color: #fff;
+	font: 13px/18px sans-serif;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.15s;
+	&.shown { opacity: 1; }
+}

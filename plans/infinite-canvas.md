@@ -1,6 +1,6 @@
 # Infinite canvas
 
-**Status:** panning scoped in detail; not started. Zoom noted separately
+**Status:** panning BUILT 2026-12-14 (c2db9f6): #patcherRegion scrolls, .widgets is the origin inside a grow-only margin (negative positions work), cables' SVG on the canvas, display boxes position:fixed (the stage) stay put, dot grid, overview button. Zoom noted separately
 as the harder half. Combined with [Macro](macro-widget.md) into
 build-order step 4.
 In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): step 1 (pan) and step 6 (zoom); cable drawing (step 5) comes just before zoom.

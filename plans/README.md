@@ -245,12 +245,12 @@ multi-select, copy / paste, undo, cable drawing and macros. It refines steps 3-4
 build order above. Steps 1-6 here don't depend on the wiring rebuild
 (build-order steps 1-2) and can come before it; only macros wait for it.
 
-1. **Pan** ([infinite canvas](infinite-canvas.md), panning half).
+1. **Pan** ([infinite canvas](infinite-canvas.md), panning half). **Built 2026-12-14 (c2db9f6):** every direction, dot grid, overview button; display boxes stay put (they're the stage).
    Smallest, depends on nothing, and fixes the problem that started this:
    widgets ending up below or beside the window. It also settles canvas
    coordinates vs window coordinates, which selection rectangles, paste
    offsets and zoom all build on - get that right once, first.
-2. **Duplicate, then undo.** A single-widget Duplicate (Cmd+D) builds the
+2. **Duplicate, then undo.** **Undo/redo built 2026-12-14** (snapshots, noticed after each mouse-up; text fields keep their own undo); Duplicate not yet. A single-widget Duplicate (Cmd+D) builds the
    copy -> fresh ids -> paste path on the simplest case, with no selection
    needed (see [Copy and paste](multi-select.md#copy-and-paste)). Undo
    comes here, *before* multi-select, so group move, group delete and

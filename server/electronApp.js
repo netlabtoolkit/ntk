@@ -347,6 +347,14 @@ ipcMain.handle('llm-show-document-in-folder', function(event, opts) {
 
 var mainWindow = null;
 
+// Edit > Undo / Redo: see the menu below.
+function editHistory(kind) {
+	if(!mainWindow) { return; }
+	mainWindow.webContents.executeJavaScript(
+		"window.app && window.app.undoOrText ? window.app.undoOrText('" + kind + "') : document.execCommand('" + kind + "'); true;"
+	).catch(function() {});
+}
+
 // Save-and-quit on SIGUSR2, for buildScripts/rebuildRelaunch.sh: Claude
 // rebuilds after a change and reopens NTK, so the patch is saved without
 // the "Save changes?" prompt. If the save fails, NTK stays open and says
@@ -801,8 +809,10 @@ app.on('ready', function() {
 		  ]}, {
 		  label: "Edit",
 		  submenu: [
-			  { label: "Undo", accelerator: "CmdOrCtrl+Z", role: "undo" },
-			  { label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", role: "redo" },
+			  // The patch's undo, or a text field's own when you're typing
+			  // in one (Patcher.setupUndo's window.app.undoOrText).
+			  { label: "Undo", accelerator: "CmdOrCtrl+Z", click: function() { editHistory('undo'); }},
+			  { label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", click: function() { editHistory('redo'); }},
 			  { type: "separator" },
 			  { label: "Cut", accelerator: "CmdOrCtrl+X", role: "cut" },
 			  { label: "Copy", accelerator: "CmdOrCtrl+C", role: "copy" },

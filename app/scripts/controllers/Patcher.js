@@ -129,12 +129,121 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 			window.app.cableManager = new CableManager();
 			this.setupCanvas();
+			this.setupUndo();
 			window.app.vent.on('Widget:removeMapping', this.removeMappingFromWidget, this);
 
 
 			window.app.vent.on('updateWidgetModelFromServer', this.updateWidgetModelFromServer, this);
 			window.app.vent.on('updateWidgetMappingFromServer', this.updateWidgetMappingFromServer, this);
 
+		},
+		/**
+		 * setupUndo - Edit > Undo / Redo for the patch (2026-12-14,
+		 * plans/README.md "Canvas editing order" step 2). Snapshots: after
+		 * each structural edit - a widget added, deleted or moved, a
+		 * display box moved, a cable connected or removed, a patch
+		 * cleared, imported or pulled - the patch is kept as Save writes
+		 * it; undo loads the one before, redo the one after. Turning a
+		 * dial or typing a value isn't an edit on its own (it rides along
+		 * in the next snapshot).
+		 *
+		 * Edits are noticed after every mouse-up (and after each patch
+		 * load) by comparing the patch's layout with the last snapshot's,
+		 * so no edit needs its own hook.
+		 *
+		 * @return {void}
+		 */
+		setupUndo: function() {
+			var self = this;
+			this.undoStack = [];
+			this.undoIndex = -1;
+			// After the click that follows the mouse-up has run too.
+			$(document).on('mouseup', function() {
+				setTimeout(function() { self.recordEdit(); }, 50);
+			});
+			// Edit > Undo / Redo (electronApp.js): text fields keep their
+			// own undo; anywhere else it's the patch's.
+			window.app.undoOrText = function(kind) {
+				var el = document.activeElement,
+					editing = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('.CodeMirror'));
+				if(editing) {
+					document.execCommand(kind);
+				}
+				else if(kind === 'redo') {
+					self.redo();
+				}
+				else {
+					self.undo();
+				}
+			};
+		},
+		/**
+		 * patchLayout - what an undoable edit changes: the widgets, where
+		 * they and their display boxes are, and the cables.
+		 *
+		 * @return {string}
+		 */
+		patchLayout: function() {
+			// Sorted: a reload builds the same patch in another order.
+			return JSON.stringify({
+				widgets: this.widgetModels.map(function(m) {
+					return [m.get('wid'), m.get('typeID'), m.get('offsetLeft'), m.get('offsetTop'), m.get('left'), m.get('top')];
+				}).sort(function(a, b) { return String(a[0]) < String(b[0]) ? -1 : 1; }),
+				mappings: _.map(this.widgetMappings, function(m) { return JSON.stringify(m); }).sort(),
+			});
+		},
+		recordEdit: function() {
+			if(this.loadingPatch || this.restoringUndo || !this.undoStack) { return; }
+			var layout = this.patchLayout(),
+				last = this.undoStack[this.undoIndex];
+			if(last && last.layout === layout) { return; }
+			this.undoStack.length = this.undoIndex + 1;   // an edit drops the redos
+			this.undoStack.push({
+				layout: layout,
+				patch: JSON.stringify({widgets: this.widgetModels.toJSON(), mappings: this.widgetMappings}),
+			});
+			if(this.undoStack.length > 100) { this.undoStack.shift(); }
+			this.undoIndex = this.undoStack.length - 1;
+		},
+		undo: function() {
+			this.recordEdit();   // anything not yet noticed
+			if(this.undoIndex <= 0) { this.showToast('Nothing to undo'); return; }
+			this.undoIndex--;
+			this.restoreSnapshot();
+			this.showToast('Undo');
+		},
+		redo: function() {
+			if(this.undoIndex >= this.undoStack.length - 1) { this.showToast('Nothing to redo'); return; }
+			this.undoIndex++;
+			this.restoreSnapshot();
+			this.showToast('Redo');
+		},
+		restoreSnapshot: function() {
+			var snapshot = this.undoStack[this.undoIndex];
+			this.restoringUndo = true;
+			try {
+				this.loadPatch(snapshot.patch, false);
+			}
+			finally {
+				this.restoringUndo = false;
+			}
+			// Differs from the last save (unless it happens to match).
+			window.app.patchDirty = true;
+			this.updateCanvasExtent();
+		},
+		/**
+		 * showToast - a short note at the bottom of the window ("Undo",
+		 * "Nothing to undo"), so the change doesn't happen silently.
+		 *
+		 * @param {string} text
+		 * @return {void}
+		 */
+		showToast: function(text) {
+			var $toast = $('.ntkToast');
+			if(!$toast.length) { $toast = $('<div class="ntkToast" role="status"></div>').appendTo(document.body); }
+			$toast.text(text).addClass('shown');
+			clearTimeout(this.toastTimer);
+			this.toastTimer = setTimeout(function() { $toast.removeClass('shown'); }, 1200);
 		},
 		/**
 		 * setupCanvas - the panning canvas (2026-12-14,
@@ -1413,6 +1522,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// A patch just loaded (startup, Pull, Import, Open Example,
 			// or the reload that follows a Save) - nothing unsaved yet.
 			window.app.patchDirty = false;
+			// Clear, Import, Pull or an example can be undone (the first
+			// load is where undo stops).
+			if(!this.restoringUndo) {
+				var self = this;
+				setTimeout(function() { self.recordEdit(); }, 0);
+			}
 		},
 		savePatch: function() {
 			window.app.vent.trigger('savePatchToServer', {collection: this.widgetModels, mappings: this.widgetMappings});
