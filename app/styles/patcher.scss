@@ -145,12 +145,6 @@ svg.patchCables {
 		stroke-linecap: round;
 		transition: stroke 0.2s, stroke-width 0.2s;
 	}
-	// Values passing through.
-	path.cable.flowing {
-		stroke: #2fb36b;
-		stroke-width: 3px;
-		transition: none;
-	}
 	// Touches a selected widget.
 	path.cable.related {
 		stroke: var(--cableActive);
@@ -159,6 +153,17 @@ svg.patchCables {
 	path.cable.selected {
 		stroke: var(--cableActive);
 		stroke-width: 4px;
+	}
+	// Values passing through: green even on a selected or highlighted
+	// cable, so it's always visible (after those rules to win).
+	path.cable.flowing,
+	path.cable.flowing.related,
+	path.cable.flowing.selected {
+		stroke: #2fb36b;
+		transition: none;
+	}
+	path.cable.flowing:not(.selected) {
+		stroke-width: 3px;
 	}
 	// The wide invisible twin that takes the clicks.
 	path.cableHit {
