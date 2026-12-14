@@ -1,6 +1,6 @@
 # Multi-select
 
-**Status:** design spec. Not started. Build-order step 3 (after the
+**Status:** BUILT 2026-12-14 (selection, rubber band on Shift-drag, group drag/delete, group Duplicate with inner cables). Copy/paste via the clipboard still to do. A copy keeps its pin mapping, switched off: ticking alone did NOT recreate a dropped mapping, contrary to the hardware note below. Build-order step 3 (after the
 wiring rebuild, before [Macro](macro-widget.md)).
 In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): steps 2-4 (Duplicate and undo, multi-select, copy / paste).
 

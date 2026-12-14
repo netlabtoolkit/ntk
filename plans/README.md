@@ -263,7 +263,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
      normal for editors, and keeps the history meaningful.
    - **To check:** a reload re-opens hardware connections; acceptable,
      but test it with a board connected.
-3. **[Multi-select](multi-select.md)** - rubber band, shift-click, group
+3. **[Multi-select](multi-select.md)** **Built 2026-12-14** (Shift-click, Shift-drag rubber band - plain drag pans - group drag, Delete, Cmd+D copies the group with inner cables, board copies switched off). Planned as: rubber band, shift-click, group
    move and delete. With pan's coordinates and undo in place, mostly the
    group-drag work in that plan.
 4. **Copy / paste of a selection** - nearly free after 2 and 3:
