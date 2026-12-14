@@ -288,63 +288,105 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			this.recordEdit();
 		},
 		/**
-		 * duplicateWidgets - copies of these widgets with all their
-		 * settings and the cables between them, 30px down and right
-		 * (past any earlier copies), selected. Built the way a loaded
-		 * patch is (PatchLoader's addToPatch). A copy of a widget that
-		 * reads or drives the board comes in switched off, so two
-		 * widgets don't drive one pin; tick it to connect it
-		 * (plans/multi-select.md). Undoable.
+		 * copyOf - these widgets as a clipboard snapshot: each one's
+		 * model as Save writes it, its pin connections, and the cables
+		 * between them (cables from widgets outside it are left out).
+		 * The marker field lets Paste tell it from other clipboard text.
 		 *
 		 * @param {array} views
-		 * @return {void}
+		 * @return {object} {ntkSelection, widgets, mappings}
 		 */
-		duplicateWidgets: function(views) {
-			if(window.app.monitoring && window.app.monitoring.active) {
-				window.app.vent.trigger('Monitor:blockedEdit');
-				return;
-			}
-			var self = this,
-				STEP = 30,
-				num = function(v) { return parseFloat(v) || 0; },
-				lead = views[0].model;
-			// Past any earlier copies, so Cmd+D twice gives two you can see.
-			var shift = STEP,
-				taken = function(d) {
-					return self.widgetModels.some(function(m) {
-						return num(m.get('offsetLeft')) === num(lead.get('offsetLeft')) + d && num(m.get('offsetTop')) === num(lead.get('offsetTop')) + d;
-					});
-				};
-			while(taken(shift) && shift < STEP * 20) { shift += STEP; }
-
-			var newIds = {}, hardware = {};
-			var copies = _.map(views, function(view) {
-				var source = view.model.toJSON(),
-					copy = JSON.parse(JSON.stringify(source));
-				self.largestCID++;
-				copy.wid = 'n' + self.largestCID;
-				newIds[source.wid] = copy.wid;
-				copy.offsetLeft = num(source.offsetLeft) + shift;
-				copy.offsetTop = num(source.offsetTop) + shift;
-				// Its display box too, so it isn't hidden under the original's.
-				if(source.left !== undefined && source.top !== undefined) {
-					copy.left = num(source.left) + shift;
-					copy.top = num(source.top) + shift;
-				}
-				if(view.enableDevice !== undefined) {
-					copy.active = false;
-					copy.activeOut = false;
-					hardware[source.wid] = true;
-				}
+		copyOf: function(views) {
+			var ids = {};
+			var widgets = _.map(views, function(view) {
+				var copy = JSON.parse(JSON.stringify(view.model.toJSON()));
+				ids[copy.wid] = true;
+				copy.hasDevice = view.enableDevice !== undefined;
 				return copy;
 			});
 			var mappings = _.chain(this.widgetMappings)
 				.filter(function(m) {
-					if(!newIds[m.viewWID]) { return false; }
-					// Its pin (kept, so ticking it connects) or a cable
-					// to another copied widget.
-					return String(m.modelWID).indexOf(':') !== -1 || !!newIds[m.modelWID];
+					// A pin connection, or a cable between two of these.
+					return ids[m.viewWID] && (String(m.modelWID).indexOf(':') !== -1 || ids[m.modelWID]);
 				})
+				.map(function(m) { return JSON.parse(JSON.stringify(m)); })
+				.value();
+			return {ntkSelection: 1, widgets: widgets, mappings: mappings};
+		},
+		duplicateWidgets: function(views) {
+			this.pasteWidgets(this.copyOf(views));
+		},
+		/**
+		 * pasteWidgets - new widgets from a copyOf snapshot, with fresh
+		 * ids, selected. Built the way a loaded patch is (PatchLoader's
+		 * addToPatch). They land 30px down and right of where they were
+		 * copied (past earlier copies), or at the top left of the view
+		 * if that's out of sight (pasting into another patch, or after
+		 * panning away). Copies of widgets that read or drive the board
+		 * come in switched off, so two widgets don't drive one pin; tick
+		 * one to connect it (it keeps its pin). Undoable.
+		 *
+		 * @param {object} snapshot
+		 * @return {void}
+		 */
+		pasteWidgets: function(snapshot) {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			if(!snapshot || !snapshot.widgets || !snapshot.widgets.length) { return; }
+			var self = this,
+				STEP = 30,
+				num = function(v) { return parseFloat(v) || 0; },
+				widgets = snapshot.widgets,
+				minL = _.min(_.map(widgets, function(w) { return num(w.offsetLeft); })),
+				minT = _.min(_.map(widgets, function(w) { return num(w.offsetTop); })),
+				maxL = _.max(_.map(widgets, function(w) { return num(w.offsetLeft); })),
+				maxT = _.max(_.map(widgets, function(w) { return num(w.offsetTop); }));
+
+			// Past any earlier copies, so pasting twice gives two you can see.
+			var lead = widgets[0], dx = STEP, dy = STEP;
+			var taken = function(d) {
+				return self.widgetModels.some(function(m) {
+					return num(m.get('offsetLeft')) === num(lead.offsetLeft) + d && num(m.get('offsetTop')) === num(lead.offsetTop) + d;
+				});
+			};
+			while(taken(dx) && dx < STEP * 20) { dx += STEP; }
+			dy = dx;
+			// Out of sight there? Then the top left of the view.
+			var region = document.getElementById('patcherRegion'),
+				origin = this.gridOrigin(),
+				view = {left: origin.x, top: origin.y, right: origin.x + region.clientWidth, bottom: origin.y + region.clientHeight};
+			if(maxL + dx < view.left || minL + dx > view.right - 100 || maxT + dy < view.top || minT + dy > view.bottom - 100) {
+				dx = origin.x + this.GRID_START_LEFT - minL;
+				dy = origin.y + this.GRID_START_TOP - minT;
+			}
+
+			var newIds = {}, switchedOff = 0;
+			var copies = _.map(widgets, function(w) {
+				var copy = JSON.parse(JSON.stringify(w));
+				self.largestCID++;
+				copy.wid = 'n' + self.largestCID;
+				newIds[w.wid] = copy.wid;
+				copy.offsetLeft = num(w.offsetLeft) + dx;
+				copy.offsetTop = num(w.offsetTop) + dy;
+				// Its display box moves along by the same amount (by the
+				// 30px step even when the widgets jump into view: the
+				// display is on the screen, not the canvas).
+				if(w.left !== undefined && w.top !== undefined) {
+					copy.left = num(w.left) + STEP;
+					copy.top = num(w.top) + STEP;
+				}
+				if(w.hasDevice && (copy.active || copy.activeOut)) {
+					copy.active = false;
+					copy.activeOut = false;
+					switchedOff++;
+				}
+				delete copy.hasDevice;
+				return copy;
+			});
+			var mappings = _.chain(snapshot.mappings || [])
+				.filter(function(m) { return newIds[m.viewWID] && (String(m.modelWID).indexOf(':') !== -1 || newIds[m.modelWID]); })
 				.map(function(m) {
 					var c = JSON.parse(JSON.stringify(m));
 					c.viewWID = newIds[m.viewWID];
@@ -367,10 +409,53 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			this.setSelection(newViews);
 			this.updateCanvasExtent();
 			this.recordEdit();
-			if(_.size(hardware)) {
-				this.showToast(_.size(hardware) === views.length && views.length === 1 ?
+			if(switchedOff) {
+				this.showToast(switchedOff === 1 && newViews.length === 1 ?
 					'Copy is switched off - tick it to connect' : 'Board widgets copied switched off - tick to connect');
 			}
+		},
+		/**
+		 * clipboardAction - Edit > Cut / Copy / Paste / Select All
+		 * (electronApp.js) when they're for the patch: not while typing
+		 * in a field, and Copy / Cut only with widgets selected.
+		 * electronApp.js does the clipboard itself.
+		 *
+		 * @param {string} kind - 'copy', 'cut', 'paste' or 'selectAll'
+		 * @param {string} [text] - the clipboard's text, for paste
+		 * @return {string|boolean} the text to put on the clipboard
+		 *   (copy, cut), true if handled, false to leave it to the page
+		 */
+		clipboardAction: function(kind, text) {
+			if(this.editingText()) { return false; }
+			var views = _.filter(this.selection, function(v) { return _.contains(this.widgets, v); }, this);
+			if(kind === 'copy' || kind === 'cut') {
+				if(!views.length) { return false; }
+				var snapshot = JSON.stringify(this.copyOf(views), null, 1);
+				if(kind === 'cut') {
+					this.deleteSelection();
+				}
+				this.showToast((kind === 'cut' ? 'Cut ' : 'Copied ') + views.length + (views.length === 1 ? ' widget' : ' widgets'));
+				return snapshot;
+			}
+			if(kind === 'paste') {
+				var snapshot;
+				try { snapshot = JSON.parse(text); } catch(e) { snapshot = null; }
+				if(!snapshot || snapshot.ntkSelection !== 1) {
+					this.showToast('Nothing to paste - copy some widgets first');
+					return true;
+				}
+				this.pasteWidgets(snapshot);
+				return true;
+			}
+			if(kind === 'selectAll') {
+				this.setSelection(this.widgets.slice());
+				return true;
+			}
+			return false;
+		},
+		editingText: function() {
+			var el = document.activeElement;
+			return !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('.CodeMirror')));
 		},
 		setupUndo: function() {
 			var self = this;
@@ -392,6 +477,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			});
 			// Edit > Undo / Redo (electronApp.js): text fields keep their
 			// own undo; anywhere else it's the patch's.
+			window.app.clipboardAction = function(kind, text) { return self.clipboardAction(kind, text); };
 			window.app.undoOrText = function(kind) {
 				var el = document.activeElement,
 					editing = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('.CodeMirror'));

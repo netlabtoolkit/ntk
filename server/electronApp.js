@@ -347,6 +347,26 @@ ipcMain.handle('llm-show-document-in-folder', function(event, opts) {
 
 var mainWindow = null;
 
+// Edit > Cut / Copy / Paste / Select All: the patch's (widgets, as
+// JSON text on the clipboard, so they paste into another patch) unless
+// you're typing in a field or have no widgets selected - then the
+// usual text editing (Patcher.clipboardAction).
+function editClipboard(kind) {
+	if(!mainWindow) { return; }
+	var contents = mainWindow.webContents,
+		text = kind === 'paste' ? electron.clipboard.readText() : undefined;
+	contents.executeJavaScript(
+		"window.app && window.app.clipboardAction ? window.app.clipboardAction(" + JSON.stringify(kind) + ", " + JSON.stringify(text === undefined ? null : text) + ") : false"
+	).then(function(result) {
+		if(typeof result === 'string') {
+			electron.clipboard.writeText(result);
+		}
+		else if(result !== true) {
+			contents[kind]();
+		}
+	}).catch(function() { contents[kind](); });
+}
+
 // Edit > Undo / Redo: see the menu below.
 function editHistory(kind) {
 	if(!mainWindow) { return; }
@@ -818,10 +838,10 @@ app.on('ready', function() {
 				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.duplicateSelected && window.app.duplicateSelected(); true;").catch(function() {}); }
 			  }},
 			  { type: "separator" },
-			  { label: "Cut", accelerator: "CmdOrCtrl+X", role: "cut" },
-			  { label: "Copy", accelerator: "CmdOrCtrl+C", role: "copy" },
-			  { label: "Paste", accelerator: "CmdOrCtrl+V", role: "paste" },
-			  { label: "Select All", accelerator: "CmdOrCtrl+A", role: "selectAll" }
+			  { label: "Cut", accelerator: "CmdOrCtrl+X", click: function() { editClipboard("cut"); }},
+			  { label: "Copy", accelerator: "CmdOrCtrl+C", click: function() { editClipboard("copy"); }},
+			  { label: "Paste", accelerator: "CmdOrCtrl+V", click: function() { editClipboard("paste"); }},
+			  { label: "Select All", accelerator: "CmdOrCtrl+A", click: function() { editClipboard("selectAll"); }}
 		  ]}, {
 		  label: "View",
 		  submenu: [

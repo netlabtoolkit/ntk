@@ -266,7 +266,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
 3. **[Multi-select](multi-select.md)** **Built 2026-12-14** (Shift-click, Shift-drag rubber band - plain drag pans - group drag, Delete, Cmd+D copies the group with inner cables, board copies switched off). Planned as: rubber band, shift-click, group
    move and delete. With pan's coordinates and undo in place, mostly the
    group-drag work in that plan.
-4. **Copy / paste of a selection** - nearly free after 2 and 3:
+4. **Copy / paste of a selection** **Built 2026-12-14:** Cmd+X/C/V/A via the system clipboard (JSON with an ntkSelection marker, done in electronApp.js); pastes beside the originals or at the view's top left if they're out of sight. - nearly free after 2 and 3:
    Duplicate's path applied to a set, plus the cables between them and the
    system clipboard.
 5. **Cable drawing** - curved and styled cables. Today
