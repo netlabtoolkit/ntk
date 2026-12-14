@@ -301,7 +301,15 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			var widgets = _.map(views, function(view) {
 				var copy = JSON.parse(JSON.stringify(view.model.toJSON()));
 				ids[copy.wid] = true;
-				copy.hasDevice = view.enableDevice !== undefined;
+				// The switch that connects it to the board: the one its
+				// checkbox shows - 'activeOut' on an output widget
+				// (NeoPixel, Servo...), 'active' on an input one. An
+				// output widget's 'active' lets values in through its
+				// inlets: switching that off stopped a pasted NeoPixel
+				// hearing its AnalogIn.
+				if(view.enableDevice !== undefined) {
+					copy.deviceSwitch = view.el.querySelector('[rv-checked="widget:activeOut"]') ? 'activeOut' : 'active';
+				}
 				return copy;
 			});
 			var mappings = _.chain(this.widgetMappings)
@@ -377,12 +385,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					copy.left = num(w.left) + STEP;
 					copy.top = num(w.top) + STEP;
 				}
-				if(w.hasDevice && (copy.active || copy.activeOut)) {
-					copy.active = false;
-					copy.activeOut = false;
+				if(copy.deviceSwitch && copy[copy.deviceSwitch]) {
+					copy[copy.deviceSwitch] = false;
 					switchedOff++;
 				}
-				delete copy.hasDevice;
+				delete copy.deviceSwitch;
 				return copy;
 			});
 			var mappings = _.chain(snapshot.mappings || [])
