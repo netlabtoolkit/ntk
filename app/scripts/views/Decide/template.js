@@ -52,7 +52,7 @@
                     <option value="greenpt">GreenPT</option>
                 </select>
                 <input class="decideGenModel" type="text" spellcheck="false" rv-value="widget:genModel" title="The model that writes the questions"><datalist class="decideGenModelList"></datalist></div>
-            <div class="decideGenRow"><button type="button" class="decideGenerate" rv-class-busy="widget:genBusy" title="An AI writes the questions (one per outlet) and some phrases to test them with - nothing else: the questions box is all Decide uses. You'll see them before they replace anything.">generate</button></div>
+            <div class="decideGenRow"><button type="button" class="decideGenerate" rv-class-busy="widget:genBusy" title="An AI writes the questions (one per outlet) and some phrases to test them with - nothing else: the questions box is all Decide uses. You'll see them before they replace anything.">AI generate</button></div>
             <div class="decideGenNote">An AI writes the questions (one per outlet) and some phrases to test them with. Nothing else: the questions box is all Decide uses.</div>
             <div class="decideGenStatus" rv-class-error="widget:genError"><span rv-text="widget:genStatus"></span> <a class="decideSetupKey" href="#" rv-show="widget:genNeedsKey">set up key</a></div>
             <div class="decidePreview" rv-show="widget:hasPreview">
