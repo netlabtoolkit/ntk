@@ -2788,15 +2788,16 @@ body.ntk-monitoring .monitorBlockOverlay {
 // to absolute positioning, with layoutPreview() placing them via cos/
 // sin around the container's own center.
 .neoPixel {
-    // The three input numbers sit above the preview.
+    // The three input numbers sit above the preview, each level with
+    // its inlet (the usual .inletValue spacing, 26px).
     .widgetBody .neoProps {
-        margin: 3px 4px 0;
-        .inletValue { margin: 0; height: 17px; line-height: 17px; white-space: nowrap; }
+        margin: -4px 4px 0;
+        .inletValue { white-space: nowrap; }
     }
     .widgetBody .neoPixelPreview {
         position: relative;
         margin: 2px 4px 0;
-        height: 52px;
+        height: 30px;
         overflow: hidden;
         box-sizing: border-box;
         display: flex;

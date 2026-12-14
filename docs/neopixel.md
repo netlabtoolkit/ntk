@@ -93,7 +93,7 @@ The same names work in a standalone patch running on the board.
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address, port or pin unticks the checkbox; tick it again to reconnect.
 - **input 1**, **input 2**, **input 3** — what each input sets: level, brightness, speed or color (see "Inlets").
-- **pixels** — the number of LEDs on the strip. The on-screen preview draws up to 300; past about 100 in a strip, the ones that don't fit are cut off.
+- **pixels** — the number of LEDs on the strip. The on-screen preview draws up to 300; in a long strip the pixels shrink to fit, and past about 60 the ones that don't fit are cut off.
 - **format** — **RGB** for ordinary three-color pixels, **RGBW** for pixels that also have a white LED. Choosing the wrong one makes the colors come out wrong or shifted along the strip. With RGBW pixels the widget drives the red, green and blue LEDs only; the white LED stays off.
 - **mode** — one of the five patterns above.
 - **speed** — `0` to `100`. `0` stops the pattern where it is. `1` is the slowest, about 6 seconds for one full trip along the strip; `100` is the fastest, about a third of a second. The steps in between are spaced so the change feels even across the whole range.
