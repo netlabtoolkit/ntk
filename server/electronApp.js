@@ -480,7 +480,22 @@ app.on('ready', function() {
 	  return allowedPermissions[permission] === true;
   });
 
-  mainWindow.loadURL('http://localhost:9001');
+  // A dev build empties the HTTP cache before loading: after an
+  // `npm run build`, Chromium kept serving the old widget JS from it,
+  // so a rebuilt change seemed not to work until View > Force Reload
+  // (2026-12-14). Only the HTTP cache - localStorage (the saved device
+  // address etc.) is untouched. A packaged app's files never change
+  // under it, so it keeps its cache.
+  if(app.isPackaged) {
+	  mainWindow.loadURL('http://localhost:9001');
+  }
+  else {
+	  mainWindow.webContents.session.clearCache().then(function() {
+		  mainWindow.loadURL('http://localhost:9001');
+	  }, function() {
+		  mainWindow.loadURL('http://localhost:9001');
+	  });
+  }
 
   // Widget help links (target="_blank") should open in the user's real
   // browser, not get silently denied (Electron's default for
