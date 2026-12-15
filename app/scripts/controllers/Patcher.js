@@ -477,21 +477,61 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				_.each(g.place, function(p, w) { target[w] = {left: left0 + spot.x + p.x, top: top0 + spot.y + p.y}; });
 			});
 
-			var moved = 0;
+			var moves = [];
 			_.each(target, function(t, w) {
 				var el = byWid[w].el;
 				if(el.offsetLeft !== t.left || el.offsetTop !== t.top) {
-					byWid[w].$el.css({left: t.left, top: t.top});
-					moved++;
+					moves.push({view: byWid[w], from: {left: el.offsetLeft, top: el.offsetTop}, to: t});
 				}
 			});
-			if(!moved) { this.showToast('Already tidy'); return; }
-			// Cables follow, as in a group drag.
-			_.each(this.widgets, function(v) { if(v && v.updateCables) { v.updateCables(); } });
-			this.updateCanvasExtent();
-			this.recordEdit();
-			window.app.patchDirty = true;
-			this.showToast('Tidied ' + moved + ' widget' + (moved === 1 ? '' : 's') + ' - Cmd+Z to undo');
+			if(!moves.length) { this.showToast('Already tidy'); return; }
+			this.showToast('Tidied ' + moves.length + ' widget' + (moves.length === 1 ? '' : 's') + ' - Cmd+Z to undo');
+			this.slideWidgets(moves);
+		},
+		/**
+		 * slideWidgets - move widgets to new places over a moment, their
+		 * cables following, so it's clear what moved (Tidy Up). Recorded
+		 * as one undo step when they arrive. A second slide started
+		 * before the first ends finishes the first at once.
+		 *
+		 * @param {Array} moves [{view, from: {left, top}, to: {left, top}}]
+		 * @return {void}
+		 */
+		SLIDE_MS: 300,
+		slideWidgets: function(moves) {
+			var self = this;
+			if(this.sliding) { this.sliding.finish(); }
+			var start = null, frame = null,
+				ease = function(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; },
+				cablesFollow = function() {
+					_.each(self.widgets, function(v) { if(v && v.updateCables) { v.updateCables(); } });
+				},
+				place = function(k) {
+					_.each(moves, function(m) {
+						m.view.$el.css({
+							left: Math.round(m.from.left + (m.to.left - m.from.left) * k),
+							top: Math.round(m.from.top + (m.to.top - m.from.top) * k),
+						});
+					});
+					cablesFollow();
+				},
+				finish = function() {
+					if(frame) { cancelAnimationFrame(frame); frame = null; }
+					self.sliding = null;
+					place(1);
+					self.updateCanvasExtent();
+					self.recordEdit();
+					window.app.patchDirty = true;
+				},
+				step = function(now) {
+					if(start === null) { start = now; }
+					var t = Math.min(1, (now - start) / self.SLIDE_MS);
+					if(t >= 1) { finish(); return; }
+					place(ease(t));
+					frame = requestAnimationFrame(step);
+				};
+			this.sliding = {finish: finish};
+			frame = requestAnimationFrame(step);
 		},
 		/**
 		 * altDragCopy - Option-drag a widget (by its title, or anywhere

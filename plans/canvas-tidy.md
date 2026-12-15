@@ -34,8 +34,8 @@ Edit > Tidy Up (Shift+Cmd+T).
 
 ## Step 2 Show the move
 
-- Widgets slide to their new places (about 300ms), so it's clear what moved.
-- A toolbar button for Tidy Up, beside the zoom button.
+- Widgets slide to their new places (about 300ms), their cables following, so it's clear what moved. One undo step when they arrive.
+- No toolbar button: Phil wants as few UI elements as possible (2026-12-15). Tidy Up stays in the Edit menu with its shortcut.
 
 ## Step 3 Align and distribute
 
