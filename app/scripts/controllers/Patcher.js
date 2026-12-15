@@ -219,6 +219,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				}
 			});
 			window.app.tidyUp = function() { self.tidyUp(); };
+			window.app.arrange = function(kind) { self.arrange(kind); };
 			window.app.duplicateSelected = function() {
 				var views = _.filter(self.selection, function(v) { return _.contains(self.widgets, v); });
 				if(views.length) {
@@ -486,6 +487,75 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			});
 			if(!moves.length) { this.showToast('Already tidy'); return; }
 			this.showToast('Tidied ' + moves.length + ' widget' + (moves.length === 1 ? '' : 's') + ' - Cmd+Z to undo');
+			this.slideWidgets(moves);
+		},
+		/**
+		 * arrange - Edit > Align (plans/canvas-tidy.md step 3), for the
+		 * selected widgets:
+		 *   tops / lefts - line them up on the topmost top / leftmost
+		 *     left edge (two or more widgets);
+		 *   spreadX / spreadY - equal gaps between them, the outer two
+		 *     staying put (three or more).
+		 * They slide there, on the grid when Snap to Grid is on. One
+		 * undo step.
+		 *
+		 * @param {string} kind tops, lefts, spreadX or spreadY
+		 * @return {void}
+		 */
+		arrange: function(kind) {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			var self = this,
+				spread = kind === 'spreadX' || kind === 'spreadY',
+				need = spread ? 3 : 2,
+				views = _.filter(this.selection, function(v) {
+					return _.contains(self.widgets, v) && v.el && v.el.offsetParent;
+				});
+			if(views.length < need) {
+				this.showToast('Select ' + need + ' or more widgets first');
+				return;
+			}
+			var snap = window.ntkSnapToGrid !== false,
+				snapX = function(v) { return snap ? Math.round((v + 25) / 20) * 20 - 25 : Math.round(v); },
+				snapY = function(v) { return snap ? Math.round(v / 20) * 20 : Math.round(v); },
+				box = function(v) { return {left: v.el.offsetLeft, top: v.el.offsetTop, width: v.el.offsetWidth, height: v.el.offsetHeight}; },
+				to = {};
+			if(kind === 'tops') {
+				var top = _.min(_.map(views, function(v) { return v.el.offsetTop; }));
+				_.each(views, function(v) { to[v.cid] = {left: v.el.offsetLeft, top: top}; });
+			}
+			else if(kind === 'lefts') {
+				var left = _.min(_.map(views, function(v) { return v.el.offsetLeft; }));
+				_.each(views, function(v) { to[v.cid] = {left: left, top: v.el.offsetTop}; });
+			}
+			else if(spread) {
+				var horiz = kind === 'spreadX',
+					pos = horiz ? 'left' : 'top', size = horiz ? 'width' : 'height',
+					sorted = _.sortBy(views, function(v) { return box(v)[pos]; }),
+					first = box(sorted[0]), last = box(sorted[sorted.length - 1]),
+					used = _.reduce(sorted, function(sum, v) { return sum + box(v)[size]; }, 0),
+					gap = (last[pos] + last[size] - first[pos] - used) / (sorted.length - 1),
+					at = first[pos];
+				_.each(sorted, function(v, i) {
+					var b = box(v), t = {left: b.left, top: b.top};
+					if(i > 0 && i < sorted.length - 1) {
+						t[pos] = horiz ? snapX(at) : snapY(at);
+					}
+					to[v.cid] = t;
+					at += b[size] + gap;
+				});
+			}
+			else { return; }
+			var moves = [];
+			_.each(views, function(v) {
+				var t = to[v.cid];
+				if(t && (t.left !== v.el.offsetLeft || t.top !== v.el.offsetTop)) {
+					moves.push({view: v, from: {left: v.el.offsetLeft, top: v.el.offsetTop}, to: t});
+				}
+			});
+			if(!moves.length) { this.showToast('Already lined up'); return; }
 			this.slideWidgets(moves);
 		},
 		/**

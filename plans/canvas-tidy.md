@@ -1,6 +1,6 @@
 # Canvas tidy
 
-**Status:** step 1 BUILT 2026-12-15 (Edit > Tidy Up, Shift+Cmd+T). Phil's idea: a command that cleans up a messy patch. Follows [Snap to Grid](canvas-zoom.md) (built 2026-12-15), and lays widgets out on the same 20px dots.
+**Status:** all three steps BUILT 2026-12-15: Edit > Tidy Up (Shift+Cmd+T, selection only, packs groups to the window, slides), Edit > Align (align tops / left edges, distribute). Phil's idea: a command that cleans up a messy patch. Follows [Snap to Grid](canvas-zoom.md) (built 2026-12-15), and lays widgets out on the same 20px dots.
 
 ## Contents
 
@@ -39,7 +39,7 @@ Edit > Tidy Up (Shift+Cmd+T).
 
 ## Step 3 Align and distribute
 
-For a selection that's only slightly messy: line up tops or left edges, and space widgets evenly. Edit menu items, on the grid.
+For a selection that's only slightly messy: Edit > Align > Align Tops, Align Left Edges (two or more widgets, on the topmost top / leftmost left), Distribute Horizontally, Distribute Vertically (three or more; the outer two stay put, equal gaps between). Widgets slide there, on the grid when Snap to Grid is on. One undo step. No shortcuts or buttons.
 
 ## Later
 

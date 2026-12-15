@@ -715,6 +715,11 @@ app.on('ready', function() {
 	  ).catch(function() {});
   };
   mainWindow.webContents.on('did-finish-load', sendSnap);
+  var arrangeItem = function(label, kind) {
+	  return { label: label, click: function() {
+		  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.arrange && window.app.arrange('" + kind + "'); true;").catch(function() {}); }
+	  }};
+  };
   // View > Zoom Out / Zoom In (Patcher.setZoom, plans/canvas-zoom.md).
   var canvasZoom = function(kind) {
 	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
@@ -867,6 +872,15 @@ app.on('ready', function() {
 			  { label: "Tidy Up", accelerator: "Shift+CmdOrCtrl+T", click: function() {
 				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.tidyUp && window.app.tidyUp(); true;").catch(function() {}); }
 			  }},
+			  // Line up or evenly space the selected widgets
+			  // (Patcher.arrange, plans/canvas-tidy.md step 3).
+			  { label: "Align", submenu: [
+				  arrangeItem("Align Tops", 'tops'),
+				  arrangeItem("Align Left Edges", 'lefts'),
+				  { type: "separator" },
+				  arrangeItem("Distribute Horizontally", 'spreadX'),
+				  arrangeItem("Distribute Vertically", 'spreadY')
+			  ]},
 			  { type: "separator" },
 			  { label: "Cut", accelerator: "CmdOrCtrl+X", click: function() { editClipboard("cut"); }},
 			  { label: "Copy", accelerator: "CmdOrCtrl+C", click: function() { editClipboard("copy"); }},
