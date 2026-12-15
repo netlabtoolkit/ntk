@@ -311,8 +311,9 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 * from where their top-left already was - never the whole patch
 		 * unasked, so arrangements someone cares about elsewhere stay
 		 * (Phil, 2026-12-15). Cmd+A first to tidy everything.
-		 * Each group of connected widgets is laid out on its own, groups
-		 * stacked top to bottom; unwired widgets go in rows below.
+		 * Each group of connected widgets is laid out on its own, and the
+		 * groups (and unwired widgets) are packed in rows to suit the
+		 * window's shape.
 		 * Display boxes stay put. One undo step.
 		 *
 		 * @return {void}
@@ -328,7 +329,6 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				COL = 180,             // a widget is 148 wide, plus room for cables
 				ROW_GAP = 40,
 				GROUP_GAP = 60,
-				PER_ROW = 6,
 				up20 = function(v) { return Math.ceil(v / GRID) * GRID; },
 				views = _.filter(this.selection, function(v) {
 					return _.contains(self.widgets, v) && v.el && v.el.offsetParent;
@@ -425,25 +425,57 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					});
 					tallest = Math.max(tallest, top);
 				});
-				return {place: place, height: tallest};
+				// Its footprint: the last column's widget is 148 wide,
+				// and the last row needs no gap under it.
+				return {place: place, width: (cols.length - 1) * COL + 160, height: tallest - ROW_GAP};
 			};
 
-			// Stack the groups, then the unwired widgets in rows.
+			// The groups (wired ones first, in their top-to-bottom order;
+			// unwired widgets after, each on its own), packed in rows
+			// across like words in a paragraph. Every row width is tried,
+			// and the one whose overall shape best fits the window wins -
+			// four separate pairs come out 2 x 2, not one tall column
+			// (Phil, 2026-12-15).
+			var laidOut = [];
+			_.each(groups, function(group) { if(group.length > 1) { laidOut.push(layoutGroup(group)); } });
+			_.each(groups, function(group) {
+				if(group.length === 1) {
+					var one = {}; one[group[0]] = {x: 0, y: 0};
+					laidOut.push({place: one, width: 160, height: height(group[0]) - ROW_GAP});
+				}
+			});
+			var region = document.getElementById('patcherRegion'),
+				usable = this.usableView(region),
+				viewW = usable.width, viewH = usable.height,
+				pack = function(maxW) {
+					var spots = [], rowX = 0, rowY = 0, rowH = 0, w = 0;
+					_.each(laidOut, function(g) {
+						if(rowX > 0 && rowX + g.width > maxW) { rowY += rowH + GROUP_GAP; rowX = 0; rowH = 0; }
+						spots.push({x: rowX, y: rowY});
+						rowX += up20(g.width + GROUP_GAP);
+						rowH = up20(Math.max(rowH, g.height));
+						w = Math.max(w, rowX - GROUP_GAP);
+					});
+					return {spots: spots, width: w, height: rowY + rowH};
+				};
+			var best = null, widths = [], run = 0;
+			_.each(laidOut, function(g) { run += up20(g.width + GROUP_GAP); widths.push(run); });
+			_.each(widths, function(maxW) {
+				var p = pack(maxW),
+					fit = Math.max(p.width / viewW, p.height / viewH);   // how far it'd have to shrink to fit
+				if(!best || fit < best.fit - 0.001 || (Math.abs(fit - best.fit) <= 0.001 && p.height < best.height)) {
+					best = p; best.fit = fit;
+				}
+			});
+
 			var left0 = _.min(_.map(wids, x)), top0 = _.min(_.map(wids, y));
 			left0 = Math.round((left0 + CARD_LEFT) / GRID) * GRID - CARD_LEFT;
 			top0 = Math.round(top0 / GRID) * GRID;
-			var target = {}, at = 0, singles = [];
-			_.each(groups, function(group) {
-				if(group.length < 2) { singles.push(group[0]); return; }
-				var laid = layoutGroup(group);
-				_.each(laid.place, function(p, w) { target[w] = {left: left0 + p.x, top: top0 + at + p.y}; });
-				at += laid.height - ROW_GAP + GROUP_GAP;
+			var target = {};
+			_.each(laidOut, function(g, i) {
+				var spot = best.spots[i];
+				_.each(g.place, function(p, w) { target[w] = {left: left0 + spot.x + p.x, top: top0 + spot.y + p.y}; });
 			});
-			for(var i = 0; i < singles.length; i += PER_ROW) {
-				var row = singles.slice(i, i + PER_ROW);
-				_.each(row, function(w, j) { target[w] = {left: left0 + j * COL, top: top0 + at}; });
-				at += _.max(_.map(row, height));
-			}
 
 			var moved = 0;
 			_.each(target, function(t, w) {

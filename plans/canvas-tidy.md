@@ -24,12 +24,12 @@
 Edit > Tidy Up (Shift+Cmd+T).
 
 1. **The graph:** the widgets being tidied, and the cables between them (`Patcher.widgetMappings`, source `modelWID` to destination `viewWID`). Hardware mappings (`network:...`) and cables to widgets outside the set are left out.
-2. **Separate chains:** the connected groups (your two AnalogIn → NeoPixel pairs are two groups). Each is laid out on its own; groups are stacked top to bottom in the order they were on the canvas, top first.
+2. **Separate chains:** the connected groups (two AnalogIn → NeoPixel pairs are two groups). Each is laid out on its own, then the groups are packed in rows like words in a paragraph, keeping their top-to-bottom order. Every row width is tried and the one whose overall shape best fits the window wins, so four pairs come out 2 × 2, not one tall column (Phil, 2026-12-15: it preferred one column).
 3. **Loops:** a cable that leads back to a widget already on the path (a feedback loop) is set aside while working out columns, so loops don't break the layout. It's still drawn.
 4. **Columns:** a widget's column is the longest chain of cables from a source to it, so everything a widget depends on is left of it.
 5. **Order within a column:** the first column keeps the widgets' current top-to-bottom order. Each later column is sorted by the average row of the widgets feeding it (barycenter), then a pass back from right to left by the widgets each one feeds, which removes most crossings.
 6. **Spacing:** columns 180px apart (a widget's 148px plus room for cables), rows by each widget's own height plus 40px, so tall widgets don't overlap. Groups 60px apart.
-7. **Unwired widgets:** in rows of up to six under the groups.
+7. **Unwired widgets:** packed after the wired groups, each as a group of one.
 8. **Applying it:** each widget moves to its new place and its cables follow, as in a group drag. A toast says how many moved, with Cmd+Z to undo.
 
 ## Step 2 Show the move
