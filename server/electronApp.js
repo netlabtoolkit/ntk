@@ -885,7 +885,10 @@ app.on('ready', function() {
 			  { label: "Cut", accelerator: "CmdOrCtrl+X", click: function() { editClipboard("cut"); }},
 			  { label: "Copy", accelerator: "CmdOrCtrl+C", click: function() { editClipboard("copy"); }},
 			  { label: "Paste", accelerator: "CmdOrCtrl+V", click: function() { editClipboard("paste"); }},
-			  { label: "Select All", accelerator: "CmdOrCtrl+A", click: function() { editClipboard("selectAll"); }}
+			  { label: "Select All", accelerator: "CmdOrCtrl+A", click: function() { editClipboard("selectAll"); }},
+			  { label: "Deselect All", accelerator: "Shift+CmdOrCtrl+A", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.deselectAll && window.app.deselectAll(); true;").catch(function() {}); }
+			  }}
 		  ]}, {
 		  label: "View",
 		  submenu: [

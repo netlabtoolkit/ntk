@@ -205,8 +205,19 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					self.selectCable(null);
 				}
 			}, true);
+			// Edit > Deselect All (Shift+Cmd+A), and Esc: Cmd+D stays
+			// Duplicate, as in Keynote / Figma / the Finder (Photoshop
+			// uses it to deselect - Phil, 2026-12-15).
+			window.app.deselectAll = function() {
+				self.setSelection([]);
+				self.selectCable(null);
+			};
 			// Delete / Backspace removes the selection (not while typing).
 			$(document).on('keydown', function(e) {
+				if(e.key === 'Escape' && !isTextField(document.activeElement)) {
+					window.app.deselectAll();
+					return;
+				}
 				if((e.key === 'Backspace' || e.key === 'Delete') && !isTextField(document.activeElement)) {
 					if(self.selectedCable) {
 						e.preventDefault();
