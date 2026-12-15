@@ -1,6 +1,6 @@
 # Versioning for the NTK 2 launch
 
-Proposed 2026-12-15, not started. Replace the year-based version numbers (`2026.21.0`) with semantic versioning at the full public launch, starting from **NTK 2.0.0**, with public betas before it.
+Proposed 2026-12-15. **Decided (Phil, 2026-12-15): starts now with `2.0.0-alpha.1`.** Alphas are published as the latest release (not GitHub pre-releases), so the website's Download buttons and the update check offer them to everyone - as CircuitPython makes its alphas generally available, so people try the new features. The big internal changes (socket.io removal and the new wiring, macros, patch-format and firmware version numbers) come in later alphas; beta.1 is the feature freeze. Replace the year-based version numbers (`2026.21.0`) with semantic versioning at the full public launch, starting from **NTK 2.0.0**, with public betas before it.
 
 ## Contents
 
