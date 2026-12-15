@@ -13,7 +13,7 @@ This release is all about the canvas. The [canvas help page](https://github.com/
 - **Snap to Grid** (View menu, on by default): dragged widgets land on the dots. Hold Cmd to place one freely. New, pasted and duplicated widgets always land on the grid
 - **Tidy Up** (Edit menu, Shift+Cmd+T): lays out the selected widgets by how they're wired, inputs left and outputs right, and slides them into place. Separate groups sit side by side, wrapping to fit the window. Cmd+Z puts everything back
 - **Align** (Edit menu): Align Tops, Align Left Edges, Distribute Horizontally and Distribute Vertically for the selected widgets
-- **Mac disk image**: NTK.app on the left, Applications on the right, with an arrow between
+- **Mac disk image layout**: NTK.app on the left, Applications on the right, with an arrow between
 - **Board display**: the OLED shows the firmware version on its bottom line while nothing else is using it
 
 ## Improved
@@ -25,8 +25,16 @@ This release is all about the canvas. The [canvas help page](https://github.com/
 - A cable to a renamed input can be pulled off again
 - Opening an example while scrolled away from the start no longer shows an empty canvas
 
+## Also new since the workshop
+If you're coming from 2026.20 or earlier, [2026.21.0](https://github.com/netlabtoolkit/ntk/releases/tag/v2026.21.0) (14 December) added:
+- **[Watch](https://github.com/netlabtoolkit/ntk/blob/dev/docs/watch.md)**: put it on a cable to see the values passing along it
+- **Property inputs**: drag an input's value up or down to try it with nothing wired in, on [Text](https://www.netlabtoolkit.org/documentation/widgets/text/), [Image](https://www.netlabtoolkit.org/documentation/widgets/image/), [Video](https://www.netlabtoolkit.org/documentation/widgets/video/), [Audio](https://www.netlabtoolkit.org/documentation/widgets/audio/), [SpeechOut](https://www.netlabtoolkit.org/documentation/widgets/speechout/), [NeoPixel](https://www.netlabtoolkit.org/documentation/widgets/neopixel/) and [HTML](https://www.netlabtoolkit.org/documentation/widgets/html/)
+- **The UPDATE notice** in the toolbar, with what's new and a download button
+- **The Mac disk image**, and tidier more panels in every widget
+- Boards on a missing WiFi network run their standalone patch offline, and reconnect after the computer sleeps
+
 ## Notes
 - **This is an alpha.** Save copies of patches you care about. A later alpha may change how patches are saved; the release notes will say so when it does
 - **Board firmware**: only the OLED version line changed. To get it, copy `code.py` and `oled_display.py` from the `CircuitPython` folder to the board. Boards on the 2026.21.0 firmware work as they are
-- Downloads are named `NTK-2.0.0-alpha.1-mac-arm64.dmg`, `NTK-2.0.0-alpha.1-mac-arm64.zip` and `NTK-2.0.0-alpha.1-win-x64.zip`
+- Downloads: `NTK-2.0.0-alpha.1-mac-arm64.dmg` for Mac and `NTK-2.0.0-alpha.1-win-x64.zip` for Windows. There's no Mac zip any more: the disk image has the same app and firmware
 - Windows: the zip is an unsigned build made on a Mac, without serial support (connect boards over WiFi). Windows may warn on first launch; choose "More info" then "Run anyway". Extract it to a folder on the PC itself, not a network or shared drive
