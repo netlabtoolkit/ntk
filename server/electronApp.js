@@ -862,6 +862,11 @@ app.on('ready', function() {
 			  { label: "Duplicate", accelerator: "CmdOrCtrl+D", click: function() {
 				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.duplicateSelected && window.app.duplicateSelected(); true;").catch(function() {}); }
 			  }},
+			  // Lay the patch (or the selection) out by signal flow
+			  // (Patcher.tidyUp, plans/canvas-tidy.md).
+			  { label: "Tidy Up", accelerator: "Shift+CmdOrCtrl+T", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.tidyUp && window.app.tidyUp(); true;").catch(function() {}); }
+			  }},
 			  { type: "separator" },
 			  { label: "Cut", accelerator: "CmdOrCtrl+X", click: function() { editClipboard("cut"); }},
 			  { label: "Copy", accelerator: "CmdOrCtrl+C", click: function() { editClipboard("copy"); }},

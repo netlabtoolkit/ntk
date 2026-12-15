@@ -218,6 +218,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					}
 				}
 			});
+			window.app.tidyUp = function() { self.tidyUp(); };
 			window.app.duplicateSelected = function() {
 				var views = _.filter(self.selection, function(v) { return _.contains(self.widgets, v); });
 				if(views.length) {
@@ -303,6 +304,163 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 * Group drag: WidgetMulti's own drag calls these, and the other
 		 * selected widgets follow the one being dragged.
 		 */
+		/**
+		 * tidyUp - Edit > Tidy Up (plans/canvas-tidy.md): lay widgets out
+		 * by signal flow - sources on the left, what they feed to the
+		 * right - on the grid. Only the selected widgets (two or more),
+		 * from where their top-left already was - never the whole patch
+		 * unasked, so arrangements someone cares about elsewhere stay
+		 * (Phil, 2026-12-15). Cmd+A first to tidy everything.
+		 * Each group of connected widgets is laid out on its own, groups
+		 * stacked top to bottom; unwired widgets go in rows below.
+		 * Display boxes stay put. One undo step.
+		 *
+		 * @return {void}
+		 */
+		tidyUp: function() {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			var self = this,
+				GRID = 20,
+				CARD_LEFT = 25,        // the card's corner, as Snap to Grid places it (WidgetMulti)
+				COL = 180,             // a widget is 148 wide, plus room for cables
+				ROW_GAP = 40,
+				GROUP_GAP = 60,
+				PER_ROW = 6,
+				up20 = function(v) { return Math.ceil(v / GRID) * GRID; },
+				views = _.filter(this.selection, function(v) {
+					return _.contains(self.widgets, v) && v.el && v.el.offsetParent;
+				});
+			if(views.length < 2) { this.showToast('Select the widgets to tidy (Cmd+A for all)'); return; }
+
+			// The graph: cables between the widgets being tidied.
+			var byWid = {}, out = {}, inn = {};
+			_.each(views, function(v) {
+				var w = String(v.model.get('wid'));
+				byWid[w] = v; out[w] = []; inn[w] = [];
+			});
+			_.each(this.widgetMappings, function(m) {
+				var s = String(m.modelWID), d = String(m.viewWID);
+				if(byWid[s] && byWid[d] && s !== d && out[s].indexOf(d) === -1) {
+					out[s].push(d);
+					inn[d].push(s);
+				}
+			});
+			var x = function(w) { return byWid[w].el.offsetLeft; },
+				y = function(w) { return byWid[w].el.offsetTop; },
+				height = function(w) { return up20(byWid[w].el.offsetHeight + ROW_GAP); },
+				wids = _.sortBy(_.keys(byWid), function(w) { return y(w) * 100000 + x(w); });
+
+			// Connected groups, top first.
+			var seen = {}, groups = [];
+			_.each(wids, function(w) {
+				if(seen[w]) { return; }
+				var group = [], queue = [w];
+				seen[w] = true;
+				while(queue.length) {
+					var n = queue.shift();
+					group.push(n);
+					_.each(out[n].concat(inn[n]), function(m) {
+						if(!seen[m]) { seen[m] = true; queue.push(m); }
+					});
+				}
+				groups.push(group);
+			});
+
+			// One group: columns by the longest cable chain from a source,
+			// a loop's back cable set aside; rows ordered to cut crossings.
+			var layoutGroup = function(group) {
+				var state = {}, edges = [], preds = {}, succs = {}, layer = {};
+				_.each(group, function(w) { preds[w] = []; succs[w] = []; layer[w] = 0; });
+				var visit = function(w) {
+					state[w] = 1;
+					_.each(out[w], function(d) {
+						if(state[d] === 1) { return; }   // back to a widget on this path: a loop
+						edges.push([w, d]);
+						preds[d].push(w);
+						succs[w].push(d);
+						if(!state[d]) { visit(d); }
+					});
+					state[w] = 2;
+				};
+				var roots = _.sortBy(group, function(w) { return (inn[w].length ? 1e9 : 0) + y(w); });
+				_.each(roots, function(w) { if(!state[w]) { visit(w); } });
+				// Longest path: relax until nothing changes (no loops left).
+				for(var changed = true, guard = 0; changed && guard < group.length + 1; guard++) {
+					changed = false;
+					_.each(edges, function(e) {
+						if(layer[e[1]] < layer[e[0]] + 1) { layer[e[1]] = layer[e[0]] + 1; changed = true; }
+					});
+				}
+				var cols = [];
+				_.each(_.sortBy(group, y), function(w) {
+					(cols[layer[w]] = cols[layer[w]] || []).push(w);
+				});
+				var index = function(col) {
+					var at = {};
+					_.each(col, function(w, i) { at[w] = i; });
+					return at;
+				};
+				var sortBy = function(c, ref, links) {
+					var at = index(cols[ref]), cur = index(cols[c]);
+					cols[c] = _.sortBy(cols[c], function(w) {
+						var ns = _.filter(links[w], function(n) { return at[n] !== undefined; });
+						if(!ns.length) { return cur[w]; }
+						return _.reduce(ns, function(sum, n) { return sum + at[n]; }, 0) / ns.length;
+					});
+				};
+				var c;
+				for(c = 1; c < cols.length; c++) { sortBy(c, c - 1, preds); }
+				for(c = cols.length - 2; c >= 0; c--) { sortBy(c, c + 1, succs); }
+				for(c = 1; c < cols.length; c++) { sortBy(c, c - 1, preds); }
+
+				var place = {}, tallest = 0;
+				_.each(cols, function(col, ci) {
+					var top = 0;
+					_.each(col, function(w) {
+						place[w] = {x: ci * COL, y: top};
+						top += height(w);
+					});
+					tallest = Math.max(tallest, top);
+				});
+				return {place: place, height: tallest};
+			};
+
+			// Stack the groups, then the unwired widgets in rows.
+			var left0 = _.min(_.map(wids, x)), top0 = _.min(_.map(wids, y));
+			left0 = Math.round((left0 + CARD_LEFT) / GRID) * GRID - CARD_LEFT;
+			top0 = Math.round(top0 / GRID) * GRID;
+			var target = {}, at = 0, singles = [];
+			_.each(groups, function(group) {
+				if(group.length < 2) { singles.push(group[0]); return; }
+				var laid = layoutGroup(group);
+				_.each(laid.place, function(p, w) { target[w] = {left: left0 + p.x, top: top0 + at + p.y}; });
+				at += laid.height - ROW_GAP + GROUP_GAP;
+			});
+			for(var i = 0; i < singles.length; i += PER_ROW) {
+				var row = singles.slice(i, i + PER_ROW);
+				_.each(row, function(w, j) { target[w] = {left: left0 + j * COL, top: top0 + at}; });
+				at += _.max(_.map(row, height));
+			}
+
+			var moved = 0;
+			_.each(target, function(t, w) {
+				var el = byWid[w].el;
+				if(el.offsetLeft !== t.left || el.offsetTop !== t.top) {
+					byWid[w].$el.css({left: t.left, top: t.top});
+					moved++;
+				}
+			});
+			if(!moved) { this.showToast('Already tidy'); return; }
+			// Cables follow, as in a group drag.
+			_.each(this.widgets, function(v) { if(v && v.updateCables) { v.updateCables(); } });
+			this.updateCanvasExtent();
+			this.recordEdit();
+			window.app.patchDirty = true;
+			this.showToast('Tidied ' + moved + ' widget' + (moved === 1 ? '' : 's') + ' - Cmd+Z to undo');
+		},
 		/**
 		 * altDragCopy - Option-drag a widget (by its title, or anywhere
 		 * on it when zoomed out) to drag off a copy, leaving the original

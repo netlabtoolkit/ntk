@@ -306,6 +306,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
    factor breaks. After selection and paste, so their maths is settled and
    converted to zoomed coordinates once. With pan in place it's less
    urgent.
+6b. **[Tidy](canvas-tidy.md)** - Phil's idea 2026-12-15: Edit > Tidy Up lays the selected widgets out by signal flow on the grid. Step 1 built 2026-12-15; next: slide animation, align and distribute.
 7. **[Macros](macro-widget.md)** - last. Needs selection (what goes in)
    and copy / paste's serialization (a macro is roughly a saved selection
    with outer ports), and leans hardest on the wiring internals, so it
