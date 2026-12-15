@@ -408,6 +408,11 @@ and shipped. Its historical step-by-step plan is at
   package.json, which runs ahead of the published zips between the
   version bump and the upload.
 
+- **[Versioning for the NTK 2 launch](versioning.md)** — proposed
+  2026-12-15: semantic versions from 2.0.0 at the public launch, with
+  separate patch-format and board-firmware versions, and public betas
+  (`2.0.0-beta.N` GitHub pre-releases) after a feature freeze.
+
 - **[Release packaging changes](release-packaging.md)** — after the
   2026-12-11 workshop: versioned zip and folder names, Download buttons
   that follow the latest release, no version marker file, NTK.app's
