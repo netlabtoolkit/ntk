@@ -353,6 +353,8 @@ function( Backbone ) {
 				if(patcher && patcher.gridOrigin) {
 					var origin = patcher.gridOrigin();
 					saveConfig.view = {x: Math.round(origin.x), y: Math.round(origin.y)};
+					// The toolbar's Stage button (Patcher.setStageHidden).
+					if(patcher.stageHidden) { saveConfig.view.stageHidden = true; }
 				}
 
 				saveConfig = {patch: saveConfig};

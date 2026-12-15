@@ -634,6 +634,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			canvas.appendChild(svg);
 			this.updateCanvasExtent();
 			window.app.vent.on('Canvas:overview', this.showOverview, this);
+			this.stageLayer();
+			window.app.vent.on('Canvas:toggleStage', function() { self.setStageHidden(!self.stageHidden); });
 
 			// The canvas grows as widgets move out: checked after every
 			// mouse-up (a widget dropped or a panel closed), on resize,
@@ -768,6 +770,40 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 * @return {object} {x, y}
 		 */
 		/**
+		 * stageLayer - the stage (plans/canvas-zoom.md): display boxes
+		 * (.detachedEl - Text's display, Image, Video, HTML, Knob's and
+		 * Button's controls) live here, beside the canvas rather than on
+		 * it, so they never pan or zoom with the patch, and can be hidden
+		 * all at once (setStageHidden). Inside #patcherRegion, so Full
+		 * Screen still shows them. WidgetMulti.moveBoxToStage puts each
+		 * box here.
+		 *
+		 * @return {jQuery} the .stage element (empty if there's no canvas)
+		 */
+		stageLayer: function() {
+			var $region = $('#patcherRegion'),
+				$stage = $region.children('.stage');
+			if(!$stage.length && $region.length) {
+				$stage = $('<div class="stage"></div>').appendTo($region);
+			}
+			return $stage;
+		},
+		/**
+		 * setStageHidden - show or hide every display box at once (the
+		 * toolbar's Stage button). Each widget's own show/hide setting
+		 * (Text's displayVisible) is left alone. Saved with the patch's
+		 * view, not part of undo. Full Screen always shows the stage.
+		 *
+		 * @param {boolean} hidden
+		 * @return {void}
+		 */
+		setStageHidden: function(hidden) {
+			this.stageHidden = !!hidden;
+			$('body').toggleClass('stageHidden', this.stageHidden);
+			$('.toggleStage').toggleClass('pressed', this.stageHidden)
+				.attr('title', this.stageHidden ? 'Show the display boxes (Text, Image, Video...)' : 'Hide the display boxes (Text, Image, Video...)');
+		},
+		/**
 		 * restoreView - after a patch opens, scroll to where it was
 		 * panned when it was saved (the patch's `view`, the canvas point
 		 * at the window's top left - see SocketAdapter's save). A patch
@@ -780,6 +816,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		restoreView: function(view) {
 			var scroller = document.getElementById('patcherRegion');
 			if(!scroller) { return; }
+			this.setStageHidden(!!(view && view.stageHidden));
 			this.updateCanvasExtent();
 			if(view && isFinite(view.x) && isFinite(view.y)) {
 				// Twice: the first scroll can reach past the canvas as

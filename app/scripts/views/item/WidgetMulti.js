@@ -120,6 +120,8 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 
 			// Bind/rebind rivets to the models
 			rivets.bind(this.$el, {widget: this.model, sources: this.sources});
+			// Bound above while still inside the widget; now out to the stage.
+			this.moveBoxToStage();
 
 			// The widget's own name, before any rename. A loaded patch's
 			// saved title arrives after this first render (setFromModel),
@@ -1061,6 +1063,52 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			this.updateTitleRenamed();
 		},
 
+		// The stage (plans/canvas-zoom.md): a widget's display box
+		// (.detachedEl) is moved out of the widget into
+		// #patcherRegion > .stage (Patcher.stageLayer), so it stays put
+		// while the patch pans or zooms and can be hidden with the rest
+		// of the stage. Each render builds a fresh box from the template
+		// (Patcher.js's mapToModel re-renders a widget when something is
+		// wired in), so the previous one is dropped here.
+		//
+		// Widget code keeps finding things in its box with this.$(...)
+		// (see $ below), and the widget's delegated events
+		// ('mouseup .detachedEl', 'mouseup .dragKnob'...) are bound on
+		// the box too, since the box is no longer inside this.$el.
+		// A box is tagged stage-<widget class> for styles that used to
+		// reach it through the widget (.widget.button .theButton).
+		moveBoxToStage: function() {
+			if(window.app.server) { return; }
+			var self = this,
+				$box = this.$el.find('.detachedEl').first(),
+				patcher = window.app.Patcher && window.app.Patcher.Controller,
+				$stage = patcher && patcher.stageLayer ? patcher.stageLayer() : $();
+			if(!$box.length || !$stage.length) { return; }
+			if(this.$box && this.$box.length && this.$box[0] !== $box[0]) { this.$box.remove(); }
+			this.$box = $box;
+			var kind = String(_.result(this, 'className') || '').split(/\s+/)[0];
+			$box.addClass('stageBox' + (kind ? ' stage-' + kind : '')).appendTo($stage);
+			$box.off('.stageEvents');
+			_.each(this.events, function(method, key) {
+				var m = key.match(/^(\S+)\s+(.+)$/),
+					fn = m && (_.isFunction(method) ? method : self[method]);
+				if(!fn) { return; }
+				var handler = function() { return fn.apply(self, arguments); },
+					evt = m[1] + '.stageEvents';
+				if($box.is(m[2])) { $box.on(evt, handler); }
+				$box.on(evt, m[2], handler);
+			});
+		},
+		// this.$ also searches the display box out on the stage.
+		$: function(selector) {
+			var $found = this.$el.find(selector),
+				$box = this.$box;
+			if($box && $box.length && !$.contains(this.el, $box[0])) {
+				$found = $found.add($box.filter(selector)).add($box.find(selector));
+			}
+			return $found;
+		},
+
 		// #158: a widget's on-canvas box (Text's display, Image, Video,
 		// HTML, Knob, Button - .detachedEl) shows the widget's header
 		// name, hovering either one outlines both, and double-clicking
@@ -1136,8 +1184,8 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			this.$el.off('.displayLink')
 				.on('mouseenter.displayLink', function() { highlight(true); })
 				.on('mouseleave.displayLink', function() { highlight(false); });
-			// Text's box is outside the widget, and only its drag bar
-			// takes the mouse; the others sit inside the widget already.
+			// The box is on the stage, outside the widget (only Text's
+			// drag bar and edges take the mouse).
 			$box.add(this.$nameTag || $()).off('.displayLink')
 				.on('mouseenter.displayLink', function() { highlight(true); })
 				.on('mouseleave.displayLink', function() { highlight(false); });
@@ -1165,8 +1213,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				self.revealWidget();
 			});
 		},
-		// The floating name tag lives outside this.$el - take it along.
+		// The floating name tag and the display box live outside
+		// this.$el - take them along. this.$box keeps pointing at the
+		// removed box, so an onRemove (run after this) can still stop
+		// its video or camera.
 		remove: function() {
+			if(this.$box) { this.$box.remove(); }
 			if(this.$nameTag) { this.$nameTag.remove(); this.$nameTag = null; }
 			if(this._tagFrame) { cancelAnimationFrame(this._tagFrame); this._tagFrame = null; }
 			if(this._boxMoveHandler) { document.removeEventListener('mousemove', this._boxMoveHandler); this._boxMoveHandler = null; }

@@ -734,6 +734,9 @@ body.ntk-monitoring .monitorBlockOverlay {
 .widget .detachedEl {
 	z-index: 1;
 }
+// Boxes now live on the stage instead (#patcherRegion > .stage, see
+// patcher.scss); this only applies for the moment before a render
+// moves one out.
 
 // #158: which widget a display box belongs to (WidgetMulti.linkDisplayBox).
 // Hovering either one outlines both; double-clicking the name flashes

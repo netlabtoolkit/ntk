@@ -87,6 +87,31 @@
 	overflow: hidden;
 }
 
+// The stage (Patcher.stageLayer, plans/canvas-zoom.md): display boxes
+// sit here, beside the canvas, so they never pan or zoom with it. No
+// size and no z-index of its own, so each box stacks against the
+// widgets (4) and a dragged widget (20) by its own z-index, under the
+// rubber band (90) and toolbar (100).
+#patcherRegion > .stage {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+}
+#patcherRegion > .stage > .detachedEl {
+	z-index: 30;
+}
+// The toolbar's Stage button hides every box at once; a presentation
+// (Full Screen) always shows them.
+body.stageHidden #patcherRegion > .stage,
+body.stageHidden .displayNameTag {
+	display: none !important;
+}
+body.stageHidden #patcherRegion:fullscreen > .stage {
+	display: block !important;
+}
+
 // "Undo", "Nothing to undo" (Patcher.showToast).
 .ntkToast {
 	position: fixed;
