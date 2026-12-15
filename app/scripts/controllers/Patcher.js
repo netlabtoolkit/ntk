@@ -733,7 +733,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		/**
 		 * pasteWidgets - new widgets from a copyOf snapshot, with fresh
 		 * ids, selected. Built the way a loaded patch is (PatchLoader's
-		 * addToPatch). They land 30px down and right of where they were
+		 * addToPatch). They land 40px (two grid dots) down and right of where they were
 		 * copied (past earlier copies), or at the top left of the view
 		 * if that's out of sight (pasting into another patch, or after
 		 * panning away). Copies of widgets that read or drive the board
@@ -751,7 +751,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			}
 			if(!snapshot || !snapshot.widgets || !snapshot.widgets.length) { return; }
 			var self = this,
-				STEP = 30,
+				STEP = 40,
 				num = function(v) { return parseFloat(v) || 0; },
 				widgets = snapshot.widgets,
 				minL = _.min(_.map(widgets, function(w) { return num(w.offsetLeft); })),
@@ -776,9 +776,18 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				origin = this.gridOrigin(),
 				z = this.zoom || 1,
 				view = {left: origin.x, top: origin.y, right: origin.x + region.clientWidth / z, bottom: origin.y + region.clientHeight / z};
-			if(!options.inPlace && maxL + dx < view.left || minL + dx > view.right - 100 || maxT + dy < view.top || minT + dy > view.bottom - 100) {
+			if(!options.inPlace && (maxL + dx < view.left || minL + dx > view.right - 100 || maxT + dy < view.top || minT + dy > view.bottom - 100)) {
 				dx = origin.x + this.GRID_START_LEFT - minL;
 				dy = origin.y + this.GRID_START_TOP - minT;
+			}
+			// New widgets always land on the grid (Phil, 2026-12-15): the
+			// first copy's card corner on a dot, the rest keeping their
+			// places relative to it. (Not an Option-drag copy, which sits
+			// on its original until dragged, and snaps then.)
+			if(!options.inPlace) {
+				var leadL = num(lead.offsetLeft) + dx, leadT = num(lead.offsetTop) + dy;
+				dx += Math.round((leadL + 25) / 20) * 20 - 25 - leadL;
+				dy += Math.round(leadT / 20) * 20 - leadT;
 			}
 
 			var newIds = {}, switchedOff = 0;
@@ -790,7 +799,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				copy.offsetLeft = num(w.offsetLeft) + dx;
 				copy.offsetTop = num(w.offsetTop) + dy;
 				// Its display box moves along by the same amount (by the
-				// 30px step even when the widgets jump into view: the
+				// 40px step even when the widgets jump into view: the
 				// display is on the screen, not the canvas).
 				if(w.left !== undefined && w.top !== undefined) {
 					copy.left = num(w.left) + STEP;
@@ -2102,6 +2111,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			if(slots.noFreeSpot) {
 				position = this.cascadePosition(position, view);
 			}
+			// Always on the grid, whatever View > Snap to Grid says (Phil,
+			// 2026-12-15): the card's corner on a dot, as a snapped drag
+			// places it (WidgetMulti's GRID_SNAP / CARD_LEFT).
+			position = {
+				left: Math.round((position.left + 25) / 20) * 20 - 25,
+				top: Math.round(position.top / 20) * 20,
+			};
 
 			view.$el.css({left: position.left, top: position.top});
 			// width: 148 matches the same hardcoded value WidgetMulti sets
