@@ -216,4 +216,26 @@ svg.patchCables {
 		stroke: var(--cableActive);
 		stroke-width: 3px;
 	}
+	// Dots travelling from outlet to inlet while values flow (the
+	// cable's .cableDots twin, drawn on top): round dashes of zero
+	// length, the dash pattern sliding along the path.
+	path.cableDots {
+		fill: none;
+		stroke: none;
+		pointer-events: none;
+	}
+	path.cable.flowing + path.cableDots {
+		stroke: #c9f5dc;
+		stroke-width: 5px;
+		stroke-linecap: round;
+		stroke-dasharray: 0 22px;
+		animation: cableDots 0.5s linear infinite;
+	}
+}
+@keyframes cableDots {
+	to { stroke-dashoffset: -22px; }
+}
+// No travelling dots for anyone who has asked for less motion.
+@media (prefers-reduced-motion: reduce) {
+	svg.patchCables path.cable.flowing + path.cableDots { animation: none; }
 }

@@ -13,6 +13,9 @@
  *   it touches a selected widget, .selected when it's clicked.
  * - Each cable has a wider invisible twin (.cableHit) that takes the
  *   clicks, so a 2px line is easy to hit.
+ * - And a third path on top (.cableDots): while values flow, dots
+ *   travel along it from outlet to inlet, as in the promo video
+ *   (a CSS dash animation, patcher.scss).
  *
  * The SVG layer itself stays pointer-events: none (Patcher.setupCanvas
  * moves it onto the panning canvas); only the hit paths take clicks.
@@ -39,15 +42,19 @@ function() {
 	CableManager.prototype = {
 		createConnection: function(coords) {
 			var hit = document.createElementNS(SVG_NS, 'path'),
-				path = document.createElementNS(SVG_NS, 'path');
+				path = document.createElementNS(SVG_NS, 'path'),
+				dots = document.createElementNS(SVG_NS, 'path');
 			hit.setAttribute('class', 'cableHit');
 			path.setAttribute('class', 'cable');
+			dots.setAttribute('class', 'cableDots');
 			this.parentEl.appendChild(hit);
 			this.parentEl.appendChild(path);
+			this.parentEl.appendChild(dots);
 
 			var cable = new Cable({
 				el: path,
 				hitEl: hit,
+				dotsEl: dots,
 				id: this.nextID++,
 				from: coords.from,
 				to: coords.to,
@@ -66,6 +73,7 @@ function() {
 	var Cable = function(options) {
 		this.el = options.el;
 		this.hitEl = options.hitEl;
+		this.dotsEl = options.dotsEl;
 		this.id = options.id;
 		this.from = options.from;
 		this.to = options.to;
@@ -102,6 +110,7 @@ function() {
 			var d = pathThrough([this.from].concat(this.points, [this.to]));
 			this.el.setAttribute('d', d);
 			this.hitEl.setAttribute('d', d);
+			if(this.dotsEl) { this.dotsEl.setAttribute('d', d); }
 		},
 		/**
 		 * pulse - a value just went through: the cable shows it while
@@ -127,7 +136,8 @@ function() {
 			clearTimeout(this.flowTimer);
 			this.el && this.el.parentNode && this.el.parentNode.removeChild(this.el);
 			this.hitEl && this.hitEl.parentNode && this.hitEl.parentNode.removeChild(this.hitEl);
-			this.from = this.to = this.el = this.hitEl = undefined;
+			this.dotsEl && this.dotsEl.parentNode && this.dotsEl.parentNode.removeChild(this.dotsEl);
+			this.from = this.to = this.el = this.hitEl = this.dotsEl = undefined;
 			return this.id;
 		},
 	};
