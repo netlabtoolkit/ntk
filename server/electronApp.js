@@ -697,6 +697,22 @@ app.on('ready', function() {
 	  ).catch(function() {});
   };
   mainWindow.webContents.on('did-finish-load', sendShowDCC);
+  // View > Show Dot Grid (on by default): the canvas's dots. A class
+  // on <html>, so it's set before the page draws (patcher.scss).
+  var sendDotGrid = function() {
+	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+	  mainWindow.webContents.executeJavaScript(
+		  "document.documentElement.classList.toggle('noDotGrid', " + !!prefs.hideDotGrid + "); true;"
+	  ).catch(function() {});
+  };
+  mainWindow.webContents.on('did-finish-load', sendDotGrid);
+  // View > Zoom Out / Zoom In (Patcher.setZoom, plans/canvas-zoom.md).
+  var canvasZoom = function(kind) {
+	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+	  mainWindow.webContents.executeJavaScript(
+		  "window.app && window.app.canvasZoom && window.app.canvasZoom('" + kind + "'); true;"
+	  ).catch(function() {});
+  };
 
   // Built dynamically from whatever .ntk/.json files are in examplePatches -
   // adding a new example is just dropping a file in that folder, no menu
@@ -856,6 +872,17 @@ app.on('ready', function() {
 				  if(mainWindow) {
 					  mainWindow.webContents.toggleDevTools();
 				  }
+			  }},
+			  { type: "separator" },
+			  { label: "Zoom Out to Whole Patch", accelerator: "CmdOrCtrl+-", click: function() { canvasZoom('out'); }},
+			  { label: "Zoom In", accelerator: "CmdOrCtrl+=", click: function() { canvasZoom('in'); }},
+			  // Cmd+Shift+= (Cmd++) and Cmd+0 zoom in too, as in browsers.
+			  { label: "Zoom In", accelerator: "CmdOrCtrl+Plus", visible: false, click: function() { canvasZoom('in'); }},
+			  { label: "Actual Size", accelerator: "CmdOrCtrl+0", click: function() { canvasZoom('in'); }},
+			  { label: "Show Dot Grid", type: "checkbox", checked: !prefs.hideDotGrid, click: function(item) {
+				  prefs.hideDotGrid = !item.checked;
+				  savePrefs();
+				  sendDotGrid();
 			  }},
 			  { type: "separator" },
 			  { label: "Appearance", submenu: [

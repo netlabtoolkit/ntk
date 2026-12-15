@@ -1,6 +1,6 @@
 # Canvas zoom
 
-**Status:** plan, 2026-12-15. Not started. Replaces the open-ended zoom half of [infinite canvas](infinite-canvas.md) with a single zoomed-out view that fits the whole patch. Step 6 in the [canvas editing order](README.md#canvas-editing-order).
+**Status:** steps 1 and 2 BUILT 2026-12-15 (stage layer + eye button; zoom to fit with CSS `zoom`, Cmd+- / Cmd+= / Cmd+0, magnifier button, double-click to zoom in, saved with the patch). Also built alongside: View > Show Dot Grid, Option-drag to copy. Step 3 (readable titles when zoomed out) not started. Replaces the open-ended zoom half of [infinite canvas](infinite-canvas.md) with a single zoomed-out view that fits the whole patch. Step 6 in the [canvas editing order](README.md#canvas-editing-order).
 
 ## Contents
 

@@ -184,6 +184,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				}
 				var el = e.target.closest && e.target.closest('.widget'),
 					view = el && _.find(self.widgets, function(v) { return v.el === el; });
+				if(view && e.altKey && !e.shiftKey && !isTextField(e.target) &&
+				   ((self.zoom || 1) < 1 || $(e.target).closest('.dragHandle').length)) {
+					self.altDragCopy(view, e);
+					return;
+				}
 				if(view) {
 					if(e.shiftKey && !isTextField(e.target)) {
 						// Toggle, and don't start a drag.
@@ -298,13 +303,59 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 * Group drag: WidgetMulti's own drag calls these, and the other
 		 * selected widgets follow the one being dragged.
 		 */
+		/**
+		 * altDragCopy - Option-drag a widget (by its title, or anywhere
+		 * on it when zoomed out) to drag off a copy, leaving the original
+		 * where it was, cables and all. A selected widget brings the
+		 * rest of the selection, with the cables between them (like
+		 * Duplicate). Nothing is copied until the mouse moves, so an
+		 * Option-click is just a click. One undo step, on the drop.
+		 *
+		 * @param {object} view the widget pressed on
+		 * @param {MouseEvent} e the mousedown
+		 * @return {void}
+		 */
+		altDragCopy: function(view, e) {
+			var self = this,
+				group = _.contains(this.selection, view) ? this.selection.slice() : [view],
+				x0 = e.clientX, y0 = e.clientY;
+			// The original mustn't start dragging itself.
+			e.stopPropagation();
+			e.preventDefault();
+			if(!_.contains(this.selection, view)) { this.setSelection([view]); }
+			var move = function(ev) {
+				if(Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 4) { return; }
+				done();
+				var copies = self.pasteWidgets(self.copyOf(group), {inPlace: true}) || [],
+					lead = copies[_.indexOf(group, view)] || copies[0];
+				if(!lead) { return; }
+				// Hand the drag to the copy: a mouse-down where the press
+				// began, on the same spot of the copy (which sits exactly
+				// on the original). The mouse moves still coming drag it.
+				var grip = (self.zoom || 1) < 1 ? lead.el : (lead.$('.dragHandle')[0] || lead.el),
+					down = new MouseEvent('mousedown', {bubbles: true, cancelable: true, view: window,
+						clientX: x0, clientY: y0, screenX: e.screenX, screenY: e.screenY, button: 0, buttons: 1});
+				grip.dispatchEvent(down);
+				grip.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, cancelable: true, view: window,
+					clientX: ev.clientX, clientY: ev.clientY, screenX: ev.screenX, screenY: ev.screenY, button: 0, buttons: 1}));
+			};
+			var done = function() {
+				document.removeEventListener('mousemove', move, true);
+				document.removeEventListener('mouseup', done, true);
+			};
+			document.addEventListener('mousemove', move, true);
+			document.addEventListener('mouseup', done, true);
+		},
 		groupDragStart: function(view) {
 			this.groupDrag = null;
 			if(this.selection.length < 2 || !_.contains(this.selection, view)) { return; }
+			// Canvas positions (offsetLeft/Top), not jQuery's position(),
+			// which is in screen pixels and shrinks when zoomed out.
+			var at = function(v) { return {left: v.el.offsetLeft, top: v.el.offsetTop}; };
 			this.groupDrag = {
-				start: view.$el.position(),
+				start: at(view),
 				others: _.map(_.without(this.selection, view), function(v) {
-					return {view: v, start: v.$el.position()};
+					return {view: v, start: at(v)};
 				}),
 			};
 		},
@@ -381,7 +432,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 * @param {object} snapshot
 		 * @return {void}
 		 */
-		pasteWidgets: function(snapshot) {
+		pasteWidgets: function(snapshot, options) {
+			options = options || {};
 			if(window.app.monitoring && window.app.monitoring.active) {
 				window.app.vent.trigger('Monitor:blockedEdit');
 				return;
@@ -405,11 +457,15 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			};
 			while(taken(dx) && dx < STEP * 20) { dx += STEP; }
 			dy = dx;
+			// Option-drag (altDragCopy): right where the originals are,
+			// to be dragged off.
+			if(options.inPlace) { dx = dy = 0; }
 			// Out of sight there? Then the top left of the view.
 			var region = document.getElementById('patcherRegion'),
 				origin = this.gridOrigin(),
-				view = {left: origin.x, top: origin.y, right: origin.x + region.clientWidth, bottom: origin.y + region.clientHeight};
-			if(maxL + dx < view.left || minL + dx > view.right - 100 || maxT + dy < view.top || minT + dy > view.bottom - 100) {
+				z = this.zoom || 1,
+				view = {left: origin.x, top: origin.y, right: origin.x + region.clientWidth / z, bottom: origin.y + region.clientHeight / z};
+			if(!options.inPlace && maxL + dx < view.left || minL + dx > view.right - 100 || maxT + dy < view.top || minT + dy > view.bottom - 100) {
 				dx = origin.x + this.GRID_START_LEFT - minL;
 				dy = origin.y + this.GRID_START_TOP - minT;
 			}
@@ -459,11 +515,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			window.app.patchDirty = true;
 			this.setSelection(newViews);
 			this.updateCanvasExtent();
-			this.recordEdit();
+			// An Option-drag is recorded once, when it's dropped.
+			if(!options.inPlace) { this.recordEdit(); }
 			if(switchedOff) {
 				this.showToast(switchedOff === 1 && newViews.length === 1 ?
 					'Copy is switched off - tick it to connect' : 'Board widgets copied switched off - tick to connect');
 			}
+			return newViews;
 		},
 		/**
 		 * clipboardAction - Edit > Cut / Copy / Paste / Select All
@@ -636,6 +694,15 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			window.app.vent.on('Canvas:overview', this.showOverview, this);
 			this.stageLayer();
 			window.app.vent.on('Canvas:toggleStage', function() { self.setStageHidden(!self.stageHidden); });
+			window.app.vent.on('Canvas:toggleZoom', function() { self.toggleZoom(); });
+			window.app.canvasZoom = function(kind) {
+				if(kind === 'out') { self.zoomOut(); } else if(kind === 'in') { self.zoomIn(); } else { self.toggleZoom(); }
+			};
+			// Zoomed out: double-click a spot to zoom back in there.
+			$(scroller).on('dblclick', function(e) {
+				if((self.zoom || 1) < 1) { e.preventDefault(); self.zoomIn({x: e.clientX, y: e.clientY}); }
+			});
+
 
 			// The canvas grows as widgets move out: checked after every
 			// mouse-up (a widget dropped or a panel closed), on resize,
@@ -689,10 +756,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				scroller = canvas && canvas.parentNode;
 			if(!canvas || !scroller) { return; }
 			var margin = this.canvasMargin || (this.canvasMargin = {x: 0, y: 0}),
-				cw = scroller.clientWidth, ch = scroller.clientHeight,
+				z = this.zoom || 1,
+				// Everything here is in canvas coordinates (see setZoom).
+				cw = scroller.clientWidth / z, ch = scroller.clientHeight / z,
 				halfX = Math.round(cw / 2), halfY = Math.round(ch / 2),
 				// The visible area, in canvas coordinates.
-				viewL = scroller.scrollLeft - margin.x, viewT = scroller.scrollTop - margin.y,
+				viewL = scroller.scrollLeft / z - margin.x, viewT = scroller.scrollTop / z - margin.y,
 				minL = viewL, minT = viewT, maxR = viewL + cw, maxB = viewT + ch;
 			_.each(this.widgets, function(view) {
 				var el = view && view.el;
@@ -730,12 +799,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				margin.x = mx; margin.y = my;
 				canvas.style.marginLeft = mx + 'px';
 				canvas.style.marginTop = my + 'px';
-				scroller.style.backgroundPosition = (mx % 20 + 10) + 'px ' + (my % 20 + 10) + 'px';
 				// The same part of the canvas stays in view.
 				this.ignoreScroll = true;
-				scroller.scrollLeft += dx;
-				scroller.scrollTop += dy;
+				scroller.scrollLeft += dx * z;
+				scroller.scrollTop += dy * z;
 			}
+			// Dots line up with the origin (scaled with the canvas).
+			scroller.style.backgroundPosition = ((margin.x % 20 + 10) * z) + 'px ' + ((margin.y % 20 + 10) * z) + 'px';
 		},
 		/**
 		 * showOverview - scroll so the top-left-most widget sits where
@@ -756,19 +826,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				minT = Math.min(minT, el.offsetTop);
 			});
 			if(minL === Infinity) { minL = this.GRID_START_LEFT; minT = this.GRID_START_TOP; }
+			var z = this.zoom || 1;
 			scroller.scrollTo({
-				left: Math.max(0, margin.x + minL - this.GRID_START_LEFT),
-				top: Math.max(0, margin.y + minT - this.GRID_START_TOP),
+				left: Math.max(0, (margin.x + minL - this.GRID_START_LEFT) * z),
+				top: Math.max(0, (margin.y + minT - this.GRID_START_TOP) * z),
 				behavior: instant === true ? 'auto' : 'smooth',
 			});
 		},
-		/**
-		 * gridOrigin - where the visible part of the canvas starts: new
-		 * widgets go on the grid there, not back at the canvas's
-		 * top-left while you're panned away.
-		 *
-		 * @return {object} {x, y}
-		 */
 		/**
 		 * stageLayer - the stage (plans/canvas-zoom.md): display boxes
 		 * (.detachedEl - Text's display, Image, Video, HTML, Knob's and
@@ -816,8 +880,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		restoreView: function(view) {
 			var scroller = document.getElementById('patcherRegion');
 			if(!scroller) { return; }
+			// A patch opens at 100% (zoomed out again below if it was
+			// saved that way), with the stage as it was saved.
+			if((this.zoom || 1) !== 1) { this.setZoom(1); }
 			this.setStageHidden(!!(view && view.stageHidden));
 			this.updateCanvasExtent();
+			if(view && view.zoomedOut) { this.zoomOut(); return; }
 			if(view && isFinite(view.x) && isFinite(view.y)) {
 				// Twice: the first scroll can reach past the canvas as
 				// it was, and the canvas grows to the view.
@@ -837,10 +905,155 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				});
 			if(hidden) { this.showOverview(true); }
 		},
+		/**
+		 * gridOrigin - where the visible part of the canvas starts, in
+		 * canvas coordinates: new widgets go on the grid there, not back
+		 * at the canvas's top-left while you're panned away.
+		 *
+		 * @return {object} {x, y}
+		 */
 		gridOrigin: function() {
 			var scroller = document.getElementById('patcherRegion'),
-				margin = this.canvasMargin || {x: 0, y: 0};
-			return {x: scroller ? scroller.scrollLeft - margin.x : 0, y: scroller ? scroller.scrollTop - margin.y : 0};
+				margin = this.canvasMargin || {x: 0, y: 0},
+				z = this.zoom || 1;
+			return {x: scroller ? scroller.scrollLeft / z - margin.x : 0, y: scroller ? scroller.scrollTop / z - margin.y : 0};
+		},
+		/**
+		 * Zoom (plans/canvas-zoom.md step 2): two states, 100% and
+		 * zoomed out, where the whole patch fits the window (at 25% to
+		 * 50%). CSS zoom on .widgets scales the widgets and cables; the
+		 * stage (display boxes) is beside it and doesn't scale.
+		 *
+		 * Canvas coordinates (widget offsetLeft/Top, saved positions,
+		 * cable ends) don't change with zoom. Screen measurements do:
+		 * #patcherRegion's scroll position and size are screen pixels,
+		 * and the canvas's margin is scaled with it, so
+		 * canvas x = scrollLeft / zoom - margin.x.
+		 *
+		 * Zoomed out is for arranging: pan, select, drag (anywhere on a
+		 * widget), delete, cut / copy / paste. The widgets' own controls
+		 * don't take the mouse (CSS, .zoomedOut), the stage is hidden,
+		 * and a double-click zooms back in there.
+		 */
+		ZOOM_MIN: 0.25,
+		ZOOM_MAX_OUT: 0.5,
+		/**
+		 * fitZoom - the scale that fits every widget in the window, from
+		 * ZOOM_MIN to ZOOM_MAX_OUT.
+		 *
+		 * @return {object} {z, box} box = the widgets' extent in canvas coordinates
+		 */
+		fitZoom: function() {
+			var region = document.getElementById('patcherRegion'),
+				box = this.widgetsExtent(),
+				usable = this.usableView(region),
+				z = this.ZOOM_MAX_OUT;
+			if(box) {
+				var pad = 40;
+				z = Math.min(usable.width / (box.right - box.left + pad * 2), usable.height / (box.bottom - box.top + pad * 2));
+				z = Math.max(this.ZOOM_MIN, Math.min(this.ZOOM_MAX_OUT, z));
+			}
+			return {z: z, box: box};
+		},
+		// Every widget's extent, in canvas coordinates (null for none).
+		widgetsExtent: function() {
+			var box = null;
+			_.each(this.widgets, function(view) {
+				var el = view && view.el;
+				if(!el || !el.offsetParent) { return; }
+				var l = el.offsetLeft, t = el.offsetTop, r = l + el.offsetWidth, b = t + el.offsetHeight;
+				box = box ? {left: Math.min(box.left, l), top: Math.min(box.top, t), right: Math.max(box.right, r), bottom: Math.max(box.bottom, b)}
+					: {left: l, top: t, right: r, bottom: b};
+			});
+			return box;
+		},
+		// The part of the window the patch can be seen in, in screen
+		// pixels from #patcherRegion's top left: right of the toolbar,
+		// left of the round buttons (and the Add Widgets panel, when
+		// it's open - the buttons sit beside it).
+		usableView: function(region) {
+			var left = 80,
+				right = ($('.addWidgets').hasClass('open') ? 250 : 0) + 80,
+				width = Math.max(100, (region ? region.clientWidth : 900) - left - right),
+				height = Math.max(100, region ? region.clientHeight : 700);
+			return {left: left, width: width, height: height};
+		},
+		/**
+		 * setZoom - change the scale, keeping a screen point over the
+		 * same spot on the canvas (or, zooming out, centering the patch).
+		 *
+		 * @param {number} z new scale (1 = 100%)
+		 * @param {object} [anchor] {x, y} screen point to keep in place
+		 * @param {object} [box] canvas rect to center instead of an anchor
+		 * @return {void}
+		 */
+		setZoom: function(z, anchor, box) {
+			var region = document.getElementById('patcherRegion'),
+				canvas = this.canvasEl;
+			if(!region || !canvas) { return; }
+			var oldZ = this.zoom || 1,
+				margin = this.canvasMargin || {x: 0, y: 0},
+				rr = region.getBoundingClientRect(),
+				ax = anchor ? anchor.x - rr.left : region.clientWidth / 2,
+				ay = anchor ? anchor.y - rr.top : region.clientHeight / 2,
+				// The canvas point under the anchor before the change.
+				px = (region.scrollLeft + ax) / oldZ - margin.x,
+				py = (region.scrollTop + ay) / oldZ - margin.y,
+				wasOut = oldZ < 1, out = z < 1;
+
+			this.zoom = z;
+			canvas.style.zoom = z === 1 ? '' : z;
+			$(region).toggleClass('zoomedOut', out);
+			$('body').toggleClass('canvasZoomedOut', out);
+			$('.toggleZoom').toggleClass('pressed', out)
+				.attr('title', out ? 'Zoom back in (Cmd+0, or double-click a spot)' : 'Zoom out to the whole patch (Cmd+-)');
+			// Zoomed out, a widget drags from anywhere on it.
+			_.each(this.widgets, function(view) {
+				if(view && view.$el && view.$el.data('ui-draggable')) {
+					view.$el.draggable('option', 'handle', out ? false : '.dragHandle');
+				}
+			});
+			// The stage hides while zoomed out; the eye button can still
+			// show it. Back at 100%, it's as it was.
+			if(out && !wasOut) {
+				this.stageHiddenBeforeZoom = !!this.stageHidden;
+				this.setStageHidden(true);
+			}
+			else if(!out && wasOut) {
+				this.setStageHidden(!!this.stageHiddenBeforeZoom);
+			}
+			// The dot grid scales too.
+			var dot = 20 * z;
+			region.style.backgroundSize = dot + 'px ' + dot + 'px';
+
+			this.canvasWidth = this.canvasHeight = null;   // re-size for the new scale
+			this.updateCanvasExtent();
+			margin = this.canvasMargin || margin;
+			this.ignoreScroll = true;
+			if(box) {
+				var usable = this.usableView(region),
+					cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+				region.scrollLeft = (margin.x + cx) * z - (usable.left + usable.width / 2);
+				region.scrollTop = (margin.y + cy) * z - usable.height / 2;
+			}
+			else {
+				region.scrollLeft = (margin.x + px) * z - ax;
+				region.scrollTop = (margin.y + py) * z - ay;
+			}
+			this.updateCanvasExtent();
+		},
+		// Zoom out to the whole patch.
+		zoomOut: function() {
+			var fit = this.fitZoom();
+			this.setZoom(fit.z, null, fit.box);
+		},
+		// Back to 100%, keeping the point under anchor (screen) in place.
+		zoomIn: function(anchor) {
+			if((this.zoom || 1) === 1) { return; }
+			this.setZoom(1, anchor);
+		},
+		toggleZoom: function(anchor) {
+			if((this.zoom || 1) < 1) { this.zoomIn(anchor); } else { this.zoomOut(); }
 		},
 		onExternalAddWidget: function(widgetType, addedFromLoader, wid) {
 			// Structural patch edits are blocked while monitoring (see
@@ -851,6 +1064,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				window.app.vent.trigger('Monitor:blockedEdit');
 				return;
 			}
+
+			// Zoomed out, adding a widget zooms back in first, so it's
+			// placed in view and seen at full size.
+			if(!addedFromLoader && (this.zoom || 1) < 1) { this.zoomIn(); }
 
 			var newWidget,
 				serverAddress = window.location.host;

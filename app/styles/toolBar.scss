@@ -524,7 +524,7 @@
 		-webkit-user-select: none;
 		user-select: none;
 
-		.showOverview, .toggleStage, .openAddWidgets, .openSettings {
+		.showOverview, .toggleZoom, .toggleStage, .openAddWidgets, .openSettings {
 			position: relative;
 			float: left;
 			width: 50px;
@@ -548,12 +548,23 @@
 				top: -12%;
 			}
 		}
-		.showOverview, .toggleStage {
+		.showOverview, .toggleZoom, .toggleStage {
 			display: flex;
 			align-items: center;
 			justify-content: center;
 			cursor: pointer;
 			svg { display: block; }
+		}
+		// Zoomed out (Patcher.setZoom): pressed, with a + to zoom back in.
+		.toggleZoom {
+			.zoomInIcon { display: none; }
+			&.pressed {
+				background-color: #4a90e2;
+				border-color: #4a90e2;
+				color: #fff;
+				.zoomOutIcon { display: none; }
+				.zoomInIcon { display: block; }
+			}
 		}
 		// Stage hidden (Patcher.setStageHidden): pressed, eye crossed out.
 		.toggleStage {

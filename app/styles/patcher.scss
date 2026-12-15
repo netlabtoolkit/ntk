@@ -66,6 +66,20 @@
 	background-size: 20px 20px;
 	background-attachment: local;
 }
+// View > Show Dot Grid unticked (electronApp.js).
+.noDotGrid #patcherRegion {
+	background-image: none;
+}
+// Zoomed out (Patcher.setZoom, plans/canvas-zoom.md): for arranging.
+// The widgets' own controls don't take the mouse - a press anywhere on
+// a widget selects and drags it - and a double-click zooms back in.
+// Cables stay clickable.
+#patcherRegion.zoomedOut .widget * {
+	pointer-events: none !important;
+}
+#patcherRegion.zoomedOut .widget {
+	cursor: move;
+}
 // A presentation is the stage only: no dots.
 #patcherRegion:fullscreen {
 	background-image: none;

@@ -22,6 +22,7 @@ function( app, Backbone, Template, Widgets ) {
             'click .openAddWidgets': 'toggleAddWidgetsPanel',
             'click .showOverview': 'showOverview',
             'click .toggleStage': 'toggleStage',
+            'click .toggleZoom': 'toggleZoom',
             'click .openSettings': 'toggleSettingsPanel',
             'change .defaultDeviceType': 'defaultDeviceTypeChange',
             'change .defaultDeviceAddress': 'defaultDeviceServerChange',
@@ -809,6 +810,9 @@ function( app, Backbone, Template, Widgets ) {
 		},
 		toggleStage: function() {
 			window.app.vent.trigger('Canvas:toggleStage');
+		},
+		toggleZoom: function() {
+			window.app.vent.trigger('Canvas:toggleZoom');
 		},
 		toggleAddWidgetsPanel: function toggleAddWidgets() {
 			this.$('.menuBar, .addWidgets').toggleClass('open');

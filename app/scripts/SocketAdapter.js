@@ -353,8 +353,11 @@ function( Backbone ) {
 				if(patcher && patcher.gridOrigin) {
 					var origin = patcher.gridOrigin();
 					saveConfig.view = {x: Math.round(origin.x), y: Math.round(origin.y)};
-					// The toolbar's Stage button (Patcher.setStageHidden).
-					if(patcher.stageHidden) { saveConfig.view.stageHidden = true; }
+					// The toolbar's Stage button (Patcher.setStageHidden) -
+					// as it was before zooming out, which hides the stage.
+					var zoomedOut = (patcher.zoom || 1) < 1;
+					if(zoomedOut ? patcher.stageHiddenBeforeZoom : patcher.stageHidden) { saveConfig.view.stageHidden = true; }
+					if(zoomedOut) { saveConfig.view.zoomedOut = true; }
 				}
 
 				saveConfig = {patch: saveConfig};
