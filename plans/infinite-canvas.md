@@ -54,6 +54,8 @@ establishes a positioned container. That's what has to change.
 
 ## Out of scope for the panning pass: zoom
 
+**Superseded 2026-12-15 by [canvas zoom](canvas-zoom.md):** zoom out fits the whole patch (25%-50%), display boxes on a separate stage layer.
+
 The harder half. Needs `transform: scale()` plus correcting every
 mouse-coordinate calculation for the zoom factor (drag, cable drawing) —
 a classic source of subtle off-by-scale bugs. Noted separately, not part

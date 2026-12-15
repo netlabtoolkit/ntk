@@ -300,7 +300,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
      (~2020) and puts one SVG per line on the body, against pan / zoom;
      node-editor frameworks (Drawflow, Rete.js, LiteGraph) would replace
      the whole canvas.
-6. **Zoom** ([infinite canvas](infinite-canvas.md), zoom half). The
+6. **Zoom** ([canvas zoom](canvas-zoom.md), planned 2026-12-15: zoom out fits the whole patch (25%-50%), display boxes move to a separate stage layer that can be hidden; the stage layer and its toggle come first). Earlier note: ([infinite canvas](infinite-canvas.md), zoom half). The
    hardest interaction piece: cables, jQuery UI dragging and the on-canvas
    boxes (Text, Image, Knob, Button, Video) all do pixel maths a scale
    factor breaks. After selection and paste, so their maths is settled and
