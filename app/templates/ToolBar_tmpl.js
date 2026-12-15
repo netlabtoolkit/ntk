@@ -48,7 +48,7 @@
 	<div class="deviceStatusExplanation"></div>
 </div>
 <div class="networkInfo">
-	<div class="wifiInfo">For more information about connecting to your device over WiFi, go to <a href="https://www.netlabtoolkit.org/wifi-connections/" target="_blank">https://www.netlabtoolkit.org/wifi-connections/</a></div>
+	<div class="wifiInfo"><a href="https://www.netlabtoolkit.org/wifi-connections/" target="_blank">Help connecting over WiFi</a></div>
 </div>
 <span id="messages"></span>
 </div>
