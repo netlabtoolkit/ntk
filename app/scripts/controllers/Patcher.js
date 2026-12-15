@@ -363,7 +363,17 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			var x = function(w) { return byWid[w].el.offsetLeft; },
 				y = function(w) { return byWid[w].el.offsetTop; },
 				height = function(w) { return up20(byWid[w].el.offsetHeight + ROW_GAP); },
-				wids = _.sortBy(_.keys(byWid), function(w) { return y(w) * 100000 + x(w); });
+				// Reading order: widgets within about half a widget's
+				// height of each other count as one row, left to right
+				// within it - a slightly uneven row keeps its order.
+				wids = (function() {
+					var byY = _.sortBy(_.keys(byWid), y), rows = [], row = null;
+					_.each(byY, function(w) {
+						if(!row || y(w) - y(row[0]) > 80) { row = []; rows.push(row); }
+						row.push(w);
+					});
+					return _.flatten(_.map(rows, function(r) { return _.sortBy(r, x); }));
+				})();
 
 			// Connected groups, top first.
 			var seen = {}, groups = [];
@@ -448,10 +458,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// and the one whose overall shape best fits the window wins -
 			// four separate pairs come out 2 x 2, not one tall column
 			// (Phil, 2026-12-15).
+			// Groups (and unwired widgets) in reading order of their first
+			// widget, so a row of widgets stays in its order.
 			var laidOut = [];
-			_.each(groups, function(group) { if(group.length > 1) { laidOut.push(layoutGroup(group)); } });
 			_.each(groups, function(group) {
-				if(group.length === 1) {
+				if(group.length > 1) { laidOut.push(layoutGroup(group)); }
+				else {
 					var one = {}; one[group[0]] = {x: 0, y: 0};
 					laidOut.push({place: one, width: 160, height: height(group[0]) - ROW_GAP});
 				}
@@ -470,13 +482,20 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					});
 					return {spots: spots, width: w, height: rowY + rowH};
 				};
+			// The fewest rows that fit across the window: a row stays a
+			// row, and wraps only when it's too wide (Phil, 2026-12-15 -
+			// picking the most compact block turned a row of four into
+			// 2 x 2). If nothing fits across, the narrowest.
 			var best = null, widths = [], run = 0;
 			_.each(laidOut, function(g) { run += up20(g.width + GROUP_GAP); widths.push(run); });
 			_.each(widths, function(maxW) {
-				var p = pack(maxW),
-					fit = Math.max(p.width / viewW, p.height / viewH);   // how far it'd have to shrink to fit
-				if(!best || fit < best.fit - 0.001 || (Math.abs(fit - best.fit) <= 0.001 && p.height < best.height)) {
-					best = p; best.fit = fit;
+				var p = pack(maxW);
+				p.fits = p.width <= viewW;
+				if(!best ||
+				   (p.fits && !best.fits) ||
+				   (p.fits && best.fits && p.width > best.width) ||
+				   (!p.fits && !best.fits && p.width < best.width)) {
+					best = p;
 				}
 			});
 
@@ -1218,12 +1237,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				}
 				return;
 			}
-			var origin = this.gridOrigin(),
-				hidden = _.some(this.widgets, function(v) {
-					var l = parseFloat(v.model.get('offsetLeft')), t = parseFloat(v.model.get('offsetTop'));
-					return l < origin.x || t < origin.y;
-				});
-			if(hidden) { this.showOverview(true); }
+			// No saved view (an example, or a patch from before views
+			// were saved): start at the patch's top-left widget. Only
+			// checking for widgets left of / above the view missed a
+			// patch opened while panned far up and left - its widgets
+			// were all off to the right and below, and the canvas
+			// looked empty (2026-12-15).
+			this.showOverview(true);
 		},
 		/**
 		 * gridOrigin - where the visible part of the canvas starts, in
