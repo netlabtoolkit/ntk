@@ -706,6 +706,15 @@ app.on('ready', function() {
 	  ).catch(function() {});
   };
   mainWindow.webContents.on('did-finish-load', sendDotGrid);
+  // View > Snap to Grid (on by default): dragged widgets land on the
+  // dots; holding Cmd while dragging moves freely (WidgetMulti).
+  var sendSnap = function() {
+	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+	  mainWindow.webContents.executeJavaScript(
+		  "window.ntkSnapToGrid = " + !prefs.noSnapToGrid + "; true;"
+	  ).catch(function() {});
+  };
+  mainWindow.webContents.on('did-finish-load', sendSnap);
   // View > Zoom Out / Zoom In (Patcher.setZoom, plans/canvas-zoom.md).
   var canvasZoom = function(kind) {
 	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
@@ -879,6 +888,11 @@ app.on('ready', function() {
 			  // Cmd+Shift+= (Cmd++) and Cmd+0 zoom in too, as in browsers.
 			  { label: "Zoom In", accelerator: "CmdOrCtrl+Plus", visible: false, click: function() { canvasZoom('in'); }},
 			  { label: "Actual Size", accelerator: "CmdOrCtrl+0", click: function() { canvasZoom('in'); }},
+			  { label: "Snap to Grid", type: "checkbox", checked: !prefs.noSnapToGrid, click: function(item) {
+				  prefs.noSnapToGrid = !item.checked;
+				  savePrefs();
+				  sendSnap();
+			  }},
 			  { label: "Show Dot Grid", type: "checkbox", checked: !prefs.hideDotGrid, click: function(item) {
 				  prefs.hideDotGrid = !item.checked;
 				  savePrefs();

@@ -18,6 +18,15 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
     // sits over it, and dragging that neighbour aside reveals it.
     var OPEN_PANEL_Z = 1;
 
+	// The canvas dots are 20 canvas pixels apart (patcher.scss), with one
+	// on every multiple of 20 (Patcher.updateCanvasExtent keeps the
+	// canvas margin a multiple of 20).
+	var GRID_SNAP = 20,
+		// The visible card (title + body) starts this far right of the
+		// widget's own corner - the inlet column is left of it. Snapping
+		// puts the card's top-left corner on a dot.
+		CARD_LEFT = 25;
+
     /**
      * Widget view base class
      *
@@ -359,6 +368,16 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 						var sc = document.getElementById('patcherRegion');
 						ui.position.left = d.left + (e.clientX - d.x + (sc ? sc.scrollLeft - d.sl : 0)) / d.z;
 						ui.position.top = d.top + (e.clientY - d.y + (sc ? sc.scrollTop - d.st : 0)) / d.z;
+					}
+					// Snap to Grid (View menu, on unless unticked): the
+					// card's top-left corner lands on a canvas dot (every
+					// 20 canvas pixels). Holding Cmd (Ctrl on Windows) moves it
+					// freely - Option is taken: Option-drag copies. In a
+					// group drag the others follow by the same amount, so
+					// they keep their spacing.
+					if(window.ntkSnapToGrid !== false && !e.metaKey && !e.ctrlKey) {
+						ui.position.left = Math.round((ui.position.left + CARD_LEFT) / GRID_SNAP) * GRID_SNAP - CARD_LEFT;
+						ui.position.top = Math.round(ui.position.top / GRID_SNAP) * GRID_SNAP;
 					}
 					updateCables.call(this, e, ui);
 					window.app.Patcher.Controller.groupDragMove(this, ui.position);
