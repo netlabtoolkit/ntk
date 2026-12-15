@@ -1090,7 +1090,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		 *
 		 * @return {void}
 		 */
-		updateCanvasExtent: function() {
+		updateCanvasExtent: function(alsoView) {
 			var canvas = this.canvasEl,
 				scroller = canvas && canvas.parentNode;
 			if(!canvas || !scroller) { return; }
@@ -1102,6 +1102,15 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				// The visible area, in canvas coordinates.
 				viewL = scroller.scrollLeft / z - margin.x, viewT = scroller.scrollTop / z - margin.y,
 				minL = viewL, minT = viewT, maxR = viewL + cw, maxB = viewT + ch;
+			// A view about to be scrolled to (showOverview): room for it
+			// now, so the canvas doesn't grow under the smooth scroll and
+			// end it short.
+			if(alsoView) {
+				minL = Math.min(minL, alsoView.left);
+				minT = Math.min(minT, alsoView.top);
+				maxR = Math.max(maxR, alsoView.left + cw);
+				maxB = Math.max(maxB, alsoView.top + ch);
+			}
 			_.each(this.widgets, function(view) {
 				var el = view && view.el;
 				if(!el || !el.offsetParent) { return; }
@@ -1166,9 +1175,17 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			});
 			if(minL === Infinity) { minL = this.GRID_START_LEFT; minT = this.GRID_START_TOP; }
 			var z = this.zoom || 1;
+			// The top-left widget lands GRID_START_LEFT / TOP screen pixels
+			// in, zoomed or not: in canvas units that's less when zoomed
+			// out, or it sat under the left toolbar (Phil, 2026-12-15).
+			var inL = this.GRID_START_LEFT / z, inT = this.GRID_START_TOP / z;
+			// Room for that view first, so the canvas doesn't grow under
+			// the smooth scroll and end it short.
+			this.updateCanvasExtent({left: minL - inL, top: minT - inT});
+			margin = this.canvasMargin || margin;
 			scroller.scrollTo({
-				left: Math.max(0, (margin.x + minL - this.GRID_START_LEFT) * z),
-				top: Math.max(0, (margin.y + minT - this.GRID_START_TOP) * z),
+				left: Math.max(0, (margin.x + minL - inL) * z),
+				top: Math.max(0, (margin.y + minT - inT) * z),
 				behavior: instant === true ? 'auto' : 'smooth',
 			});
 		},
