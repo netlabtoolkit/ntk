@@ -74,16 +74,7 @@ npm run electron
 ```
 Note: if you've made any changes or this is the first time you are running it, you should rerun "npm run build" before "npm run electron".
 
-To run NTK as a **standard command-line web server** (no Electron window, connect with any browser):
-
-```
-npm start
-```
-
-To run NTK as a **live-reload development server**, run:
-```
-npm run dev
-```
+NTK runs only as the desktop app: the browser version (`npm start`) was removed with socket.io in 2026-12 (see `plans/socketio-removal.md`).
 
 To Build a Distributable Application
 ---------------------
@@ -96,7 +87,7 @@ This will place the distributable builds in a folder named "packaged" in the mai
 
 This builds the Apple Silicon (arm64) Mac app, signed and notarized when the signing identity and notarization profile are on the machine. `npm run package:win` builds the Windows zip on a Mac (unsigned, without serial support).
 
-Note: the packaged app bundles its own snapshot of the code (`app.asar`), separate from the `server/dist` folder used by `npm run electron`/`npm run dev`. Running `npm run build` on its own will *not* update an already-built package - rerun `npm run package` (or `npm run package:dev` for a faster unsigned build, skipping signing/notarization) any time you want a packaged build to reflect source changes.
+Note: the packaged app bundles its own snapshot of the code (`app.asar`), separate from the `server/dist` folder used by `npm run electron`. Running `npm run build` on its own will *not* update an already-built package - rerun `npm run package` (or `npm run package:dev` for a faster unsigned build, skipping signing/notarization) any time you want a packaged build to reflect source changes.
 
 
 Creating a New Widget

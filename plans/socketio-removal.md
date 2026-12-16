@@ -19,9 +19,14 @@
    reload, serial port list, device status. Board-tested by Phil
    2026-12-16 on a XIAO ESP32-S3: inputs and outputs, controlled, Push,
    Monitor, standalone, unplugging and replugging - all working.
-2. **Drop multi-client and browser access** (`npm start`, `cli.js`, the
-   bookkeeping for several windows in `nlMultiClientSync`).
-3. **Remove the socket.io package** (clears the last Dependabot alerts).
+2. **Drop browser access.** DONE 2026-12-16: `npm start`, `npm run dev`,
+   `npm run debug`, `server/cli.js`, `buildScripts/liveReload.js` and the
+   unused `HubAdapter.js` are gone. `nlMultiClientSync`'s broadcast
+   calls stay: with one window they simply reach no one, and taking them
+   out can wait for the wiring rebuild.
+3. **Remove the socket.io package.** DONE 2026-12-16 (45 packages fewer
+   in `server/node_modules`). The Dependabot alerts close once this
+   reaches the default branch.
 4. **Optional: replace Express** with Electron's protocol handler and
    IPC, so port 9001 goes away.
 5. **Test everything**, including the Windows build and the signed Mac

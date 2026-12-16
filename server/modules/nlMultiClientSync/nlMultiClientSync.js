@@ -203,7 +203,6 @@ module.exports = function(options) {
 	};
 
 	MultiClientSync.prototype = {
-		clients: [],
 		/**
 		 * pruneHardwareModelIfUnused - closes and drops a hardware-model
 		 * instance (e.g. the NetworkModel/etherport-client behind a
