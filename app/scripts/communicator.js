@@ -1,10 +1,8 @@
 define([
 	'backbone',
 	'backbone.marionette',
-	//'SocketAdapter',
-	'HubAdapter',
 ],
-function( Backbone, Marionette, SocketAdapter, HubAdapter ) {
+function( Backbone, Marionette ) {
     'use strict';
 
 	var Communicator = Backbone.Marionette.Controller.extend({

@@ -29,23 +29,29 @@ function(){
 		 * @param {function} callback
 		 * @param {object} context
 		 */
-		registerFrameCallback: function(callback, context) {
-			var indexIfExists = this.originalCallbacks.indexOf(callback);
-
-			if(indexIfExists >= 0) {
-				this.frameCallbacks[indexIfExists] = callback;
-				this.frameContexts[indexIfExists] = context;
-				this.originalCallbacks[indexIfExists] = callback;
+		// A callback is one function for one widget: (callback, context)
+		// together. By the function alone, every widget registering a
+		// method from its class (NeoPixel's renderPreview) replaced the
+		// one before it, so only the newest NeoPixel animated on screen
+		// (found 2026-12-14 pasting a NeoPixel) - and removing one widget
+		// stopped another's.
+		indexOfCallback: function(callback, context) {
+			for(var i=0; i<this.originalCallbacks.length; i++) {
+				if(this.originalCallbacks[i] === callback && this.frameContexts[i] === context) {
+					return i;
+				}
 			}
-			else {
+			return -1;
+		},
+		registerFrameCallback: function(callback, context) {
+			if(this.indexOfCallback(callback, context) < 0) {
 				this.frameCallbacks.push(callback);
 				this.frameContexts.push(context);
 				this.originalCallbacks.push(callback);
 			}
-
 		},
 		removeFrameCallback: function(callback, context) {
-			var callbackIndex = this.originalCallbacks.indexOf(callback);
+			var callbackIndex = this.indexOfCallback(callback, context);
 
 			if(callbackIndex >= 0) {
 				this.frameCallbacks.splice(callbackIndex, 1);

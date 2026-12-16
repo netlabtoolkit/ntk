@@ -22,22 +22,24 @@ Encoder needs a board running NTK's CircuitPython Firmata firmware, which is inc
 
 ## Wiring
 
-An encoder has two signal pins, usually labelled **A** and **B** (or **CLK** and **DT** on a module), plus ground. The widget's defaults are **D1** and **D2**, which is the Grove port marked **D1/A1** on the Seeed Grove Shield for XIAO (the board with eight Grove ports). Its other digital Grove ports work too: each one's pins are the port's own pin and the next one up, so **D0/A0** is D0 and D1, and **D8/A8** is D8 and D9.
+An encoder has two signal pins, usually labelled **A** and **B** (or **CLK** and **DT** on a module), plus ground. The widget's defaults are **D6** and **D7**, which is the Grove port marked **UART** on the Seeed XIAO expansion board.
 
 **Grove encoder on the Seeed XIAO expansion board** (the board with the OLED screen and clock):
 
 - Plug the encoder into the Grove port marked **UART**. It's the only Grove port on this board with two free signal pins: **A0-D0** has just one, and the two **IIC** ports are the I2C bus the screen and clock use.
-- Set the widget's pin fields to **D6** (top) and **D7** (bottom). Typing D6 in the top field fills in D7 below it.
+- The widget's pin fields are already **D6** (top) and **D7** (bottom).
 - Nothing else can use D6 or D7 at the same time, so move a servo or other output to another pin, such as **D0** on the A0-D0 port.
 - The Grove encoder's knob can be pressed, but the module doesn't connect the press to its Grove cable. Use the expansion board's own button instead: a **DigitalIn** on **D1** (the button marked "Button(D1)"), with **pull-up unticked** - this button is wired to 3.3V, so with pull-up on it reads backwards. Or solder a wire from the encoder's switch to a free pin, as described below.
+
+**Grove encoder on the Seeed Grove Shield for XIAO** (the board with eight Grove ports): plug it into a digital Grove port and set the top pin field to that port's pin. Each port's pins are its own pin and the next one up, so **D1/A1** is D1 and D2, **D0/A0** is D0 and D1, and **D8/A8** is D8 and D9. Typing the top pin fills in the bottom one.
 
 **Bare encoder** (three pins in a row, A–C–B, with the common pin in the middle):
 
 | Encoder | Board |
 |---|---|
-| A (outer pin) | D1 |
+| A (outer pin) | D6 |
 | C (middle pin) | GND |
-| B (outer pin) | D2 |
+| B (outer pin) | D7 |
 
 Add a 10k resistor from each signal pin to 3V3 if the count doesn't move or jumps around.
 
@@ -45,15 +47,15 @@ Add a 10k resistor from each signal pin to 3V3 if the count doesn't move or jump
 
 | Module | Board |
 |---|---|
-| CLK | D1 |
-| DT | D2 |
+| CLK | D6 |
+| DT | D7 |
 | + | 3V3 |
 | GND | GND |
 | SW | any free pin, read with a DigitalIn widget |
 
 Power a module from **3V3, never 5V**: its built-in resistors connect to whatever it's powered from, and the board's pins aren't made for 5V.
 
-It doesn't matter which signal pin goes to D1 and which to D2. If the value goes the wrong way when you turn, swap the two wires or turn on **rev**.
+It doesn't matter which signal pin goes to D6 and which to D7. If the value goes the wrong way when you turn, swap the two wires or turn on **rev**.
 
 Many encoders also click down like a button. That push switch is a separate pin, read with its own **DigitalIn** widget. The switch connects that pin to GND when pressed, so leave the DigitalIn's **pull-up** option on (the default) and pressing reads as on.
 
@@ -125,7 +127,7 @@ Encoder works in a patch pushed to the board. The board counts the clicks and ap
 - **The value only changes every few clicks.** **edges** is set too high. See **Setting edges**.
 - **On a Seeed XIAO ESP32-C6, a very fast spin can drop a few clicks.** CircuitPython's encoder counter doesn't work on the C6, so the firmware reads the encoder's pins itself instead, and the console says "decoded in software" when it starts. Ordinary turning, slow or quick, is counted fully. The ESP32-S3 doesn't have this limit.
 - **The value jumps several steps per click.** **edges** is set too low, or **step** is larger than 1.
-- **It counts the wrong way.** Turn on **rev**, or swap the wires on D1 and D2.
+- **It counts the wrong way.** Turn on **rev**, or swap the wires on D6 and D7.
 - **The count jumps around on its own.** The signal pins are floating: add the 10k resistors described under **Wiring**, or use an encoder module, which has them built in.
 - **The value stops at 0 or 1023.** It has reached min or max. Change them, or turn on **wrap**.
 

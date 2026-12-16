@@ -22,10 +22,10 @@ If you only want to run NTK, download the latest release from GitHub:
 
 <https://github.com/netlabtoolkit/ntk/releases/latest>
 
-- **Mac**: `NTK-<version>-mac-arm64.dmg` (for example `NTK-2026.21.0-mac-arm64.dmg`), a signed and notarized app for Apple Silicon Macs: open it and drag NTK onto Applications. The same app is also in `NTK-<version>-mac-arm64.zip`.
+- **Mac**: `NTK-<version>-mac-arm64.dmg` (for example `NTK-2.0.0-alpha.1-mac-arm64.dmg`), a signed and notarized app for Apple Silicon Macs: open it and drag NTK onto Applications. (Releases up to 2026.21.0 also had a Mac zip.)
 - **Windows**: `NTK-<version>-win-x64.zip`, built and tested. It's unsigned, so Windows may warn on first launch ("More info", then "Run anyway"), and it has no serial support: connect boards over WiFi. Extract it to a folder on the PC itself, not a network or shared drive.
 
-Each zip unpacks to a folder named for the version (`NTK-2026.21.0/`). The disk image and both zips also have a `CircuitPython/` folder with the firmware for each supported board: Seeed XIAO ESP32-S3 / ESP32-C6 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`). Its `load_board.py` sets up a board in one command (`python3 load_board.py --circuitpython`). To set up a board by hand, follow the board's readme: [XIAO ESP32-S3 and ESP32-C6](firmware/xiao-esp32-circuitpython-firmata/README.md), [Pico 2 W](firmware/pico2w-circuitpython-firmata/README.md).
+The Windows zip unpacks to a folder named for the version (`NTK-2.0.0-alpha.1/`). The disk image and the zip also have a `CircuitPython/` folder with the firmware for each supported board: Seeed XIAO ESP32-S3 / ESP32-C6 (`XIAO/`) and Raspberry Pi Pico 2 W (`Pico 2 W/`). Its `load_board.py` sets up a board in one command (`python3 load_board.py --circuitpython`). To set up a board by hand, follow the board's readme: [XIAO ESP32-S3 and ESP32-C6](firmware/xiao-esp32-circuitpython-firmata/README.md), [Pico 2 W](firmware/pico2w-circuitpython-firmata/README.md).
 
 Documentation for every widget is on the project website: <https://www.netlabtoolkit.org/documentation/>
 
@@ -74,16 +74,7 @@ npm run electron
 ```
 Note: if you've made any changes or this is the first time you are running it, you should rerun "npm run build" before "npm run electron".
 
-To run NTK as a **standard command-line web server** (no Electron window, connect with any browser):
-
-```
-npm start
-```
-
-To run NTK as a **live-reload development server**, run:
-```
-npm run dev
-```
+NTK runs only as the desktop app: the browser version (`npm start`) was removed with socket.io in 2026-12 (see `plans/socketio-removal.md`).
 
 To Build a Distributable Application
 ---------------------
@@ -96,7 +87,7 @@ This will place the distributable builds in a folder named "packaged" in the mai
 
 This builds the Apple Silicon (arm64) Mac app, signed and notarized when the signing identity and notarization profile are on the machine. `npm run package:win` builds the Windows zip on a Mac (unsigned, without serial support).
 
-Note: the packaged app bundles its own snapshot of the code (`app.asar`), separate from the `server/dist` folder used by `npm run electron`/`npm run dev`. Running `npm run build` on its own will *not* update an already-built package - rerun `npm run package` (or `npm run package:dev` for a faster unsigned build, skipping signing/notarization) any time you want a packaged build to reflect source changes.
+Note: the packaged app bundles its own snapshot of the code (`app.asar`), separate from the `server/dist` folder used by `npm run electron`. Running `npm run build` on its own will *not* update an already-built package - rerun `npm run package` (or `npm run package:dev` for a faster unsigned build, skipping signing/notarization) any time you want a packaged build to reflect source changes.
 
 
 Creating a New Widget

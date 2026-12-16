@@ -18,6 +18,15 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
     // sits over it, and dragging that neighbour aside reveals it.
     var OPEN_PANEL_Z = 1;
 
+	// The canvas dots are 20 canvas pixels apart (patcher.scss), with one
+	// on every multiple of 20 (Patcher.updateCanvasExtent keeps the
+	// canvas margin a multiple of 20).
+	var GRID_SNAP = 20,
+		// The visible card (title + body) starts this far right of the
+		// widget's own corner - the inlet column is left of it. Snapping
+		// puts the card's top-left corner on a dot.
+		CARD_LEFT = 25;
+
     /**
      * Widget view base class
      *
@@ -120,6 +129,8 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 
 			// Bind/rebind rivets to the models
 			rivets.bind(this.$el, {widget: this.model, sources: this.sources});
+			// Bound above while still inside the widget; now out to the stage.
+			this.moveBoxToStage();
 
 			// The widget's own name, before any rename. A loaded patch's
 			// saved title arrives after this first render (setFromModel),
@@ -304,7 +315,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				else {
 					// If we don't have an object (no object is passed when we are referencing the widget that was dragged), then use this widget's position as a reference
 					//this.model.set({'offsetLeft': this.$el.position().left, 'offsetTop': this.$el.position().top, height: this.$el.height(), width: this.$el.width()});
-					this.model.set({'offsetLeft': this.$el.position().left, 'offsetTop': this.$el.position().top, height: this.$el.height(), width: 148});
+					this.model.set({'offsetLeft': this.unzoomed(this.$el.position()).left, 'offsetTop': this.unzoomed(this.$el.position()).top, height: this.$el.height(), width: 148});
 					
 				}
 
@@ -326,16 +337,60 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				}
 			};
 
+			// For a group drag: the other widgets' cables follow too.
+			this.updateCables = updateCables.bind(this);
+
 			// Make Widget draggable. Lift it above its neighbours only for
 			// the duration of the drag, then drop it back to the shared
 			// baseline. (jQuery UI's `stack` option instead rewrites every
 			// widget's z-index on every drag and leaves the dragged one on
 			// top permanently - that's what kept parking one widget's wide
 			// "more" panel over the widget beside it.)
+			var patcher = window.app.Patcher && window.app.Patcher.Controller;
 			this.$el.draggable({
-				handle: '.dragHandle',
-				drag: (updateCables).bind(this),
-				start: (function() { this.$el.css('z-index', 20); }).bind(this),
+				// Zoomed out, a widget drags from anywhere on it (its
+				// controls don't take the mouse then - Patcher.setZoom).
+				handle: (patcher && patcher.zoom < 1) ? false : '.dragHandle',
+				// Dragging near the window's edge scrolls the canvas (it
+				// pans, 2026-12-14). jQuery UI's default (20px from the
+				// edge, 20px a step) ran away with the widget; this only
+				// starts right at the edge, and slowly.
+				scrollSensitivity: 10,
+				scrollSpeed: 6,
+				// The other selected widgets follow (Patcher's group drag).
+				drag: (function(e, ui) {
+					// Zoomed (CSS zoom on the canvas), jQuery UI mixes
+					// screen and canvas pixels and the widget falls behind
+					// the mouse. Follow the mouse in canvas pixels instead,
+					// plus any scrolling since the drag began.
+					var d = this.dragZoomStart;
+					if(d && d.z !== 1) {
+						var sc = document.getElementById('patcherRegion');
+						ui.position.left = d.left + (e.clientX - d.x + (sc ? sc.scrollLeft - d.sl : 0)) / d.z;
+						ui.position.top = d.top + (e.clientY - d.y + (sc ? sc.scrollTop - d.st : 0)) / d.z;
+					}
+					// Snap to Grid (View menu, on unless unticked): the
+					// card's top-left corner lands on a canvas dot (every
+					// 20 canvas pixels). Holding Cmd (Ctrl on Windows) moves it
+					// freely - Option is taken: Option-drag copies. In a
+					// group drag the others follow by the same amount, so
+					// they keep their spacing.
+					if(window.ntkSnapToGrid !== false && !e.metaKey && !e.ctrlKey) {
+						ui.position.left = Math.round((ui.position.left + CARD_LEFT) / GRID_SNAP) * GRID_SNAP - CARD_LEFT;
+						ui.position.top = Math.round(ui.position.top / GRID_SNAP) * GRID_SNAP;
+					}
+					updateCables.call(this, e, ui);
+					window.app.Patcher.Controller.groupDragMove(this, ui.position);
+				}).bind(this),
+				start: (function(e) {
+					var p = window.app.Patcher.Controller,
+						sc = document.getElementById('patcherRegion');
+					this.dragZoomStart = {z: (p && p.zoom) || 1, x: e.clientX, y: e.clientY,
+						left: this.el.offsetLeft, top: this.el.offsetTop,
+						sl: sc ? sc.scrollLeft : 0, st: sc ? sc.scrollTop : 0};
+					this.$el.css('z-index', 20);
+					window.app.Patcher.Controller.groupDragStart(this);
+				}).bind(this),
 				// jQuery UI 1.11's drag start (_normalizeRightBottom) pins
 				// the widget's width and height inline whenever css('right')
 				// isn't "auto" - and Chromium reports a computed px value
@@ -346,6 +401,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				// clicks (found 2026-11-02 on Scene, whose panel is the
 				// biggest). Let the box size itself again.
 				stop: (function() {
+					window.app.Patcher.Controller.groupDragEnd();
 					this.$el.css({width: '', height: ''});
 					this.restoreStack();
 				}).bind(this),
@@ -539,12 +595,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			// If the offsets have not been set from dragging, set them manually
 			if(!this.model.get('offsetLeft') && !this.model.get('offsetTop')) {
 				//this.model.set({'offsetLeft': this.$el.position().left, 'offsetTop': this.$el.position().top, height: this.$el.height(), width: this.$el.width()});
-				this.model.set({'offsetLeft': this.$el.position().left, 'offsetTop': this.$el.position().top, height: this.$el.height(), width: 148});
+				this.model.set({'offsetLeft': this.unzoomed(this.$el.position()).left, 'offsetTop': this.unzoomed(this.$el.position()).top, height: this.$el.height(), width: 148});
 			}
 
 			if(!model.get('offsetLeft') && !model.get('offsetTop')) {
 				//model.set({'offsetLeft': $(ui.draggable[0].parentNode.parentNode).position().left, 'offsetTop': $(ui.draggable[0].parentNode.parentNode).position().top, height: this.$el.height(), width: this.$el.width()});
-				model.set({'offsetLeft': $(ui.draggable[0].parentNode.parentNode).position().left, 'offsetTop': $(ui.draggable[0].parentNode.parentNode).position().top, height: this.$el.height(), width: 148});
+				model.set({'offsetLeft': this.unzoomed($(ui.draggable[0].parentNode.parentNode).position()).left, 'offsetTop': this.unzoomed($(ui.draggable[0].parentNode.parentNode).position()).top, height: this.$el.height(), width: 148});
 			}
 
 			// Map the dropped model to this inlet
@@ -554,7 +610,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				// use ui data-field to map
 				IOMapping: {sourceField: sourceField, destinationField: destinationField},
 				// the numbers here are to center the cables and visually nudge on the outlet/inlet for visual alignment
-				inletOffsets: {source: {x: model.get('width') - 8, y: ui.draggable.css({top: 0, left: 0}).position().top + 12}, destination: {x: 5, y: $(e.target).position().top + 12}},
+				inletOffsets: {source: {x: model.get('width') - 8, y: this.unzoomed(ui.draggable.css({top: 0, left: 0}).position()).top + 12}, destination: {x: 5, y: this.unzoomed($(e.target).position()).top + 12}},
 			});
 
 			$(e.target).addClass('connected');
@@ -626,6 +682,11 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		 */
 		addCable: function(cable, fromModel, inletOffsets, mapping, sourceViewID) {
 			this.cables.push({ map: mapping, model: fromModel, cable: cable, offsets: inletOffsets, sourceViewID: sourceViewID });
+			// So a clicked cable knows whose inlet it ends at (Patcher's
+			// cable selection) and where it comes from.
+			cable.owner = this;
+			cable.field = mapping && mapping.destinationField;
+			cable.sourceModel = fromModel;
 		},
 		/**
 		 * Header ports (plans/control-flow.md): an `ins`/`outs` entry
@@ -671,7 +732,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		portOffsetY: function(field, kind) {
 			if(!this.hasHeaderPorts) { return null; }
 			var el = this.$('.' + kind + '[data-field="' + field + '"]').first();
-			return el.length ? el.position().top + 12 : null;
+			return el.length ? this.unzoomed(el.position()).top + 12 : null;
 		},
 		/**
 		 * remove the widget from both the DOM and the controller
@@ -920,6 +981,15 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 
 						// updateNoTrigger refers to the widget itself not being updated, while the trigger refers to the model not triggering an update
 						thisWidgetModel.set(attributes, {updateNoTrigger: true, trigger: trigger});
+						// Show the value going through the cable - only when
+						// that value changed: dragging the source widget
+						// changes its model too (offsetLeft/Top), and its
+						// cables flashed green with nothing flowing.
+						for(var c=this.cables.length-1; c>=0 && externalModel.hasChanged(mapping.sourceField); c--) {
+							if(this.cables[c].model === externalModel && this.cables[c].map && this.cables[c].map.destinationField === mapping.destinationField) {
+								this.cables[c].cable.pulse && this.cables[c].cable.pulse();
+							}
+						}
 					}
 				}
 				//else if(thisWidgetModel.get('active') && thisWidgetModel.get('activeOut') && externalModel.attributes[mapping.destinationField] !== undefined) {
@@ -1033,6 +1103,60 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			this.updateTitleRenamed();
 		},
 
+		// The stage (plans/canvas-zoom.md): a widget's display box
+		// (.detachedEl) is moved out of the widget into
+		// #patcherRegion > .stage (Patcher.stageLayer), so it stays put
+		// while the patch pans or zooms and can be hidden with the rest
+		// of the stage. Each render builds a fresh box from the template
+		// (Patcher.js's mapToModel re-renders a widget when something is
+		// wired in), so the previous one is dropped here.
+		//
+		// Widget code keeps finding things in its box with this.$(...)
+		// (see $ below), and the widget's delegated events
+		// ('mouseup .detachedEl', 'mouseup .dragKnob'...) are bound on
+		// the box too, since the box is no longer inside this.$el.
+		// A box is tagged stage-<widget class> for styles that used to
+		// reach it through the widget (.widget.button .theButton).
+		moveBoxToStage: function() {
+			if(window.app.server) { return; }
+			var self = this,
+				$box = this.$el.find('.detachedEl').first(),
+				patcher = window.app.Patcher && window.app.Patcher.Controller,
+				$stage = patcher && patcher.stageLayer ? patcher.stageLayer() : $();
+			if(!$box.length || !$stage.length) { return; }
+			if(this.$box && this.$box.length && this.$box[0] !== $box[0]) { this.$box.remove(); }
+			this.$box = $box;
+			var kind = String(_.result(this, 'className') || '').split(/\s+/)[0];
+			$box.addClass('stageBox' + (kind ? ' stage-' + kind : '')).appendTo($stage);
+			$box.off('.stageEvents');
+			_.each(this.events, function(method, key) {
+				var m = key.match(/^(\S+)\s+(.+)$/),
+					fn = m && (_.isFunction(method) ? method : self[method]);
+				if(!fn) { return; }
+				var handler = function() { return fn.apply(self, arguments); },
+					evt = m[1] + '.stageEvents';
+				if($box.is(m[2])) { $box.on(evt, handler); }
+				$box.on(evt, m[2], handler);
+			});
+		},
+		// jQuery's position() is in screen pixels, which shrink when the
+		// canvas is zoomed out (Patcher.setZoom); this turns one back
+		// into canvas pixels.
+		unzoomed: function(pos) {
+			var p = window.app.Patcher && window.app.Patcher.Controller,
+				z = (p && p.zoom) || 1;
+			return z === 1 ? pos : {left: pos.left / z, top: pos.top / z};
+		},
+		// this.$ also searches the display box out on the stage.
+		$: function(selector) {
+			var $found = this.$el.find(selector),
+				$box = this.$box;
+			if($box && $box.length && !$.contains(this.el, $box[0])) {
+				$found = $found.add($box.filter(selector)).add($box.find(selector));
+			}
+			return $found;
+		},
+
 		// #158: a widget's on-canvas box (Text's display, Image, Video,
 		// HTML, Knob, Button - .detachedEl) shows the widget's header
 		// name, hovering either one outlines both, and double-clicking
@@ -1108,8 +1232,8 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			this.$el.off('.displayLink')
 				.on('mouseenter.displayLink', function() { highlight(true); })
 				.on('mouseleave.displayLink', function() { highlight(false); });
-			// Text's box is outside the widget, and only its drag bar
-			// takes the mouse; the others sit inside the widget already.
+			// The box is on the stage, outside the widget (only Text's
+			// drag bar and edges take the mouse).
 			$box.add(this.$nameTag || $()).off('.displayLink')
 				.on('mouseenter.displayLink', function() { highlight(true); })
 				.on('mouseleave.displayLink', function() { highlight(false); });
@@ -1137,8 +1261,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				self.revealWidget();
 			});
 		},
-		// The floating name tag lives outside this.$el - take it along.
+		// The floating name tag and the display box live outside
+		// this.$el - take them along. this.$box keeps pointing at the
+		// removed box, so an onRemove (run after this) can still stop
+		// its video or camera.
 		remove: function() {
+			if(this.$box) { this.$box.remove(); }
 			if(this.$nameTag) { this.$nameTag.remove(); this.$nameTag = null; }
 			if(this._tagFrame) { cancelAnimationFrame(this._tagFrame); this._tagFrame = null; }
 			if(this._boxMoveHandler) { document.removeEventListener('mousemove', this._boxMoveHandler); this._boxMoveHandler = null; }
@@ -1153,7 +1281,10 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		// Bring the widget into view and flash it.
 		revealWidget: function() {
 			var el = this.el;
-			if(el.scrollIntoView) { el.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'nearest'}); }
+			// Centred, not just "nearest": the canvas pans, and a widget
+			// at the edge of the view sits under the toolbar or the Add
+			// Widgets panel.
+			if(el.scrollIntoView) { el.scrollIntoView({behavior: 'smooth', block: 'center', inline: 'center'}); }
 			this.$el.removeClass('linkFlash');
 			void el.offsetWidth;  // restart the animation
 			this.$el.addClass('linkFlash');

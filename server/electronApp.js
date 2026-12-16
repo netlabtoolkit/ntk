@@ -25,6 +25,9 @@ if (sharedLocation) {
 	app.commandLine.appendSwitch('disable-gpu-sandbox');
 }
 
+// NTK_PORT: a test launch (NTK_SCRATCH_PATCH, see CLAUDE.md) can use
+// its own port, so it runs beside the user's NTK instead of quitting.
+const NTK_URL = 'http://localhost:' + (parseInt(process.env.NTK_PORT, 10) || 9001);
 const ntk = require('./netlabServer.js')();
 const WiThrottleModel = require('./modules/nlHardware/WiThrottleModel.js');
 
@@ -347,6 +350,34 @@ ipcMain.handle('llm-show-document-in-folder', function(event, opts) {
 
 var mainWindow = null;
 
+// Edit > Cut / Copy / Paste / Select All: the patch's (widgets, as
+// JSON text on the clipboard, so they paste into another patch) unless
+// you're typing in a field or have no widgets selected - then the
+// usual text editing (Patcher.clipboardAction).
+function editClipboard(kind) {
+	if(!mainWindow) { return; }
+	var contents = mainWindow.webContents,
+		text = kind === 'paste' ? electron.clipboard.readText() : undefined;
+	contents.executeJavaScript(
+		"window.app && window.app.clipboardAction ? window.app.clipboardAction(" + JSON.stringify(kind) + ", " + JSON.stringify(text === undefined ? null : text) + ") : false"
+	).then(function(result) {
+		if(typeof result === 'string') {
+			electron.clipboard.writeText(result);
+		}
+		else if(result !== true) {
+			contents[kind]();
+		}
+	}).catch(function() { contents[kind](); });
+}
+
+// Edit > Undo / Redo: see the menu below.
+function editHistory(kind) {
+	if(!mainWindow) { return; }
+	mainWindow.webContents.executeJavaScript(
+		"window.app && window.app.undoOrText ? window.app.undoOrText('" + kind + "') : document.execCommand('" + kind + "'); true;"
+	).catch(function() {});
+}
+
 // Save-and-quit on SIGUSR2, for buildScripts/rebuildRelaunch.sh: Claude
 // rebuilds after a change and reopens NTK, so the patch is saved without
 // the "Save changes?" prompt. If the save fails, NTK stays open and says
@@ -487,13 +518,13 @@ app.on('ready', function() {
   // address etc.) is untouched. A packaged app's files never change
   // under it, so it keeps its cache.
   if(app.isPackaged) {
-	  mainWindow.loadURL('http://localhost:9001');
+	  mainWindow.loadURL(NTK_URL);
   }
   else {
 	  mainWindow.webContents.session.clearCache().then(function() {
-		  mainWindow.loadURL('http://localhost:9001');
+		  mainWindow.loadURL(NTK_URL);
 	  }, function() {
-		  mainWindow.loadURL('http://localhost:9001');
+		  mainWindow.loadURL(NTK_URL);
 	  });
   }
 
@@ -669,6 +700,36 @@ app.on('ready', function() {
 	  ).catch(function() {});
   };
   mainWindow.webContents.on('did-finish-load', sendShowDCC);
+  // View > Show Dot Grid (on by default): the canvas's dots. A class
+  // on <html>, so it's set before the page draws (patcher.scss).
+  var sendDotGrid = function() {
+	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+	  mainWindow.webContents.executeJavaScript(
+		  "document.documentElement.classList.toggle('noDotGrid', " + !!prefs.hideDotGrid + "); true;"
+	  ).catch(function() {});
+  };
+  mainWindow.webContents.on('did-finish-load', sendDotGrid);
+  // View > Snap to Grid (on by default): dragged widgets land on the
+  // dots; holding Cmd while dragging moves freely (WidgetMulti).
+  var sendSnap = function() {
+	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+	  mainWindow.webContents.executeJavaScript(
+		  "window.ntkSnapToGrid = " + !prefs.noSnapToGrid + "; true;"
+	  ).catch(function() {});
+  };
+  mainWindow.webContents.on('did-finish-load', sendSnap);
+  var arrangeItem = function(label, kind) {
+	  return { label: label, click: function() {
+		  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.arrange && window.app.arrange('" + kind + "'); true;").catch(function() {}); }
+	  }};
+  };
+  // View > Zoom Out / Zoom In (Patcher.setZoom, plans/canvas-zoom.md).
+  var canvasZoom = function(kind) {
+	  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+	  mainWindow.webContents.executeJavaScript(
+		  "window.app && window.app.canvasZoom && window.app.canvasZoom('" + kind + "'); true;"
+	  ).catch(function() {});
+  };
 
   // Built dynamically from whatever .ntk/.json files are in examplePatches -
   // adding a new example is just dropping a file in that folder, no menu
@@ -801,13 +862,36 @@ app.on('ready', function() {
 		  ]}, {
 		  label: "Edit",
 		  submenu: [
-			  { label: "Undo", accelerator: "CmdOrCtrl+Z", role: "undo" },
-			  { label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", role: "redo" },
+			  // The patch's undo, or a text field's own when you're typing
+			  // in one (Patcher.setupUndo's window.app.undoOrText).
+			  { label: "Undo", accelerator: "CmdOrCtrl+Z", click: function() { editHistory('undo'); }},
+			  { label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", click: function() { editHistory('redo'); }},
 			  { type: "separator" },
-			  { label: "Cut", accelerator: "CmdOrCtrl+X", role: "cut" },
-			  { label: "Copy", accelerator: "CmdOrCtrl+C", role: "copy" },
-			  { label: "Paste", accelerator: "CmdOrCtrl+V", role: "paste" },
-			  { label: "Select All", accelerator: "CmdOrCtrl+A", role: "selectAll" }
+			  { label: "Duplicate", accelerator: "CmdOrCtrl+D", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.duplicateSelected && window.app.duplicateSelected(); true;").catch(function() {}); }
+			  }},
+			  // Lay the patch (or the selection) out by signal flow
+			  // (Patcher.tidyUp, plans/canvas-tidy.md).
+			  { label: "Tidy Up", accelerator: "Shift+CmdOrCtrl+T", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.tidyUp && window.app.tidyUp(); true;").catch(function() {}); }
+			  }},
+			  // Line up or evenly space the selected widgets
+			  // (Patcher.arrange, plans/canvas-tidy.md step 3).
+			  { label: "Align", submenu: [
+				  arrangeItem("Align Tops", 'tops'),
+				  arrangeItem("Align Left Edges", 'lefts'),
+				  { type: "separator" },
+				  arrangeItem("Distribute Horizontally", 'spreadX'),
+				  arrangeItem("Distribute Vertically", 'spreadY')
+			  ]},
+			  { type: "separator" },
+			  { label: "Cut", accelerator: "CmdOrCtrl+X", click: function() { editClipboard("cut"); }},
+			  { label: "Copy", accelerator: "CmdOrCtrl+C", click: function() { editClipboard("copy"); }},
+			  { label: "Paste", accelerator: "CmdOrCtrl+V", click: function() { editClipboard("paste"); }},
+			  { label: "Select All", accelerator: "CmdOrCtrl+A", click: function() { editClipboard("selectAll"); }},
+			  { label: "Deselect All", accelerator: "Shift+CmdOrCtrl+A", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.deselectAll && window.app.deselectAll(); true;").catch(function() {}); }
+			  }}
 		  ]}, {
 		  label: "View",
 		  submenu: [
@@ -822,6 +906,22 @@ app.on('ready', function() {
 				  if(mainWindow) {
 					  mainWindow.webContents.toggleDevTools();
 				  }
+			  }},
+			  { type: "separator" },
+			  { label: "Zoom Out to Whole Patch", accelerator: "CmdOrCtrl+-", click: function() { canvasZoom('out'); }},
+			  { label: "Zoom In", accelerator: "CmdOrCtrl+=", click: function() { canvasZoom('in'); }},
+			  // Cmd+Shift+= (Cmd++) and Cmd+0 zoom in too, as in browsers.
+			  { label: "Zoom In", accelerator: "CmdOrCtrl+Plus", visible: false, click: function() { canvasZoom('in'); }},
+			  { label: "Actual Size", accelerator: "CmdOrCtrl+0", click: function() { canvasZoom('in'); }},
+			  { label: "Snap to Grid", type: "checkbox", checked: !prefs.noSnapToGrid, click: function(item) {
+				  prefs.noSnapToGrid = !item.checked;
+				  savePrefs();
+				  sendSnap();
+			  }},
+			  { label: "Show Dot Grid", type: "checkbox", checked: !prefs.hideDotGrid, click: function(item) {
+				  prefs.hideDotGrid = !item.checked;
+				  savePrefs();
+				  sendDotGrid();
 			  }},
 			  { type: "separator" },
 			  { label: "Appearance", submenu: [

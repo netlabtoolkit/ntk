@@ -203,7 +203,6 @@ module.exports = function(options) {
 	};
 
 	MultiClientSync.prototype = {
-		clients: [],
 		/**
 		 * pruneHardwareModelIfUnused - closes and drops a hardware-model
 		 * instance (e.g. the NetworkModel/etherport-client behind a
@@ -819,6 +818,7 @@ module.exports = function(options) {
 			// socket replaces whatever it already had running, same as
 			// the reasoning for keying activeMonitors by socket.id below.
 			socket.on('client:startMonitor', function(options) {
+				if(nlHardware.testRunWithoutHardware()) { return; }
 				suspendOSC(socket.id);
 				stopMonitorFor(socket.id);
 
@@ -952,6 +952,11 @@ module.exports = function(options) {
 			socket.on('client:checkDeviceStatus', function(data) {
 				var options = JSON.parse(data);
 				var host = options.host, port = options.port;
+				// A test launch doesn't probe the board (see Hardware.js).
+				if(nlHardware.testRunWithoutHardware()) {
+					socket.emit('server:deviceStatusResult', {host: host, port: port, status: null, error: 'test run: hardware off'});
+					return;
+				}
 
 				// A widget's connection counts when it's to the same
 				// board under another address - the toolbar set to
@@ -1098,6 +1103,22 @@ module.exports = function(options) {
 			// Import and Clear Patch still broadcast (loadPatchFile).
 			self.masterPatch = patch;
 			self.writePatchFile(patch);
+		},
+		/**
+		 * importPatch - Import: the uploaded patch goes to the window and
+		 * is saved. It shared loadPatch (Save) until #135 stopped Save
+		 * sending the patch back to the window, which left Import
+		 * writing the file but showing nothing (2026.21.0 to
+		 * 2.0.0-alpha.2, found 2026-12-16).
+		 *
+		 * @param {object} options - {patch}
+		 * @return {void}
+		 */
+		importPatch: function(options) {
+			var patch = options.patch;
+			self.setMaster(patch);
+			self.writePatchFile(patch);
+			self.pruneOrphanedHardwareModels();
 		},
 		writePatchFile: function(patch) {
 			fs.writeFile(self.getPatchPath(), JSON.stringify(patch), function(err) {

@@ -1,11 +1,22 @@
 
+// The canvas pans (2026-12-14, plans/infinite-canvas.md): #patcherRegion
+// is the scroll container and .widgets inside it the canvas, sized by
+// Patcher.updateCanvasExtent to reach past the furthest widget. At
+// scroll 0,0 the canvas sits exactly where the window's top-left was,
+// so saved widget positions mean what they always did. Display boxes
+// (Text, Image, Video...) are position:fixed: they're the stage, the
+// output Full Screen presents, and stay put while the patch pans.
 #patcherRegion {
 	display: block;
-	width: 100%;
-	height: 100%;
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	overflow: auto;
 
 	margin: 0;
-	padding: 15px;
+	padding: 0;
 
 	background-color: #eee;
 
@@ -14,7 +25,7 @@
 }
 
 .restrictiveOverlay {
-	position: absolute;
+	position: fixed;
 	top:0px;
 	left:74px;
 
@@ -37,4 +48,199 @@
 		font-size: 24px;
 
 	}
+}
+
+// .widgets is the canvas's origin: widgets are positioned on it, at
+// negative coordinates too, up and left of where a patch started. It
+// sits inside a margin (set by Patcher.updateCanvasExtent) that grows so
+// you can pan there.
+#patcherRegion > .widgets {
+	position: relative;
+}
+// A grid of dots, like the promo video's canvas. background-attachment:
+// local makes it scroll with the canvas, so you see the canvas move;
+// Patcher.updateCanvasExtent lines it up with the origin.
+#patcherRegion {
+	--canvasDot: rgba(0, 0, 0, 0.16);
+	background-image: radial-gradient(circle, var(--canvasDot) 1px, transparent 1.5px);
+	background-size: 20px 20px;
+	background-attachment: local;
+}
+// View > Show Dot Grid unticked (electronApp.js).
+.noDotGrid #patcherRegion {
+	background-image: none;
+}
+// Zoomed out (Patcher.setZoom, plans/canvas-zoom.md): for arranging.
+// The widgets' own controls don't take the mouse - a press anywhere on
+// a widget selects and drags it - and a double-click zooms back in.
+// Cables stay clickable.
+#patcherRegion.zoomedOut .widget * {
+	pointer-events: none !important;
+}
+#patcherRegion.zoomedOut .widget {
+	cursor: move;
+}
+// A presentation is the stage only: no dots.
+#patcherRegion:fullscreen {
+	background-image: none;
+}
+// The cables' SVG lives on the canvas, so they scroll with the widgets.
+#patcherRegion > .widgets > svg.patchCables {
+	position: absolute;
+	top: 0;
+	left: 0;
+	overflow: visible;   // cables to widgets left of / above the origin
+}
+// Dragging the empty background pans.
+// Space held (Patcher.setupSelection): ready to pan.
+#patcherRegion.spacePan,
+#patcherRegion.spacePan * {
+	cursor: grab !important;
+}
+#patcherRegion.panning,
+#patcherRegion.panning * {
+	cursor: grabbing !important;
+}
+// A presentation shows the stage only: no scrollbars.
+#patcherRegion:fullscreen {
+	overflow: hidden;
+}
+
+// The stage (Patcher.stageLayer, plans/canvas-zoom.md): display boxes
+// sit here, beside the canvas, so they never pan or zoom with it. No
+// size and no z-index of its own, so each box stacks against the
+// widgets (4) and a dragged widget (20) by its own z-index, under the
+// rubber band (90) and toolbar (100).
+#patcherRegion > .stage {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+}
+#patcherRegion > .stage > .detachedEl {
+	z-index: 30;
+}
+// The toolbar's Stage button hides every box at once; a presentation
+// (Full Screen) always shows them.
+body.stageHidden #patcherRegion > .stage,
+body.stageHidden .displayNameTag {
+	display: none !important;
+}
+body.stageHidden #patcherRegion:fullscreen > .stage {
+	display: block !important;
+}
+
+// "Undo", "Nothing to undo" (Patcher.showToast).
+.ntkToast {
+	position: fixed;
+	z-index: 150;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%);
+	padding: 6px 14px;
+	border-radius: 14px;
+	background: rgba(30, 30, 30, 0.85);
+	color: #fff;
+	font: 13px/18px sans-serif;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.15s;
+	&.shown { opacity: 1; }
+}
+
+// The selected widgets (Patcher.setupSelection).
+// Around the title and body only: the widget's box also holds its
+// port columns and more tab.
+#patcherRegion .widget.selectedWidget::after {
+	content: '';
+	position: absolute;
+	left: 21px;
+	top: -4px;
+	width: 106px;
+	height: 146px;
+	box-sizing: border-box;
+	border: 2px solid #4a90e2;
+	border-radius: 6px;
+	pointer-events: none;
+	z-index: 5;
+}
+
+// Drag on the empty canvas (Patcher.rubberBand).
+.rubberBand {
+	position: fixed;
+	z-index: 90;
+	border: 1px solid #4a90e2;
+	background: rgba(74, 144, 226, 0.12);
+	pointer-events: none;
+}
+
+// Patch cables (utils/CableManager.js). --cableColor is redefined in
+// darkMode.scss.
+#patcherRegion {
+	--cableColor: #666;
+	--cableActive: #4a90e2;
+}
+svg.patchCables {
+	path.cable {
+		fill: none;
+		stroke: var(--cableColor);
+		stroke-width: 2px;
+		stroke-linecap: round;
+		transition: stroke 0.2s, stroke-width 0.2s;
+	}
+	// Touches a selected widget.
+	path.cable.related {
+		stroke: var(--cableActive);
+	}
+	// Clicked: Delete removes it.
+	path.cable.selected {
+		stroke: var(--cableActive);
+		stroke-width: 4px;
+	}
+	// Values passing through: green even on a selected or highlighted
+	// cable, so it's always visible (after those rules to win).
+	path.cable.flowing,
+	path.cable.flowing.related,
+	path.cable.flowing.selected {
+		stroke: #2fb36b;
+		transition: none;
+	}
+	path.cable.flowing:not(.selected) {
+		stroke-width: 3px;
+	}
+	// The wide invisible twin that takes the clicks.
+	path.cableHit {
+		fill: none;
+		stroke: transparent;
+		stroke-width: 12px;
+		pointer-events: stroke;
+		cursor: pointer;
+	}
+	path.cableHit:hover + path.cable:not(.selected) {
+		stroke: var(--cableActive);
+		stroke-width: 3px;
+	}
+	// Dots travelling from outlet to inlet while values flow (the
+	// cable's .cableDots twin, drawn on top): round dashes of zero
+	// length, the dash pattern sliding along the path.
+	path.cableDots {
+		fill: none;
+		stroke: none;
+		pointer-events: none;
+	}
+	path.cable.flowing + path.cableDots {
+		stroke: #c9f5dc;
+		stroke-width: 5px;
+		stroke-linecap: round;
+		stroke-dasharray: 0 22px;
+		animation: cableDots 0.5s linear infinite;
+	}
+}
+@keyframes cableDots {
+	to { stroke-dashoffset: -22px; }
+}
+// No travelling dots for anyone who has asked for less motion.
+@media (prefers-reduced-motion: reduce) {
+	svg.patchCables path.cable.flowing + path.cableDots { animation: none; }
 }

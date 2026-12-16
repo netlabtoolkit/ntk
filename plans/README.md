@@ -245,12 +245,12 @@ multi-select, copy / paste, undo, cable drawing and macros. It refines steps 3-4
 build order above. Steps 1-6 here don't depend on the wiring rebuild
 (build-order steps 1-2) and can come before it; only macros wait for it.
 
-1. **Pan** ([infinite canvas](infinite-canvas.md), panning half).
+1. **Pan** ([infinite canvas](infinite-canvas.md), panning half). **Built 2026-12-14 (c2db9f6):** every direction, dot grid, overview button; display boxes stay put (they're the stage).
    Smallest, depends on nothing, and fixes the problem that started this:
    widgets ending up below or beside the window. It also settles canvas
    coordinates vs window coordinates, which selection rectangles, paste
    offsets and zoom all build on - get that right once, first.
-2. **Duplicate, then undo.** A single-widget Duplicate (Cmd+D) builds the
+2. **Duplicate, then undo.** **Undo/redo built 2026-12-14** (snapshots, noticed after each mouse-up; text fields keep their own undo); Duplicate (Cmd+D, last-clicked widget outlined) built 2026-12-14. A single-widget Duplicate (Cmd+D) builds the
    copy -> fresh ids -> paste path on the simplest case, with no selection
    needed (see [Copy and paste](multi-select.md#copy-and-paste)). Undo
    comes here, *before* multi-select, so group move, group delete and
@@ -263,13 +263,13 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
      normal for editors, and keeps the history meaningful.
    - **To check:** a reload re-opens hardware connections; acceptable,
      but test it with a board connected.
-3. **[Multi-select](multi-select.md)** - rubber band, shift-click, group
+3. **[Multi-select](multi-select.md)** **Built 2026-12-14** (Shift-click, rubber band - plain drag since 2026-12-16, Space-drag pans - group drag, Delete, Cmd+D copies the group with inner cables, board copies switched off). Planned as: rubber band, shift-click, group
    move and delete. With pan's coordinates and undo in place, mostly the
    group-drag work in that plan.
-4. **Copy / paste of a selection** - nearly free after 2 and 3:
+4. **Copy / paste of a selection** **Built 2026-12-14:** Cmd+X/C/V/A via the system clipboard (JSON with an ntkSelection marker, done in electronApp.js); pastes beside the originals or at the view's top left if they're out of sight. - nearly free after 2 and 3:
    Duplicate's path applied to a set, plus the cables between them and the
    system clipboard.
-5. **Cable drawing** - curved and styled cables. Today
+5. **Cable drawing** - curved and styled cables. **5a built 2026-12-14:** utils/CableManager.js (moved out of untracked bower_components): Bezier through a points list, CSS classes (green .flowing while values pass, blue .related to the selection, .selected on click - Delete removes), 12px invisible hit path. 5b joints not started. Today
    `bower_components/cable-manager/CableManager.js` (114 lines) draws each
    cable as one straight SVG path (`M x,y l dx,dy`, grey, 2 px). Recommended:
    extend it rather than adopt a library - a cubic Bezier (leaving the
@@ -300,12 +300,13 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
      (~2020) and puts one SVG per line on the body, against pan / zoom;
      node-editor frameworks (Drawflow, Rete.js, LiteGraph) would replace
      the whole canvas.
-6. **Zoom** ([infinite canvas](infinite-canvas.md), zoom half). The
+6. **Zoom** ([canvas zoom](canvas-zoom.md), planned 2026-12-15: zoom out fits the whole patch (25%-50%), display boxes move to a separate stage layer that can be hidden; the stage layer and its toggle come first). Earlier note: ([infinite canvas](infinite-canvas.md), zoom half). The
    hardest interaction piece: cables, jQuery UI dragging and the on-canvas
    boxes (Text, Image, Knob, Button, Video) all do pixel maths a scale
    factor breaks. After selection and paste, so their maths is settled and
    converted to zoomed coordinates once. With pan in place it's less
    urgent.
+6b. **[Tidy](canvas-tidy.md)** - Phil's idea 2026-12-15: Edit > Tidy Up lays the selected widgets out by signal flow on the grid. Built 2026-12-15: Tidy Up, slide animation, Edit > Align.
 7. **[Macros](macro-widget.md)** - last. Needs selection (what goes in)
    and copy / paste's serialization (a macro is roughly a saved selection
    with outer ports), and leans hardest on the wiring internals, so it
@@ -406,6 +407,11 @@ and shipped. Its historical step-by-step plan is at
   comparing against the latest *release* rather than master's
   package.json, which runs ahead of the published zips between the
   version bump and the upload.
+
+- **[Versioning for the NTK 2 launch](versioning.md)** — proposed
+  2026-12-15: semantic versions from 2.0.0 at the public launch, with
+  separate patch-format and board-firmware versions, and public betas
+  (`2.0.0-beta.N` GitHub pre-releases) after a feature freeze.
 
 - **[Release packaging changes](release-packaging.md)** — after the
   2026-12-11 workshop: versioned zip and folder names, Download buttons

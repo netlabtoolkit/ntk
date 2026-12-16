@@ -119,3 +119,17 @@ contextBridge.exposeInMainWorld('ntkElectron', {
 		return ipcRenderer.invoke('decide-models', opts || {});
 	},
 });
+
+// The window <-> server messages (socket.io until 2026-12, see
+// plans/socketio-removal.md): app/scripts/IpcSocket.js on this side,
+// server/modules/nlMultiClientSync/IpcTransport.js on the other. Each
+// message is a name and its data as JSON text.
+contextBridge.exposeInMainWorld('ntkBridge', {
+	send: function(name, json) {
+		ipcRenderer.send('ntk:toServer', name, json);
+	},
+	// One listener for every message from the server: fn(name, json).
+	onMessage: function(fn) {
+		ipcRenderer.on('ntk:toWindow', function(event, name, json) { fn(name, json); });
+	},
+});

@@ -128,13 +128,1331 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			}, this);
 
 			window.app.cableManager = new CableManager();
-			$(window.app.cableManager.parentEl).css({top: 0, left: 0, position: 'absolute', width: '100%', height: '100%'});
+			this.setupCanvas();
+			this.setupUndo();
+			this.setupSelection();
 			window.app.vent.on('Widget:removeMapping', this.removeMappingFromWidget, this);
 
 
 			window.app.vent.on('updateWidgetModelFromServer', this.updateWidgetModelFromServer, this);
 			window.app.vent.on('updateWidgetMappingFromServer', this.updateWidgetMappingFromServer, this);
 
+		},
+		/**
+		 * setupUndo - Edit > Undo / Redo for the patch (2026-12-14,
+		 * plans/README.md "Canvas editing order" step 2). Snapshots: after
+		 * each structural edit - a widget added, deleted or moved, a
+		 * display box moved, a cable connected or removed, a patch
+		 * cleared, imported or pulled - the patch is kept as Save writes
+		 * it; undo loads the one before, redo the one after. Turning a
+		 * dial or typing a value isn't an edit on its own (it rides along
+		 * in the next snapshot).
+		 *
+		 * Edits are noticed after every mouse-up (and after each patch
+		 * load) by comparing the patch's layout with the last snapshot's,
+		 * so no edit needs its own hook.
+		 *
+		 * @return {void}
+		 */
+		/**
+		 * setupSelection - selecting widgets (2026-12-14,
+		 * plans/multi-select.md). Click a widget to select it, Shift-click
+		 * to add or take it out, drag on the empty canvas for a rubber
+		 * band (Space-drag pans, since 2026-12-16). Selected widgets are
+		 * outlined; dragging one moves them all, Delete removes them,
+		 * Edit > Duplicate (Cmd+D) copies them with the cables between
+		 * them. Clicking the empty canvas clears it.
+		 *
+		 * @return {void}
+		 */
+		setupSelection: function() {
+			var self = this;
+			this.selection = [];
+			var isTextField = function(el) {
+				return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|OPTION)$/.test(el.tagName));
+			};
+			// Capture phase: some widgets stop the mouse-down reaching
+			// the document (NeoPixel's).
+			document.addEventListener('mousedown', function(e) {
+				var region = document.getElementById('patcherRegion');
+				if(!region || !region.contains(e.target) || e.button !== 0) { return; }
+				// Space held: drag pans, even over a widget, which
+				// neither moves nor gets selected.
+				if(self.spaceHeld) {
+					e.stopPropagation();
+					self.startPan(e);
+					return;
+				}
+				if(e.target.ntkCable) {
+					self.setSelection([]);
+					self.selectCable(e.target.ntkCable);
+					e.preventDefault();
+					return;
+				}
+				var el = e.target.closest && e.target.closest('.widget'),
+					view = el && _.find(self.widgets, function(v) { return v.el === el; });
+				if(view && e.altKey && !e.shiftKey && !isTextField(e.target) &&
+				   ((self.zoom || 1) < 1 || $(e.target).closest('.dragHandle').length)) {
+					self.altDragCopy(view, e);
+					return;
+				}
+				if(view) {
+					if(e.shiftKey && !isTextField(e.target)) {
+						// Toggle, and don't start a drag.
+						self.setSelection(_.contains(self.selection, view) ? _.without(self.selection, view) : self.selection.concat([view]));
+						e.stopPropagation();
+						e.preventDefault();
+					}
+					else if(!_.contains(self.selection, view)) {
+						self.setSelection([view]);
+					}
+				}
+				else if(!e.shiftKey && (e.target === region || $(e.target).is('#patcherRegion > .widgets, svg.patchCables'))) {
+					self.setSelection([]);
+					self.selectCable(null);
+				}
+			}, true);
+			// Edit > Deselect All (Shift+Cmd+A), and Esc: Cmd+D stays
+			// Duplicate, as in Keynote / Figma / the Finder (Photoshop
+			// uses it to deselect - Phil, 2026-12-15).
+			window.app.deselectAll = function() {
+				self.setSelection([]);
+				self.selectCable(null);
+			};
+			// Delete / Backspace removes the selection (not while typing).
+			// Hold Space to pan by dragging, as in Figma, Photoshop,
+			// Illustrator (Phil, 2026-12-16). Space no longer scrolls the
+			// canvas. Not while typing, or on a focused button/menu,
+			// where Space is that control's own key.
+			var spaceUp = function() {
+				self.spaceHeld = false;
+				$('#patcherRegion').removeClass('spacePan');
+			};
+			$(document).on('keydown', function(e) {
+				if(e.key === ' ' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTextField(document.activeElement)) {
+					e.preventDefault();
+					if(!self.spaceHeld) {
+						self.spaceHeld = true;
+						$('#patcherRegion').addClass('spacePan');
+					}
+				}
+			});
+			$(document).on('keyup', function(e) {
+				if(e.key === ' ') { spaceUp(); }
+			});
+			$(window).on('blur', spaceUp);
+			$(document).on('keydown', function(e) {
+				if(e.key === 'Escape' && !isTextField(document.activeElement)) {
+					window.app.deselectAll();
+					return;
+				}
+				if((e.key === 'Backspace' || e.key === 'Delete') && !isTextField(document.activeElement)) {
+					if(self.selectedCable) {
+						e.preventDefault();
+						self.deleteCable(self.selectedCable);
+					}
+					else if(self.selection.length) {
+						e.preventDefault();
+						self.deleteSelection();
+					}
+				}
+			});
+			window.app.tidyUp = function() { self.tidyUp(); };
+			window.app.arrange = function(kind) { self.arrange(kind); };
+			window.app.duplicateSelected = function() {
+				var views = _.filter(self.selection, function(v) { return _.contains(self.widgets, v); });
+				if(views.length) {
+					self.duplicateWidgets(views);
+				}
+				else {
+					self.showToast('Click a widget to duplicate it');
+				}
+			};
+		},
+		setSelection: function(views) {
+			_.each(this.selection || [], function(v) { v.$el.removeClass('selectedWidget'); });
+			this.selection = _.uniq(views);
+			_.each(this.selection, function(v) { v.$el.addClass('selectedWidget'); });
+			if(this.selection.length) { this.selectCable(null); }
+			// Cables to and from the selection are highlighted.
+			var models = _.map(this.selection, function(v) { return v.model; }),
+				selection = this.selection;
+			_.each(this.widgets, function(v) {
+				_.each(v.cables || [], function(c) {
+					c.cable.setState && c.cable.setState('related', _.contains(selection, v) || _.contains(models, c.model));
+				});
+			});
+		},
+		/**
+		 * selectCable - a clicked cable is highlighted, and Delete /
+		 * Backspace removes it (as dragging its inlet end away does).
+		 *
+		 * @param {Cable|null} cable
+		 * @return {void}
+		 */
+		selectCable: function(cable) {
+			if(this.selectedCable && this.selectedCable !== cable && this.selectedCable.setState) {
+				this.selectedCable.setState('selected', false);
+			}
+			this.selectedCable = cable && cable.el ? cable : null;
+			if(this.selectedCable) { this.selectedCable.setState('selected', true); }
+		},
+		deleteCable: function(cable) {
+			var view = cable.owner, field = cable.field;
+			this.selectCable(null);
+			if(!view || !field) { return; }
+			view.unMapInlet({target: {dataset: {field: field}}});
+			view.$('.inlet[data-field="' + field + '"]').removeClass('connected');
+			this.recordEdit();
+		},
+		// One widget, or none (null).
+		selectWidget: function(view) {
+			this.setSelection(view ? [view] : []);
+		},
+		/**
+		 * rubberBand - drag on the empty canvas: every widget the box
+		 * touches is selected (joins the selection with Shift - without,
+		 * the mouse-down already cleared it).
+		 *
+		 * @param {Event} e - the mouse-down
+		 * @return {void}
+		 */
+		rubberBand: function(e) {
+			var self = this,
+				x0 = e.clientX, y0 = e.clientY,
+				$box = $('<div class="rubberBand"></div>').appendTo(document.body),
+				before = this.selection.slice();
+			e.preventDefault();
+			var rect = function(ev) {
+				return {left: Math.min(x0, ev.clientX), top: Math.min(y0, ev.clientY), right: Math.max(x0, ev.clientX), bottom: Math.max(y0, ev.clientY)};
+			};
+			var move = function(ev) {
+				var r = rect(ev);
+				$box.css({left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top});
+				var hit = _.filter(self.widgets, function(v) {
+					var b = v.el.getBoundingClientRect();
+					return b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom;
+				});
+				self.setSelection(before.concat(hit));
+			};
+			var up = function() {
+				$box.remove();
+				$(document).off('mousemove', move).off('mouseup', up);
+			};
+			$(document).on('mousemove', move).on('mouseup', up);
+		},
+		/**
+		 * Group drag: WidgetMulti's own drag calls these, and the other
+		 * selected widgets follow the one being dragged.
+		 */
+		/**
+		 * tidyUp - Edit > Tidy Up (plans/canvas-tidy.md): lay widgets out
+		 * by signal flow - sources on the left, what they feed to the
+		 * right - on the grid. Only the selected widgets (two or more),
+		 * from where their top-left already was - never the whole patch
+		 * unasked, so arrangements someone cares about elsewhere stay
+		 * (Phil, 2026-12-15). Cmd+A first to tidy everything.
+		 * Each group of connected widgets is laid out on its own, and the
+		 * groups (and unwired widgets) are packed in rows to suit the
+		 * window's shape.
+		 * Display boxes stay put. One undo step.
+		 *
+		 * @return {void}
+		 */
+		tidyUp: function() {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			var self = this,
+				GRID = 20,
+				CARD_LEFT = 25,        // the card's corner, as Snap to Grid places it (WidgetMulti)
+				COL = 180,             // a widget is 148 wide, plus room for cables
+				ROW_GAP = 40,
+				GROUP_GAP = 60,
+				up20 = function(v) { return Math.ceil(v / GRID) * GRID; },
+				views = _.filter(this.selection, function(v) {
+					return _.contains(self.widgets, v) && v.el && v.el.offsetParent;
+				});
+			if(views.length < 2) { this.showToast('Select the widgets to tidy (Cmd+A for all)'); return; }
+
+			// The graph: cables between the widgets being tidied.
+			var byWid = {}, out = {}, inn = {};
+			_.each(views, function(v) {
+				var w = String(v.model.get('wid'));
+				byWid[w] = v; out[w] = []; inn[w] = [];
+			});
+			_.each(this.widgetMappings, function(m) {
+				var s = String(m.modelWID), d = String(m.viewWID);
+				if(byWid[s] && byWid[d] && s !== d && out[s].indexOf(d) === -1) {
+					out[s].push(d);
+					inn[d].push(s);
+				}
+			});
+			var x = function(w) { return byWid[w].el.offsetLeft; },
+				y = function(w) { return byWid[w].el.offsetTop; },
+				height = function(w) { return up20(byWid[w].el.offsetHeight + ROW_GAP); },
+				// Reading order: widgets within about half a widget's
+				// height of each other count as one row, left to right
+				// within it - a slightly uneven row keeps its order.
+				wids = (function() {
+					var byY = _.sortBy(_.keys(byWid), y), rows = [], row = null;
+					_.each(byY, function(w) {
+						if(!row || y(w) - y(row[0]) > 80) { row = []; rows.push(row); }
+						row.push(w);
+					});
+					return _.flatten(_.map(rows, function(r) { return _.sortBy(r, x); }));
+				})();
+
+			// Connected groups, top first.
+			var seen = {}, groups = [];
+			_.each(wids, function(w) {
+				if(seen[w]) { return; }
+				var group = [], queue = [w];
+				seen[w] = true;
+				while(queue.length) {
+					var n = queue.shift();
+					group.push(n);
+					_.each(out[n].concat(inn[n]), function(m) {
+						if(!seen[m]) { seen[m] = true; queue.push(m); }
+					});
+				}
+				groups.push(group);
+			});
+
+			// One group: columns by the longest cable chain from a source,
+			// a loop's back cable set aside; rows ordered to cut crossings.
+			var layoutGroup = function(group) {
+				var state = {}, edges = [], preds = {}, succs = {}, layer = {};
+				_.each(group, function(w) { preds[w] = []; succs[w] = []; layer[w] = 0; });
+				var visit = function(w) {
+					state[w] = 1;
+					_.each(out[w], function(d) {
+						if(state[d] === 1) { return; }   // back to a widget on this path: a loop
+						edges.push([w, d]);
+						preds[d].push(w);
+						succs[w].push(d);
+						if(!state[d]) { visit(d); }
+					});
+					state[w] = 2;
+				};
+				var roots = _.sortBy(group, function(w) { return (inn[w].length ? 1e9 : 0) + y(w); });
+				_.each(roots, function(w) { if(!state[w]) { visit(w); } });
+				// Longest path: relax until nothing changes (no loops left).
+				for(var changed = true, guard = 0; changed && guard < group.length + 1; guard++) {
+					changed = false;
+					_.each(edges, function(e) {
+						if(layer[e[1]] < layer[e[0]] + 1) { layer[e[1]] = layer[e[0]] + 1; changed = true; }
+					});
+				}
+				var cols = [];
+				_.each(_.sortBy(group, y), function(w) {
+					(cols[layer[w]] = cols[layer[w]] || []).push(w);
+				});
+				var index = function(col) {
+					var at = {};
+					_.each(col, function(w, i) { at[w] = i; });
+					return at;
+				};
+				var sortBy = function(c, ref, links) {
+					var at = index(cols[ref]), cur = index(cols[c]);
+					cols[c] = _.sortBy(cols[c], function(w) {
+						var ns = _.filter(links[w], function(n) { return at[n] !== undefined; });
+						if(!ns.length) { return cur[w]; }
+						return _.reduce(ns, function(sum, n) { return sum + at[n]; }, 0) / ns.length;
+					});
+				};
+				var c;
+				for(c = 1; c < cols.length; c++) { sortBy(c, c - 1, preds); }
+				for(c = cols.length - 2; c >= 0; c--) { sortBy(c, c + 1, succs); }
+				for(c = 1; c < cols.length; c++) { sortBy(c, c - 1, preds); }
+
+				var place = {}, tallest = 0;
+				_.each(cols, function(col, ci) {
+					var top = 0;
+					_.each(col, function(w) {
+						place[w] = {x: ci * COL, y: top};
+						top += height(w);
+					});
+					tallest = Math.max(tallest, top);
+				});
+				// Its footprint: the last column's widget is 148 wide,
+				// and the last row needs no gap under it.
+				return {place: place, width: (cols.length - 1) * COL + 160, height: tallest - ROW_GAP};
+			};
+
+			// The groups (wired ones first, in their top-to-bottom order;
+			// unwired widgets after, each on its own), packed in rows
+			// across like words in a paragraph. Every row width is tried,
+			// and the one whose overall shape best fits the window wins -
+			// four separate pairs come out 2 x 2, not one tall column
+			// (Phil, 2026-12-15).
+			// Groups (and unwired widgets) in reading order of their first
+			// widget, so a row of widgets stays in its order.
+			var laidOut = [];
+			_.each(groups, function(group) {
+				if(group.length > 1) { laidOut.push(layoutGroup(group)); }
+				else {
+					var one = {}; one[group[0]] = {x: 0, y: 0};
+					laidOut.push({place: one, width: 160, height: height(group[0]) - ROW_GAP});
+				}
+			});
+			var region = document.getElementById('patcherRegion'),
+				usable = this.usableView(region),
+				viewW = usable.width, viewH = usable.height,
+				pack = function(maxW) {
+					var spots = [], rowX = 0, rowY = 0, rowH = 0, w = 0;
+					_.each(laidOut, function(g) {
+						if(rowX > 0 && rowX + g.width > maxW) { rowY += rowH + GROUP_GAP; rowX = 0; rowH = 0; }
+						spots.push({x: rowX, y: rowY});
+						rowX += up20(g.width + GROUP_GAP);
+						rowH = up20(Math.max(rowH, g.height));
+						w = Math.max(w, rowX - GROUP_GAP);
+					});
+					return {spots: spots, width: w, height: rowY + rowH};
+				};
+			// The fewest rows that fit across the window: a row stays a
+			// row, and wraps only when it's too wide (Phil, 2026-12-15 -
+			// picking the most compact block turned a row of four into
+			// 2 x 2). If nothing fits across, the narrowest.
+			var best = null, widths = [], run = 0;
+			_.each(laidOut, function(g) { run += up20(g.width + GROUP_GAP); widths.push(run); });
+			_.each(widths, function(maxW) {
+				var p = pack(maxW);
+				p.fits = p.width <= viewW;
+				if(!best ||
+				   (p.fits && !best.fits) ||
+				   (p.fits && best.fits && p.width > best.width) ||
+				   (!p.fits && !best.fits && p.width < best.width)) {
+					best = p;
+				}
+			});
+
+			var left0 = _.min(_.map(wids, x)), top0 = _.min(_.map(wids, y));
+			left0 = Math.round((left0 + CARD_LEFT) / GRID) * GRID - CARD_LEFT;
+			top0 = Math.round(top0 / GRID) * GRID;
+			var target = {};
+			_.each(laidOut, function(g, i) {
+				var spot = best.spots[i];
+				_.each(g.place, function(p, w) { target[w] = {left: left0 + spot.x + p.x, top: top0 + spot.y + p.y}; });
+			});
+
+			var moves = [];
+			_.each(target, function(t, w) {
+				var el = byWid[w].el;
+				if(el.offsetLeft !== t.left || el.offsetTop !== t.top) {
+					moves.push({view: byWid[w], from: {left: el.offsetLeft, top: el.offsetTop}, to: t});
+				}
+			});
+			if(!moves.length) { this.showToast('Already tidy'); return; }
+			this.showToast('Tidied ' + moves.length + ' widget' + (moves.length === 1 ? '' : 's') + ' - Cmd+Z to undo');
+			this.slideWidgets(moves);
+		},
+		/**
+		 * arrange - Edit > Align (plans/canvas-tidy.md step 3), for the
+		 * selected widgets:
+		 *   tops / lefts - line them up on the topmost top / leftmost
+		 *     left edge (two or more widgets);
+		 *   spreadX / spreadY - equal gaps between them, the outer two
+		 *     staying put (three or more).
+		 * They slide there, on the grid when Snap to Grid is on. One
+		 * undo step.
+		 *
+		 * @param {string} kind tops, lefts, spreadX or spreadY
+		 * @return {void}
+		 */
+		arrange: function(kind) {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			var self = this,
+				spread = kind === 'spreadX' || kind === 'spreadY',
+				need = spread ? 3 : 2,
+				views = _.filter(this.selection, function(v) {
+					return _.contains(self.widgets, v) && v.el && v.el.offsetParent;
+				});
+			if(views.length < need) {
+				this.showToast('Select ' + need + ' or more widgets first');
+				return;
+			}
+			var snap = window.ntkSnapToGrid !== false,
+				snapX = function(v) { return snap ? Math.round((v + 25) / 20) * 20 - 25 : Math.round(v); },
+				snapY = function(v) { return snap ? Math.round(v / 20) * 20 : Math.round(v); },
+				box = function(v) { return {left: v.el.offsetLeft, top: v.el.offsetTop, width: v.el.offsetWidth, height: v.el.offsetHeight}; },
+				to = {};
+			if(kind === 'tops') {
+				var top = _.min(_.map(views, function(v) { return v.el.offsetTop; }));
+				_.each(views, function(v) { to[v.cid] = {left: v.el.offsetLeft, top: top}; });
+			}
+			else if(kind === 'lefts') {
+				var left = _.min(_.map(views, function(v) { return v.el.offsetLeft; }));
+				_.each(views, function(v) { to[v.cid] = {left: left, top: v.el.offsetTop}; });
+			}
+			else if(spread) {
+				var horiz = kind === 'spreadX',
+					pos = horiz ? 'left' : 'top', size = horiz ? 'width' : 'height',
+					sorted = _.sortBy(views, function(v) { return box(v)[pos]; }),
+					first = box(sorted[0]), last = box(sorted[sorted.length - 1]),
+					used = _.reduce(sorted, function(sum, v) { return sum + box(v)[size]; }, 0),
+					gap = (last[pos] + last[size] - first[pos] - used) / (sorted.length - 1),
+					at = first[pos];
+				_.each(sorted, function(v, i) {
+					var b = box(v), t = {left: b.left, top: b.top};
+					if(i > 0 && i < sorted.length - 1) {
+						t[pos] = horiz ? snapX(at) : snapY(at);
+					}
+					to[v.cid] = t;
+					at += b[size] + gap;
+				});
+			}
+			else { return; }
+			var moves = [];
+			_.each(views, function(v) {
+				var t = to[v.cid];
+				if(t && (t.left !== v.el.offsetLeft || t.top !== v.el.offsetTop)) {
+					moves.push({view: v, from: {left: v.el.offsetLeft, top: v.el.offsetTop}, to: t});
+				}
+			});
+			if(!moves.length) { this.showToast('Already lined up'); return; }
+			this.slideWidgets(moves);
+		},
+		/**
+		 * slideWidgets - move widgets to new places over a moment, their
+		 * cables following, so it's clear what moved (Tidy Up). Recorded
+		 * as one undo step when they arrive. A second slide started
+		 * before the first ends finishes the first at once.
+		 *
+		 * @param {Array} moves [{view, from: {left, top}, to: {left, top}}]
+		 * @return {void}
+		 */
+		SLIDE_MS: 300,
+		slideWidgets: function(moves) {
+			var self = this;
+			if(this.sliding) { this.sliding.finish(); }
+			var start = null, frame = null,
+				ease = function(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; },
+				cablesFollow = function() {
+					_.each(self.widgets, function(v) { if(v && v.updateCables) { v.updateCables(); } });
+				},
+				place = function(k) {
+					_.each(moves, function(m) {
+						m.view.$el.css({
+							left: Math.round(m.from.left + (m.to.left - m.from.left) * k),
+							top: Math.round(m.from.top + (m.to.top - m.from.top) * k),
+						});
+					});
+					cablesFollow();
+				},
+				finish = function() {
+					if(frame) { cancelAnimationFrame(frame); frame = null; }
+					self.sliding = null;
+					place(1);
+					self.updateCanvasExtent();
+					self.recordEdit();
+					window.app.patchDirty = true;
+				},
+				step = function(now) {
+					if(start === null) { start = now; }
+					var t = Math.min(1, (now - start) / self.SLIDE_MS);
+					if(t >= 1) { finish(); return; }
+					place(ease(t));
+					frame = requestAnimationFrame(step);
+				};
+			this.sliding = {finish: finish};
+			frame = requestAnimationFrame(step);
+		},
+		/**
+		 * altDragCopy - Option-drag a widget (by its title, or anywhere
+		 * on it when zoomed out) to drag off a copy, leaving the original
+		 * where it was, cables and all. A selected widget brings the
+		 * rest of the selection, with the cables between them (like
+		 * Duplicate). Nothing is copied until the mouse moves, so an
+		 * Option-click is just a click. One undo step, on the drop.
+		 *
+		 * @param {object} view the widget pressed on
+		 * @param {MouseEvent} e the mousedown
+		 * @return {void}
+		 */
+		altDragCopy: function(view, e) {
+			var self = this,
+				group = _.contains(this.selection, view) ? this.selection.slice() : [view],
+				x0 = e.clientX, y0 = e.clientY;
+			// The original mustn't start dragging itself.
+			e.stopPropagation();
+			e.preventDefault();
+			if(!_.contains(this.selection, view)) { this.setSelection([view]); }
+			var move = function(ev) {
+				if(Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 4) { return; }
+				done();
+				var copies = self.pasteWidgets(self.copyOf(group), {inPlace: true}) || [],
+					lead = copies[_.indexOf(group, view)] || copies[0];
+				if(!lead) { return; }
+				// Hand the drag to the copy: a mouse-down where the press
+				// began, on the same spot of the copy (which sits exactly
+				// on the original). The mouse moves still coming drag it.
+				var grip = (self.zoom || 1) < 1 ? lead.el : (lead.$('.dragHandle')[0] || lead.el),
+					down = new MouseEvent('mousedown', {bubbles: true, cancelable: true, view: window,
+						clientX: x0, clientY: y0, screenX: e.screenX, screenY: e.screenY, button: 0, buttons: 1});
+				grip.dispatchEvent(down);
+				grip.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, cancelable: true, view: window,
+					clientX: ev.clientX, clientY: ev.clientY, screenX: ev.screenX, screenY: ev.screenY, button: 0, buttons: 1}));
+			};
+			var done = function() {
+				document.removeEventListener('mousemove', move, true);
+				document.removeEventListener('mouseup', done, true);
+			};
+			document.addEventListener('mousemove', move, true);
+			document.addEventListener('mouseup', done, true);
+		},
+		groupDragStart: function(view) {
+			this.groupDrag = null;
+			if(this.selection.length < 2 || !_.contains(this.selection, view)) { return; }
+			// Canvas positions (offsetLeft/Top), not jQuery's position(),
+			// which is in screen pixels and shrinks when zoomed out.
+			var at = function(v) { return {left: v.el.offsetLeft, top: v.el.offsetTop}; };
+			this.groupDrag = {
+				start: at(view),
+				others: _.map(_.without(this.selection, view), function(v) {
+					return {view: v, start: at(v)};
+				}),
+			};
+		},
+		groupDragMove: function(view, position) {
+			var drag = this.groupDrag;
+			if(!drag) { return; }
+			var dx = position.left - drag.start.left,
+				dy = position.top - drag.start.top;
+			_.each(drag.others, function(o) {
+				o.view.$el.css({left: o.start.left + dx, top: o.start.top + dy});
+				if(o.view.updateCables) { o.view.updateCables(); }
+			});
+		},
+		groupDragEnd: function() {
+			this.groupDrag = null;
+		},
+		deleteSelection: function() {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			var views = this.selection.slice();
+			this.setSelection([]);
+			_.each(views, function(v) { v.removeWidget(); });
+			this.recordEdit();
+		},
+		/**
+		 * copyOf - these widgets as a clipboard snapshot: each one's
+		 * model as Save writes it, its pin connections, and the cables
+		 * between them (cables from widgets outside it are left out).
+		 * The marker field lets Paste tell it from other clipboard text.
+		 *
+		 * @param {array} views
+		 * @return {object} {ntkSelection, widgets, mappings}
+		 */
+		copyOf: function(views) {
+			var ids = {};
+			var widgets = _.map(views, function(view) {
+				var copy = JSON.parse(JSON.stringify(view.model.toJSON()));
+				ids[copy.wid] = true;
+				// The switch that connects it to the board: the one its
+				// checkbox shows - 'activeOut' on an output widget
+				// (NeoPixel, Servo...), 'active' on an input one. An
+				// output widget's 'active' lets values in through its
+				// inlets: switching that off stopped a pasted NeoPixel
+				// hearing its AnalogIn.
+				if(view.enableDevice !== undefined) {
+					copy.deviceSwitch = view.el.querySelector('[rv-checked="widget:activeOut"]') ? 'activeOut' : 'active';
+				}
+				return copy;
+			});
+			var mappings = _.chain(this.widgetMappings)
+				.filter(function(m) {
+					// A pin connection, or a cable between two of these.
+					return ids[m.viewWID] && (String(m.modelWID).indexOf(':') !== -1 || ids[m.modelWID]);
+				})
+				.map(function(m) { return JSON.parse(JSON.stringify(m)); })
+				.value();
+			return {ntkSelection: 1, widgets: widgets, mappings: mappings};
+		},
+		duplicateWidgets: function(views) {
+			this.pasteWidgets(this.copyOf(views));
+		},
+		/**
+		 * pasteWidgets - new widgets from a copyOf snapshot, with fresh
+		 * ids, selected. Built the way a loaded patch is (PatchLoader's
+		 * addToPatch). They land 40px (two grid dots) down and right of where they were
+		 * copied (past earlier copies), or at the top left of the view
+		 * if that's out of sight (pasting into another patch, or after
+		 * panning away). Copies of widgets that read or drive the board
+		 * come in switched off, so two widgets don't drive one pin; tick
+		 * one to connect it (it keeps its pin). Undoable.
+		 *
+		 * @param {object} snapshot
+		 * @return {void}
+		 */
+		pasteWidgets: function(snapshot, options) {
+			options = options || {};
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit');
+				return;
+			}
+			if(!snapshot || !snapshot.widgets || !snapshot.widgets.length) { return; }
+			var self = this,
+				STEP = 40,
+				num = function(v) { return parseFloat(v) || 0; },
+				widgets = snapshot.widgets,
+				minL = _.min(_.map(widgets, function(w) { return num(w.offsetLeft); })),
+				minT = _.min(_.map(widgets, function(w) { return num(w.offsetTop); })),
+				maxL = _.max(_.map(widgets, function(w) { return num(w.offsetLeft); })),
+				maxT = _.max(_.map(widgets, function(w) { return num(w.offsetTop); }));
+
+			// Past any earlier copies, so pasting twice gives two you can see.
+			var lead = widgets[0], dx = STEP, dy = STEP;
+			var taken = function(d) {
+				return self.widgetModels.some(function(m) {
+					return num(m.get('offsetLeft')) === num(lead.offsetLeft) + d && num(m.get('offsetTop')) === num(lead.offsetTop) + d;
+				});
+			};
+			while(taken(dx) && dx < STEP * 20) { dx += STEP; }
+			dy = dx;
+			// Option-drag (altDragCopy): right where the originals are,
+			// to be dragged off.
+			if(options.inPlace) { dx = dy = 0; }
+			// Out of sight there? Then the top left of the view.
+			var region = document.getElementById('patcherRegion'),
+				origin = this.gridOrigin(),
+				z = this.zoom || 1,
+				view = {left: origin.x, top: origin.y, right: origin.x + region.clientWidth / z, bottom: origin.y + region.clientHeight / z};
+			if(!options.inPlace && (maxL + dx < view.left || minL + dx > view.right - 100 || maxT + dy < view.top || minT + dy > view.bottom - 100)) {
+				dx = origin.x + this.GRID_START_LEFT - minL;
+				dy = origin.y + this.GRID_START_TOP - minT;
+			}
+			// New widgets always land on the grid (Phil, 2026-12-15): the
+			// first copy's card corner on a dot, the rest keeping their
+			// places relative to it. (Not an Option-drag copy, which sits
+			// on its original until dragged, and snaps then.)
+			if(!options.inPlace) {
+				var leadL = num(lead.offsetLeft) + dx, leadT = num(lead.offsetTop) + dy;
+				dx += Math.round((leadL + 25) / 20) * 20 - 25 - leadL;
+				dy += Math.round(leadT / 20) * 20 - leadT;
+			}
+
+			var newIds = {}, switchedOff = 0;
+			var copies = _.map(widgets, function(w) {
+				var copy = JSON.parse(JSON.stringify(w));
+				self.largestCID++;
+				copy.wid = 'n' + self.largestCID;
+				newIds[w.wid] = copy.wid;
+				copy.offsetLeft = num(w.offsetLeft) + dx;
+				copy.offsetTop = num(w.offsetTop) + dy;
+				// Its display box moves along by the same amount (by the
+				// 40px step even when the widgets jump into view: the
+				// display is on the screen, not the canvas).
+				if(w.left !== undefined && w.top !== undefined) {
+					copy.left = num(w.left) + STEP;
+					copy.top = num(w.top) + STEP;
+				}
+				if(copy.deviceSwitch && copy[copy.deviceSwitch]) {
+					copy[copy.deviceSwitch] = false;
+					switchedOff++;
+				}
+				delete copy.deviceSwitch;
+				return copy;
+			});
+			var mappings = _.chain(snapshot.mappings || [])
+				.filter(function(m) { return newIds[m.viewWID] && (String(m.modelWID).indexOf(':') !== -1 || newIds[m.modelWID]); })
+				.map(function(m) {
+					var c = JSON.parse(JSON.stringify(m));
+					c.viewWID = newIds[m.viewWID];
+					if(newIds[m.modelWID]) { c.modelWID = newIds[m.modelWID]; }
+					return c;
+				})
+				.value();
+
+			var newViews;
+			this.loadingPatch = true;
+			try {
+				newViews = this.patchLoader.addToPatch(copies, mappings) || [];
+			}
+			finally {
+				this.loadingPatch = false;
+			}
+			_.each(newViews, function(v) { window.app.vent.trigger('addWidget', v.model); });
+			window.app.vent.trigger('updateModelMappings', this.widgetMappings);
+			window.app.patchDirty = true;
+			this.setSelection(newViews);
+			this.updateCanvasExtent();
+			// An Option-drag is recorded once, when it's dropped.
+			if(!options.inPlace) { this.recordEdit(); }
+			if(switchedOff) {
+				this.showToast(switchedOff === 1 && newViews.length === 1 ?
+					'Copy is switched off - tick it to connect' : 'Board widgets copied switched off - tick to connect');
+			}
+			return newViews;
+		},
+		/**
+		 * clipboardAction - Edit > Cut / Copy / Paste / Select All
+		 * (electronApp.js) when they're for the patch: not while typing
+		 * in a field, and Copy / Cut only with widgets selected.
+		 * electronApp.js does the clipboard itself.
+		 *
+		 * @param {string} kind - 'copy', 'cut', 'paste' or 'selectAll'
+		 * @param {string} [text] - the clipboard's text, for paste
+		 * @return {string|boolean} the text to put on the clipboard
+		 *   (copy, cut), true if handled, false to leave it to the page
+		 */
+		clipboardAction: function(kind, text) {
+			if(this.editingText()) { return false; }
+			var views = _.filter(this.selection, function(v) { return _.contains(this.widgets, v); }, this);
+			if(kind === 'copy' || kind === 'cut') {
+				if(!views.length) { return false; }
+				var snapshot = JSON.stringify(this.copyOf(views), null, 1);
+				if(kind === 'cut') {
+					this.deleteSelection();
+				}
+				this.showToast((kind === 'cut' ? 'Cut ' : 'Copied ') + views.length + (views.length === 1 ? ' widget' : ' widgets'));
+				return snapshot;
+			}
+			if(kind === 'paste') {
+				var snapshot;
+				try { snapshot = JSON.parse(text); } catch(e) { snapshot = null; }
+				if(!snapshot || snapshot.ntkSelection !== 1) {
+					this.showToast('Nothing to paste - copy some widgets first');
+					return true;
+				}
+				this.pasteWidgets(snapshot);
+				return true;
+			}
+			if(kind === 'selectAll') {
+				this.setSelection(this.widgets.slice());
+				return true;
+			}
+			return false;
+		},
+		editingText: function() {
+			var el = document.activeElement;
+			return !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('.CodeMirror')));
+		},
+		setupUndo: function() {
+			var self = this;
+			this.undoStack = [];
+			this.undoIndex = -1;
+			// Clicking anywhere else leaves a text field. Dragging a widget
+			// or a cable doesn't move the focus on its own (jQuery UI
+			// stops it), so Cmd+Z then went to the field you'd typed in
+			// last, not the patch.
+			document.addEventListener('mousedown', function(e) {
+				var el = document.activeElement;
+				if(el && el !== document.body && !el.contains(e.target) && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) {
+					el.blur();
+				}
+			}, true);
+			// After the click that follows the mouse-up has run too.
+			$(document).on('mouseup', function() {
+				setTimeout(function() { self.recordEdit(); }, 50);
+			});
+			// Edit > Undo / Redo (electronApp.js): text fields keep their
+			// own undo; anywhere else it's the patch's.
+			window.app.clipboardAction = function(kind, text) { return self.clipboardAction(kind, text); };
+			window.app.undoOrText = function(kind) {
+				var el = document.activeElement,
+					editing = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('.CodeMirror'));
+				if(editing) {
+					document.execCommand(kind);
+				}
+				else if(kind === 'redo') {
+					self.redo();
+				}
+				else {
+					self.undo();
+				}
+			};
+		},
+		/**
+		 * patchLayout - what an undoable edit changes: the widgets, where
+		 * they and their display boxes are, and the cables.
+		 *
+		 * @return {string}
+		 */
+		patchLayout: function() {
+			// Sorted: a reload builds the same patch in another order.
+			return JSON.stringify({
+				widgets: this.widgetModels.map(function(m) {
+					return [m.get('wid'), m.get('typeID'), m.get('offsetLeft'), m.get('offsetTop'), m.get('left'), m.get('top')];
+				}).sort(function(a, b) { return String(a[0]) < String(b[0]) ? -1 : 1; }),
+				mappings: _.map(this.widgetMappings, function(m) { return JSON.stringify(m); }).sort(),
+			});
+		},
+		recordEdit: function() {
+			if(this.loadingPatch || this.restoringUndo || !this.undoStack) { return; }
+			var layout = this.patchLayout(),
+				last = this.undoStack[this.undoIndex];
+			if(last && last.layout === layout) { return; }
+			this.undoStack.length = this.undoIndex + 1;   // an edit drops the redos
+			this.undoStack.push({
+				layout: layout,
+				patch: JSON.stringify({widgets: this.widgetModels.toJSON(), mappings: this.widgetMappings}),
+			});
+			if(this.undoStack.length > 100) { this.undoStack.shift(); }
+			this.undoIndex = this.undoStack.length - 1;
+		},
+		undo: function() {
+			this.recordEdit();   // anything not yet noticed
+			if(this.undoIndex <= 0) { this.showToast('Nothing to undo'); return; }
+			this.undoIndex--;
+			this.restoreSnapshot();
+			this.showToast('Undo');
+		},
+		redo: function() {
+			if(this.undoIndex >= this.undoStack.length - 1) { this.showToast('Nothing to redo'); return; }
+			this.undoIndex++;
+			this.restoreSnapshot();
+			this.showToast('Redo');
+		},
+		restoreSnapshot: function() {
+			var snapshot = this.undoStack[this.undoIndex];
+			this.restoringUndo = true;
+			try {
+				this.loadPatch(snapshot.patch, false);
+			}
+			finally {
+				this.restoringUndo = false;
+			}
+			// Differs from the last save (unless it happens to match).
+			window.app.patchDirty = true;
+			this.updateCanvasExtent();
+		},
+		/**
+		 * showToast - a short note at the bottom of the window ("Undo",
+		 * "Nothing to undo"), so the change doesn't happen silently.
+		 *
+		 * @param {string} text
+		 * @return {void}
+		 */
+		showToast: function(text) {
+			var $toast = $('.ntkToast');
+			if(!$toast.length) { $toast = $('<div class="ntkToast" role="status"></div>').appendTo(document.body); }
+			$toast.text(text).addClass('shown');
+			clearTimeout(this.toastTimer);
+			this.toastTimer = setTimeout(function() { $toast.removeClass('shown'); }, 1200);
+		},
+		/**
+		 * setupCanvas - the panning canvas (2026-12-14,
+		 * plans/infinite-canvas.md). #patcherRegion scrolls; .widgets
+		 * inside it is the canvas the widgets are positioned on, and the
+		 * cables' SVG moves onto it too (CableManager puts it on
+		 * document.body), so cables scroll with their widgets. Pan with
+		 * the scrollbars, a trackpad, or by dragging the empty
+		 * background.
+		 *
+		 * @return {void}
+		 */
+		setupCanvas: function() {
+			var self = this,
+				scroller = document.getElementById('patcherRegion'),
+				canvas = scroller && scroller.querySelector('.widgets'),
+				svg = window.app.cableManager.parentEl;
+
+			if(!canvas) { return; }
+			this.canvasEl = canvas;
+			svg.classList.add('patchCables');
+			canvas.appendChild(svg);
+			this.updateCanvasExtent();
+			window.app.vent.on('Canvas:overview', this.showOverview, this);
+			this.stageLayer();
+			window.app.vent.on('Canvas:toggleStage', function() { self.setStageHidden(!self.stageHidden); });
+			window.app.vent.on('Canvas:toggleZoom', function() { self.toggleZoom(); });
+			window.app.canvasZoom = function(kind) {
+				if(kind === 'out') { self.zoomOut(); } else if(kind === 'in') { self.zoomIn(); } else { self.toggleZoom(); }
+			};
+			// Zoomed out: double-click a spot to zoom back in there.
+			$(scroller).on('dblclick', function(e) {
+				if((self.zoom || 1) < 1) { e.preventDefault(); self.zoomIn({x: e.clientX, y: e.clientY}); }
+			});
+
+
+			// The canvas grows as widgets move out: checked after every
+			// mouse-up (a widget dropped or a panel closed), on resize,
+			// and when widgets are added or a patch loads.
+			var later = function() { setTimeout(function() { self.updateCanvasExtent(); }, 0); };
+			$(document).on('mouseup', later);
+			$(window).on('resize', later);
+			// Trackpad / scrollbar panning extends the canvas as you go.
+			var scrollTimer = null;
+			$(scroller).on('scroll', function() {
+				if(self.ignoreScroll) { self.ignoreScroll = false; return; }
+				clearTimeout(scrollTimer);
+				scrollTimer = setTimeout(function() { self.updateCanvasExtent(); }, 150);
+			});
+			window.app.vent.on('ToolBar:loadPatch ToolBar:addWidget', function() {
+				setTimeout(function() { self.updateCanvasExtent(); }, 300);
+			});
+
+			// Drag the empty background to select with a box (Shift adds
+			// to the selection); hold Space and drag to pan (setupSelection).
+			// Only a press on the canvas itself counts - not on a widget,
+			// a cable end or a display box.
+			$(scroller).on('mousedown', function(e) {
+				if(e.button !== 0 || self.spaceHeld || (e.target !== scroller && e.target !== canvas && e.target !== svg)) { return; }
+				self.rubberBand(e);
+			});
+		},
+		/**
+		 * startPan - Space-drag: the canvas follows the mouse until the
+		 * button is let go.
+		 *
+		 * @param {Event} e - the mouse-down
+		 * @return {void}
+		 */
+		startPan: function(e) {
+			var self = this,
+				scroller = document.getElementById('patcherRegion');
+			if(!scroller) { return; }
+			var startX = e.clientX, startY = e.clientY,
+				left = scroller.scrollLeft, top = scroller.scrollTop;
+			e.preventDefault();
+			$(scroller).addClass('panning');
+			var move = function(ev) {
+				scroller.scrollLeft = left - (ev.clientX - startX);
+				scroller.scrollTop = top - (ev.clientY - startY);
+			};
+			var up = function() {
+				$(scroller).removeClass('panning');
+				self.updateCanvasExtent();
+				$(document).off('mousemove', move).off('mouseup', up);
+			};
+			$(document).on('mousemove', move).on('mouseup', up);
+		},
+		/**
+		 * updateCanvasExtent - size the canvas to reach half a window
+		 * past the furthest widget and past the area in view, so there's
+		 * always room to pan on or drag a widget further out. Called
+		 * after each pan too.
+		 *
+		 * @return {void}
+		 */
+		updateCanvasExtent: function(alsoView) {
+			var canvas = this.canvasEl,
+				scroller = canvas && canvas.parentNode;
+			if(!canvas || !scroller) { return; }
+			var margin = this.canvasMargin || (this.canvasMargin = {x: 0, y: 0}),
+				z = this.zoom || 1,
+				// Everything here is in canvas coordinates (see setZoom).
+				cw = scroller.clientWidth / z, ch = scroller.clientHeight / z,
+				halfX = Math.round(cw / 2), halfY = Math.round(ch / 2),
+				// The visible area, in canvas coordinates.
+				viewL = scroller.scrollLeft / z - margin.x, viewT = scroller.scrollTop / z - margin.y,
+				minL = viewL, minT = viewT, maxR = viewL + cw, maxB = viewT + ch;
+			// A view about to be scrolled to (showOverview): room for it
+			// now, so the canvas doesn't grow under the smooth scroll and
+			// end it short.
+			if(alsoView) {
+				minL = Math.min(minL, alsoView.left);
+				minT = Math.min(minT, alsoView.top);
+				maxR = Math.max(maxR, alsoView.left + cw);
+				maxB = Math.max(maxB, alsoView.top + ch);
+			}
+			_.each(this.widgets, function(view) {
+				var el = view && view.el;
+				if(!el || !el.offsetParent) { return; }
+				minL = Math.min(minL, el.offsetLeft);
+				minT = Math.min(minT, el.offsetTop);
+				maxR = Math.max(maxR, el.offsetLeft + el.offsetWidth);
+				maxB = Math.max(maxB, el.offsetTop + el.offsetHeight);
+			});
+			// Room on every side: half a window past the furthest widget
+			// and past what's in view. Up and left that's the margin
+			// before the origin, in whole dots so the grid stays put.
+			// The margin only grows: shrinking it moved the canvas under a
+			// scroll in progress (a pan, or the overview button's smooth
+			// scroll) and the two fought.
+			var round20 = function(v) { return Math.ceil(v / 20) * 20; },
+				mx = Math.max(margin.x, round20(Math.max(0, -minL) + halfX)),
+				my = Math.max(margin.y, round20(Math.max(0, -minT) + halfY)),
+				width = maxR + halfX,
+				height = maxB + halfY;
+			// Size first, so the scroll below isn't clamped to the old size.
+			if(this.canvasWidth !== width || this.canvasHeight !== height) {
+				this.canvasWidth = width;
+				this.canvasHeight = height;
+				canvas.style.width = Math.max(0, width) + 'px';
+				canvas.style.height = Math.max(0, height) + 'px';
+				var svg = window.app.cableManager && window.app.cableManager.parentEl;
+				if(svg) {
+					svg.setAttribute('width', Math.max(1, width));
+					svg.setAttribute('height', Math.max(1, height));
+				}
+			}
+			if(mx !== margin.x || my !== margin.y) {
+				var dx = mx - margin.x, dy = my - margin.y;
+				margin.x = mx; margin.y = my;
+				canvas.style.marginLeft = mx + 'px';
+				canvas.style.marginTop = my + 'px';
+				// The same part of the canvas stays in view.
+				this.ignoreScroll = true;
+				scroller.scrollLeft += dx * z;
+				scroller.scrollTop += dy * z;
+			}
+			// Dots line up with the origin (scaled with the canvas).
+			scroller.style.backgroundPosition = ((margin.x % 20 + 10) * z) + 'px ' + ((margin.y % 20 + 10) * z) + 'px';
+		},
+		/**
+		 * showOverview - scroll so the top-left-most widget sits where
+		 * the first widget of a new patch goes (the overview button by
+		 * Add Widgets, ToolBar.js).
+		 *
+		 * @return {void}
+		 */
+		showOverview: function(instant) {
+			var scroller = document.getElementById('patcherRegion'),
+				margin = this.canvasMargin || {x: 0, y: 0},
+				minL = Infinity, minT = Infinity;
+			if(!scroller) { return; }
+			_.each(this.widgets, function(view) {
+				var el = view && view.el;
+				if(!el || !el.offsetParent) { return; }
+				minL = Math.min(minL, el.offsetLeft);
+				minT = Math.min(minT, el.offsetTop);
+			});
+			if(minL === Infinity) { minL = this.GRID_START_LEFT; minT = this.GRID_START_TOP; }
+			var z = this.zoom || 1;
+			// The top-left widget lands GRID_START_LEFT / TOP screen pixels
+			// in, zoomed or not: in canvas units that's less when zoomed
+			// out, or it sat under the left toolbar (Phil, 2026-12-15).
+			var inL = this.GRID_START_LEFT / z, inT = this.GRID_START_TOP / z;
+			// Room for that view first, so the canvas doesn't grow under
+			// the smooth scroll and end it short.
+			this.updateCanvasExtent({left: minL - inL, top: minT - inT});
+			margin = this.canvasMargin || margin;
+			scroller.scrollTo({
+				left: Math.max(0, (margin.x + minL - inL) * z),
+				top: Math.max(0, (margin.y + minT - inT) * z),
+				behavior: instant === true ? 'auto' : 'smooth',
+			});
+		},
+		/**
+		 * stageLayer - the stage (plans/canvas-zoom.md): display boxes
+		 * (.detachedEl - Text's display, Image, Video, HTML, Knob's and
+		 * Button's controls) live here, beside the canvas rather than on
+		 * it, so they never pan or zoom with the patch, and can be hidden
+		 * all at once (setStageHidden). Inside #patcherRegion, so Full
+		 * Screen still shows them. WidgetMulti.moveBoxToStage puts each
+		 * box here.
+		 *
+		 * @return {jQuery} the .stage element (empty if there's no canvas)
+		 */
+		stageLayer: function() {
+			var $region = $('#patcherRegion'),
+				$stage = $region.children('.stage');
+			if(!$stage.length && $region.length) {
+				$stage = $('<div class="stage"></div>').appendTo($region);
+			}
+			return $stage;
+		},
+		/**
+		 * setStageHidden - show or hide every display box at once (the
+		 * toolbar's Stage button). Each widget's own show/hide setting
+		 * (Text's displayVisible) is left alone. Saved with the patch's
+		 * view, not part of undo. Full Screen always shows the stage.
+		 *
+		 * @param {boolean} hidden
+		 * @return {void}
+		 */
+		setStageHidden: function(hidden) {
+			this.stageHidden = !!hidden;
+			$('body').toggleClass('stageHidden', this.stageHidden);
+			$('.toggleStage').toggleClass('pressed', this.stageHidden)
+				.attr('title', this.stageHidden ? 'Show the display boxes (Text, Image, Video...)' : 'Hide the display boxes (Text, Image, Video...)');
+		},
+		/**
+		 * restoreView - after a patch opens, scroll to where it was
+		 * panned when it was saved (the patch's `view`, the canvas point
+		 * at the window's top left - see SocketAdapter's save). A patch
+		 * saved without one (older, imported, an example) opens on the
+		 * overview if any widget would start out of sight up or left.
+		 *
+		 * @param {object} view - {x, y}, or nothing
+		 * @return {void}
+		 */
+		restoreView: function(view) {
+			var scroller = document.getElementById('patcherRegion');
+			if(!scroller) { return; }
+			// A patch opens at 100% (zoomed out again below if it was
+			// saved that way), with the stage as it was saved.
+			if((this.zoom || 1) !== 1) { this.setZoom(1); }
+			this.setStageHidden(!!(view && view.stageHidden));
+			this.updateCanvasExtent();
+			if(view && view.zoomedOut) { this.zoomOut(); return; }
+			if(view && isFinite(view.x) && isFinite(view.y)) {
+				// Twice: the first scroll can reach past the canvas as
+				// it was, and the canvas grows to the view.
+				for(var i=0; i<2; i++) {
+					var margin = this.canvasMargin || {x: 0, y: 0};
+					this.ignoreScroll = true;
+					scroller.scrollLeft = margin.x + view.x;
+					scroller.scrollTop = margin.y + view.y;
+					this.updateCanvasExtent();
+				}
+				return;
+			}
+			// No saved view (an example, or a patch from before views
+			// were saved): start at the patch's top-left widget. Only
+			// checking for widgets left of / above the view missed a
+			// patch opened while panned far up and left - its widgets
+			// were all off to the right and below, and the canvas
+			// looked empty (2026-12-15).
+			this.showOverview(true);
+		},
+		/**
+		 * gridOrigin - where the visible part of the canvas starts, in
+		 * canvas coordinates: new widgets go on the grid there, not back
+		 * at the canvas's top-left while you're panned away.
+		 *
+		 * @return {object} {x, y}
+		 */
+		gridOrigin: function() {
+			var scroller = document.getElementById('patcherRegion'),
+				margin = this.canvasMargin || {x: 0, y: 0},
+				z = this.zoom || 1;
+			return {x: scroller ? scroller.scrollLeft / z - margin.x : 0, y: scroller ? scroller.scrollTop / z - margin.y : 0};
+		},
+		/**
+		 * Zoom (plans/canvas-zoom.md step 2): two states, 100% and
+		 * zoomed out, where the whole patch fits the window (at 25% to
+		 * 50%). CSS zoom on .widgets scales the widgets and cables; the
+		 * stage (display boxes) is beside it and doesn't scale.
+		 *
+		 * Canvas coordinates (widget offsetLeft/Top, saved positions,
+		 * cable ends) don't change with zoom. Screen measurements do:
+		 * #patcherRegion's scroll position and size are screen pixels,
+		 * and the canvas's margin is scaled with it, so
+		 * canvas x = scrollLeft / zoom - margin.x.
+		 *
+		 * Zoomed out is for arranging: pan, select, drag (anywhere on a
+		 * widget), delete, cut / copy / paste. The widgets' own controls
+		 * don't take the mouse (CSS, .zoomedOut), the stage is hidden,
+		 * and a double-click zooms back in there.
+		 */
+		ZOOM_MIN: 0.25,
+		ZOOM_MAX_OUT: 0.5,
+		/**
+		 * fitZoom - the scale that fits every widget in the window, from
+		 * ZOOM_MIN to ZOOM_MAX_OUT.
+		 *
+		 * @return {object} {z, box} box = the widgets' extent in canvas coordinates
+		 */
+		fitZoom: function() {
+			var region = document.getElementById('patcherRegion'),
+				box = this.widgetsExtent(),
+				usable = this.usableView(region),
+				z = this.ZOOM_MAX_OUT;
+			if(box) {
+				var pad = 40;
+				z = Math.min(usable.width / (box.right - box.left + pad * 2), usable.height / (box.bottom - box.top + pad * 2));
+				z = Math.max(this.ZOOM_MIN, Math.min(this.ZOOM_MAX_OUT, z));
+			}
+			return {z: z, box: box};
+		},
+		// Every widget's extent, in canvas coordinates (null for none).
+		widgetsExtent: function() {
+			var box = null;
+			_.each(this.widgets, function(view) {
+				var el = view && view.el;
+				if(!el || !el.offsetParent) { return; }
+				var l = el.offsetLeft, t = el.offsetTop, r = l + el.offsetWidth, b = t + el.offsetHeight;
+				box = box ? {left: Math.min(box.left, l), top: Math.min(box.top, t), right: Math.max(box.right, r), bottom: Math.max(box.bottom, b)}
+					: {left: l, top: t, right: r, bottom: b};
+			});
+			return box;
+		},
+		// The part of the window the patch can be seen in, in screen
+		// pixels from #patcherRegion's top left: right of the toolbar,
+		// left of the round buttons (and the Add Widgets panel, when
+		// it's open - the buttons sit beside it).
+		usableView: function(region) {
+			var left = 80,
+				right = ($('.addWidgets').hasClass('open') ? 250 : 0) + 80,
+				width = Math.max(100, (region ? region.clientWidth : 900) - left - right),
+				height = Math.max(100, region ? region.clientHeight : 700);
+			return {left: left, width: width, height: height};
+		},
+		/**
+		 * setZoom - change the scale, keeping a screen point over the
+		 * same spot on the canvas (or, zooming out, centering the patch).
+		 *
+		 * @param {number} z new scale (1 = 100%)
+		 * @param {object} [anchor] {x, y} screen point to keep in place
+		 * @param {object} [box] canvas rect to center instead of an anchor
+		 * @return {void}
+		 */
+		setZoom: function(z, anchor, box) {
+			var region = document.getElementById('patcherRegion'),
+				canvas = this.canvasEl;
+			if(!region || !canvas) { return; }
+			var oldZ = this.zoom || 1,
+				margin = this.canvasMargin || {x: 0, y: 0},
+				rr = region.getBoundingClientRect(),
+				ax = anchor ? anchor.x - rr.left : region.clientWidth / 2,
+				ay = anchor ? anchor.y - rr.top : region.clientHeight / 2,
+				// The canvas point under the anchor before the change.
+				px = (region.scrollLeft + ax) / oldZ - margin.x,
+				py = (region.scrollTop + ay) / oldZ - margin.y,
+				wasOut = oldZ < 1, out = z < 1;
+
+			this.zoom = z;
+			canvas.style.zoom = z === 1 ? '' : z;
+			$(region).toggleClass('zoomedOut', out);
+			$('body').toggleClass('canvasZoomedOut', out);
+			$('.toggleZoom').toggleClass('pressed', out)
+				.attr('title', out ? 'Zoom back in (Cmd+0, or double-click a spot)' : 'Zoom out to the whole patch (Cmd+-)');
+			// Zoomed out, a widget drags from anywhere on it.
+			_.each(this.widgets, function(view) {
+				if(view && view.$el && view.$el.data('ui-draggable')) {
+					view.$el.draggable('option', 'handle', out ? false : '.dragHandle');
+				}
+			});
+			// The stage hides while zoomed out; the eye button can still
+			// show it. Back at 100%, it's as it was.
+			if(out && !wasOut) {
+				this.stageHiddenBeforeZoom = !!this.stageHidden;
+				this.setStageHidden(true);
+			}
+			else if(!out && wasOut) {
+				this.setStageHidden(!!this.stageHiddenBeforeZoom);
+			}
+			// The dot grid scales too.
+			var dot = 20 * z;
+			region.style.backgroundSize = dot + 'px ' + dot + 'px';
+
+			this.canvasWidth = this.canvasHeight = null;   // re-size for the new scale
+			this.updateCanvasExtent();
+			margin = this.canvasMargin || margin;
+			this.ignoreScroll = true;
+			if(box) {
+				var usable = this.usableView(region),
+					cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+				region.scrollLeft = (margin.x + cx) * z - (usable.left + usable.width / 2);
+				region.scrollTop = (margin.y + cy) * z - usable.height / 2;
+			}
+			else {
+				region.scrollLeft = (margin.x + px) * z - ax;
+				region.scrollTop = (margin.y + py) * z - ay;
+			}
+			this.updateCanvasExtent();
+		},
+		// Zoom out to the whole patch.
+		zoomOut: function() {
+			var fit = this.fitZoom();
+			this.setZoom(fit.z, null, fit.box);
+		},
+		// Back to 100%, keeping the point under anchor (screen) in place.
+		zoomIn: function(anchor) {
+			if((this.zoom || 1) === 1) { return; }
+			this.setZoom(1, anchor);
+		},
+		toggleZoom: function(anchor) {
+			if((this.zoom || 1) < 1) { this.zoomIn(anchor); } else { this.zoomOut(); }
 		},
 		onExternalAddWidget: function(widgetType, addedFromLoader, wid) {
 			// Structural patch edits are blocked while monitoring (see
@@ -145,6 +1463,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				window.app.vent.trigger('Monitor:blockedEdit');
 				return;
 			}
+
+			// Zoomed out, adding a widget zooms back in first, so it's
+			// placed in view and seen at full size.
+			if(!addedFromLoader && (this.zoom || 1) < 1) { this.zoomIn(); }
 
 			var newWidget,
 				serverAddress = window.location.host;
@@ -742,9 +2064,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// one's edge, leaves this one free (Phil, 2026-11-12: drop a
 			// widget, move it along, and the next one should go where the
 			// first one was).
+			var origin = this.gridOrigin();
 			var taken = function(index) {
-				var left = self.GRID_START_LEFT + (index % cols) * self.GRID_STEP_X,
-					top = self.GRID_START_TOP + Math.floor(index / cols) * self.GRID_STEP_Y,
+				var left = origin.x + self.GRID_START_LEFT + (index % cols) * self.GRID_STEP_X,
+					top = origin.y + self.GRID_START_TOP + Math.floor(index / cols) * self.GRID_STEP_Y,
 					right = left + self.GRID_STEP_X - 30,
 					bottom = top + self.GRID_STEP_Y - 30,
 					area = (right - left) * (bottom - top);
@@ -858,14 +2181,22 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				cols = this.getGridColumns(),
 				topLeftRow = Math.floor(slots[0] / cols),
 				topLeftCol = slots[0] % cols,
+				origin = this.gridOrigin(),
 				position = {
-					left: this.GRID_START_LEFT + topLeftCol * this.GRID_STEP_X,
-					top: this.GRID_START_TOP + topLeftRow * this.GRID_STEP_Y,
+					left: origin.x + this.GRID_START_LEFT + topLeftCol * this.GRID_STEP_X,
+					top: origin.y + this.GRID_START_TOP + topLeftRow * this.GRID_STEP_Y,
 				};
 
 			if(slots.noFreeSpot) {
 				position = this.cascadePosition(position, view);
 			}
+			// Always on the grid, whatever View > Snap to Grid says (Phil,
+			// 2026-12-15): the card's corner on a dot, as a snapped drag
+			// places it (WidgetMulti's GRID_SNAP / CARD_LEFT).
+			position = {
+				left: Math.round((position.left + 25) / 20) * 20 - 25,
+				top: Math.round(position.top / 20) * 20,
+			};
 
 			view.$el.css({left: position.left, top: position.top});
 			// width: 148 matches the same hardcoded value WidgetMulti sets
@@ -878,8 +2209,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// path ("Expected number" for the cable's `d` attribute).
 			view.model.set({offsetLeft: position.left, offsetTop: position.top, width: 148});
 
+			// Display boxes are placed on the screen (position:fixed, the
+			// stage), not the canvas: take the scroll back off.
 			if(beside) {
-				view.model.set({left: position.left + beside.left, top: position.top + beside.top});
+				view.model.set({left: position.left - origin.x + beside.left, top: position.top - origin.y + beside.top});
 			}
 			else if(hasDetachedDisplay) {
 				// Keep this widget type's traditional offset between its
@@ -888,7 +2221,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				// wherever this widget actually landed instead of a fixed
 				// spot.
 				var topOffset = this.DETACHED_DISPLAY_TOP_OFFSET[view.typeID] || 150;
-				view.model.set({left: position.left - 20, top: position.top + topOffset});
+				view.model.set({left: position.left - origin.x - 20, top: position.top - origin.y + topOffset});
 			}
 		},
         /**
@@ -952,6 +2285,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 			this.widgets = _.reject(this.widgets, function(view) { return widgetView === view; });
 			this.widgetModels.remove(widgetView.model);
+			if(this.selection) { this.selection = _.without(this.selection, widgetView); }
 
 
 			// Get any mappings related to this widget
@@ -1229,6 +2563,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// built - each would hand the server a partial list, and it
 			// closes any device connection the list doesn't mention. One
 			// sync of the finished list at the end instead.
+			if(this.setSelection) { this.setSelection([]); }
 			this.loadingPatch = true;
 			try {
 				// Remove all previous mappings and widgets
@@ -1246,9 +2581,22 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				this.loadingPatch = false;
 			}
 			window.app.vent.trigger('updateModelMappings', this.widgetMappings);
+			// Back to where it was panned when saved (not for an undo,
+			// which keeps you where you are).
+			if(!this.restoringUndo) {
+				var savedView = null, patcher = this;
+				try { savedView = JSON.parse(JSONString).view; } catch(e) {}
+				setTimeout(function() { patcher.restoreView(savedView); }, 50);
+			}
 			// A patch just loaded (startup, Pull, Import, Open Example,
 			// or the reload that follows a Save) - nothing unsaved yet.
 			window.app.patchDirty = false;
+			// Clear, Import, Pull or an example can be undone (the first
+			// load is where undo stops).
+			if(!this.restoringUndo) {
+				var self = this;
+				setTimeout(function() { self.recordEdit(); }, 0);
+			}
 		},
 		savePatch: function() {
 			window.app.vent.trigger('savePatchToServer', {collection: this.widgetModels, mappings: this.widgetMappings});

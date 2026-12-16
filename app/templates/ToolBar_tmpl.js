@@ -48,12 +48,15 @@
 	<div class="deviceStatusExplanation"></div>
 </div>
 <div class="networkInfo">
-	<div class="wifiInfo">For more information about connecting to your device over WiFi, go to <a href="https://www.netlabtoolkit.org/wifi-connections/" target="_blank">https://www.netlabtoolkit.org/wifi-connections/</a></div>
+	<div class="wifiInfo"><a href="https://www.netlabtoolkit.org/wifi-connections/" target="_blank">Help connecting over WiFi</a></div>
 </div>
 <span id="messages"></span>
 </div>
 
 <div class="menuBar open">
+	<div class="showOverview" title="Back to the overview: scroll to the top-left widget"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></div>
+	<div class="toggleZoom" title="Zoom out to the whole patch (Cmd+-)"><svg class="zoomOutIcon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5h6"/></svg><svg class="zoomInIcon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5h6M10.5 7.5v6"/></svg></div>
+	<div class="toggleStage" title="Hide the display boxes (Text, Image, Video...)"><svg class="eyeOpen" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eyeClosed" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></div>
 	<div class="openAddWidgets"><span class="text">+</span></div>
 	<div class="openSettings"><span class="text">=</span></div>
 </div>

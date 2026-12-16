@@ -25,6 +25,7 @@
 
 	// ---- canvas and widgets ----
 	body, #patcherRegion { background-color: #1c1d20 !important; color: #ddd; }
+	#patcherRegion { --canvasDot: rgba(255, 255, 255, 0.12); }
 
 	.widget .widgetBody { background-color: #2a2c31 !important; color: #e4e4e4 !important; }
 	.widget .widgetBody * { color: inherit; }
@@ -52,7 +53,7 @@
 	.widget hr { background-color: #444 !important; color: #444 !important; }
 	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
 	.widget a { color: #7fb8ff !important; }
-	#patcherRegion svg path { stroke: #9aa0aa; }
+	#patcherRegion { --cableColor: #9aa0aa; }
 	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
 	// Not !important: a font color chosen in the Text widget (more panel
 	// or a color property input) is set inline and must win. Text.js
@@ -77,6 +78,7 @@
 	// Watch's list is hardcoded black in Widget.scss.
 	.watch .widgetBody .watchLine { color: #999 !important; }
 	.watch .widgetBody .watchLine.latest { color: #eee !important; }
+	.watch .widgetBody .watchFoot { border-color: #44474e !important; }
 	.watch .widgetBody .watchFoot button { background: #3a3d44 !important; color: #ddd !important; border-color: #555 !important; }
 	.watch .widgetBody .watchFoot button.on { background: #6b5a1a !important; }
 
@@ -159,6 +161,7 @@
 	.ntkUpdatePanel { background: #2a2c31 !important; color: #ddd !important; }
 	.ntkUpdatePanel .ntkUpdateHave, .ntkUpdatePanel .ntkUpdateHow, .ntkUpdatePanel h3 span { color: #999 !important; }
 	.ntkUpdatePanel .ntkUpdateNotes { border-color: #44474e !important; }
+	.ntkUpdatePanel .ntkUpdateLater { border-color: #55585f !important; }
 	.ntkUpdatePanel .ntkUpdateNotes section + section { border-color: #44474e !important; }
 	.ntkUpdatePanel .ntkUpdateNotes a, .ntkUpdatePanel .ntkUpdateLink { color: #8ab4f8 !important; }
 	.ntkUpdatePanel .ntkUpdateNotes code { background: #3a3d44 !important; }

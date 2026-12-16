@@ -1,7 +1,37 @@
 # socket.io removal
 
-**Status:** planned as part of build-order steps 1–2 (see
-[README.md](README.md#proposed-build-order)). Not started.
+**Status:** steps 1-3 done and merged into `dev` 2026-12-16, released in
+2.0.0-alpha.3 (tested on a board, in the signed Mac app and on Windows).
+Step 4 (Express) is optional and not started; see [Steps](#steps).
+
+## Steps
+
+1. **Swap the transport, keep every message name.** BUILT 2026-12-16.
+   `server/modules/nlMultiClientSync/IpcTransport.js` (server) and
+   `app/scripts/IpcSocket.js` (window) have the parts of socket.io's API
+   that `nlMultiClientSync.js` and `SocketAdapter.js` use (`on`, `once`,
+   `emit`, `broadcast.emit`, `connection` / `disconnect`), through
+   `window.ntkBridge` in `server/preload.js`. Messages go as JSON text,
+   as socket.io sent them. A page connects with its first message,
+   `ntk:hello`, and disconnects on reload or close; anything the old
+   page sends after that is dropped (taking it as a new connection sent
+   the patch to the departing page, so a reload opened empty). Tested in
+   a test NTK: patch load, add, model change, save, clear, open example,
+   reload, serial port list, device status. Board-tested by Phil
+   2026-12-16 on a XIAO ESP32-S3: inputs and outputs, controlled, Push,
+   Monitor, standalone, unplugging and replugging - all working.
+2. **Drop browser access.** DONE 2026-12-16: `npm start`, `npm run dev`,
+   `npm run debug`, `server/cli.js`, `buildScripts/liveReload.js` and the
+   unused `HubAdapter.js` are gone. `nlMultiClientSync`'s broadcast
+   calls stay: with one window they simply reach no one, and taking them
+   out can wait for the wiring rebuild.
+3. **Remove the socket.io package.** DONE 2026-12-16 (45 packages fewer
+   in `server/node_modules`). The Dependabot alerts close once this
+   reaches the default branch.
+4. **Optional: replace Express** with Electron's protocol handler and
+   IPC, so port 9001 goes away.
+5. **Test everything**, including the Windows build and the signed Mac
+   build, then merge into `dev`.
 
 `server/`'s `socket.io: "~1.0.0"` (pinned since ~2014) is the root cause
 of most of the security-audit findings in the shipped Electron app —

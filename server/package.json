@@ -12,10 +12,6 @@
     "mqtt": "^5.16.0",
     "node-osc": "^1.1.0",
     "pdf-parse": "^1.1.4",
-    "socket.io": "~1.0.0",
     "underscore": "^1.13.8"
-  },
-  "scripts": {
-    "start": "node cli.js"
   }
 }

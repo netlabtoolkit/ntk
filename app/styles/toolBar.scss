@@ -519,12 +519,12 @@
 		transition: right 0.25s cubic-bezier(0.55, 0, 0.1, 1);
 
 		width: 58px;
-		height: 58px * 3;
+		height: auto;
 
 		-webkit-user-select: none;
 		user-select: none;
 
-		.openAddWidgets, .openSettings {
+		.showOverview, .toggleZoom, .toggleStage, .openAddWidgets, .openSettings {
 			position: relative;
 			float: left;
 			width: 50px;
@@ -546,6 +546,35 @@
 				position: absolute;
 				left: 26%;
 				top: -12%;
+			}
+		}
+		.showOverview, .toggleZoom, .toggleStage {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			svg { display: block; }
+		}
+		// Zoomed out (Patcher.setZoom): pressed, with a + to zoom back in.
+		.toggleZoom {
+			.zoomInIcon { display: none; }
+			&.pressed {
+				background-color: #4a90e2;
+				border-color: #4a90e2;
+				color: #fff;
+				.zoomOutIcon { display: none; }
+				.zoomInIcon { display: block; }
+			}
+		}
+		// Stage hidden (Patcher.setStageHidden): pressed, eye crossed out.
+		.toggleStage {
+			.eyeClosed { display: none; }
+			&.pressed {
+				background-color: #4a90e2;
+				border-color: #4a90e2;
+				color: #fff;
+				.eyeOpen { display: none; }
+				.eyeClosed { display: block; }
 			}
 		}
 	}
@@ -629,4 +658,19 @@
 	}
 	.ntkUpdateLink { color: #1565c0; }
 	.ntkUpdateHow { margin: 8px 0 0; color: #666; font-size: 12px; }
+	.ntkUpdateLater {
+		margin-left: auto;
+		padding: 5px 12px;
+		border: 1px solid #ccc;
+		border-radius: 4px;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+}
+// The brief notice at launch.
+.ntkUpdatePanel.ntkUpdateBrief {
+	width: min(340px, calc(100vw - 32px));
+	.ntkUpdateHave { margin-bottom: 0; }
 }

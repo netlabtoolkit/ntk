@@ -220,11 +220,12 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
                 // position via its original rivets bindings) and dragging
                 // the box shows a second "old" copy left behind until the
                 // mouse is released.
-                if(this.$box && this.$box.get(0) !== $box.get(0)) { this.$box.remove(); }
+                //
+                // Both now happen in WidgetMulti.moveBoxToStage (run by
+                // the onRender call above): the box lives on the stage,
+                // #patcherRegion > .stage (plans/canvas-zoom.md).
                 if(this._onWheel) { document.removeEventListener('wheel', this._onWheel, { passive: false }); }
                 this.$box = $box;
-                var $layer = this.$el.closest('.widgets');
-                if($layer.length) { $box.appendTo($layer); }
                 // Concrete box size before jQuery UI initialises, so the
                 // se handle has a real height to grow from (not "auto").
                 $box.css({

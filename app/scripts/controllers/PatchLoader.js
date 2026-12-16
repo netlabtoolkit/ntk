@@ -34,6 +34,20 @@ function(app){
 				window.app.vent.trigger('loadPatchFileToServer', {widgets: widgets, mappings: mappings});
 			}
 
+			this.addToPatch(widgets, mappings);
+		},
+		/**
+		 * addToPatch - build these widgets and their cables in the patch
+		 * that's open, without clearing it first. loadJSON uses it for a
+		 * whole patch, Duplicate for one widget.
+		 *
+		 * @param {array} widgets - saved widget models
+		 * @param {array} mappings - saved mappings
+		 * @return {array} the new widget views
+		 */
+		addToPatch: function(widgets, mappings) {
+			var widgetViews = [];
+
 			// Bump the Patcher's own id counter (not this PatchLoader
 			// instance - it never adds widgets itself, so a counter
 			// scoped to it would be dead code, which is exactly what
@@ -48,10 +62,25 @@ function(app){
 				}
 			}
 			// Add all widgets
-			for(var i=widgets.length-1; i>=0; i--) {
+			// In the saved order, which is the order they're stacked in:
+			// building them backwards flipped which widget was on top at
+			// every save and load (and every undo).
+			for(var i=0; i<widgets.length; i++) {
 				var newWidget = this.addFunction(widgets[i].typeID, true, widgets[i].wid);
 				// after adding the widget, duplicate the settings by passing them to the widget's own method for doing that
 				newWidget.setFromModel(widgets[i]);
+				// A patch saved before a widget's inputs were renamed
+				// (renamedInlets) also saved the old input list, which
+				// setFromModel just put back: the inlets then carried the
+				// old names while their cables (renamed below) had the
+				// new ones, so a cable couldn't be pulled off (NeoPixel,
+				// 2026-12-14). Rename the list's inputs too.
+				var renamedIns = newWidget.renamedInlets, savedIns = newWidget.model.get('ins');
+				if(renamedIns && _.isArray(savedIns) && _.some(savedIns, function(inlet) { return renamedIns[inlet.to]; })) {
+					newWidget.model.set('ins', _.map(savedIns, function(inlet) {
+						return renamedIns[inlet.to] ? _.extend({}, inlet, {to: renamedIns[inlet.to]}) : inlet;
+					}));
+				}
 
 				widgetViews.push(newWidget);
 			}
@@ -123,6 +152,7 @@ function(app){
 
 			}
 
+			return widgetViews;
 		},
 
 	};

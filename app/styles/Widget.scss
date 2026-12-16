@@ -734,6 +734,9 @@ body.ntk-monitoring .monitorBlockOverlay {
 .widget .detachedEl {
 	z-index: 1;
 }
+// Boxes now live on the stage instead (#patcherRegion > .stage, see
+// patcher.scss); this only applies for the moment before a render
+// moves one out.
 
 // #158: which widget a display box belongs to (WidgetMulti.linkDisplayBox).
 // Hovering either one outlines both; double-clicking the name flashes
@@ -2501,17 +2504,28 @@ body.ntk-monitoring .monitorBlockOverlay {
             color: #000;
             word-break: break-word;
         }
+        // "show as graph" (Watch.drawGraph), drawn at 2x for sharp lines.
+        .watchGraph {
+            display: block;
+            margin: 2px 2px 0;
+            width: 90px;
+            height: 88px;
+        }
         .watchLine { color: #777; }
         .watchLine.latest { color: #000; font-weight: bold; }
         .watchGap { color: #999; font-weight: normal; margin-right: 4px; }
         .watchEmpty { color: #999; font-style: italic; }
         // Added by trigger, so it may repeat the one below.
         .watchLine.triggered::before { content: '\25B8'; margin-right: 2px; color: #999; }
+        // A line above, so the count doesn't read as part of the list
+        // (Phil, 2026-12-16).
         .watchFoot {
             display: flex;
             align-items: center;
             gap: 2px;
             margin: 0 2px;
+            padding-top: 1px;
+            border-top: 1px solid #ddd;
             font-size: 9px;
             .watchCount { flex: 1; color: #888; }
             button {
@@ -3639,6 +3653,11 @@ body.ntk-monitoring .monitorBlockOverlay {
     &:hover { background-color: rgba(0, 0, 0, 0.08); }
     &.scrubbing { background-color: #ffb300; color: #000; }
 }
+// A text field that can be dragged (Pulse's time) is still typed in.
+.widget input.propScrub { user-select: text; margin-left: 0; }
+// Dark mode gives text fields a dark background, and the drag's black
+// text vanished into it (Phil, 2026-12-16): the field turns amber too.
+.widget input.propScrub.scrubbing { background-color: #ffb300 !important; color: #000 !important; }
 
 // More-panel alignment (#148): row labels that need a wider column than
 // the shared 60px, kept to one width within their panel.

@@ -20,6 +20,9 @@ function( app, Backbone, Template, Widgets ) {
             'click .fullScreen': 'fullScreen',
             'click .monitorDevice': 'toggleMonitor',
             'click .openAddWidgets': 'toggleAddWidgetsPanel',
+            'click .showOverview': 'showOverview',
+            'click .toggleStage': 'toggleStage',
+            'click .toggleZoom': 'toggleZoom',
             'click .openSettings': 'toggleSettingsPanel',
             'change .defaultDeviceType': 'defaultDeviceTypeChange',
             'change .defaultDeviceAddress': 'defaultDeviceServerChange',
@@ -677,13 +680,13 @@ function( app, Backbone, Template, Widgets ) {
 				//}
 
 				$( ".widgetAuthoring" ).show('fast');
-				$( "svg" ).show('fast');
+				$( "#patcherRegion svg" ).show('fast');
 				$( ".patchCableParent" ).show('fast');
 			} else {
 				//window.app.trigger('RestrictiveOverlay:hide');
 
 				$( ".widgetAuthoring" ).hide('fast');
-				$( "svg" ).hide('fast');
+				$( "#patcherRegion svg" ).hide('fast');
 				$( ".patchCableParent" ).hide('fast');
 			}
         },
@@ -801,6 +804,15 @@ function( app, Backbone, Template, Widgets ) {
 					"A device can only be connected to one NTK at a time. Disconnect it there, and NTK will connect here automatically."
 				);
 			}, 0);
+		},
+		showOverview: function() {
+			window.app.vent.trigger('Canvas:overview');
+		},
+		toggleStage: function() {
+			window.app.vent.trigger('Canvas:toggleStage');
+		},
+		toggleZoom: function() {
+			window.app.vent.trigger('Canvas:toggleZoom');
 		},
 		toggleAddWidgetsPanel: function toggleAddWidgets() {
 			this.$('.menuBar, .addWidgets').toggleClass('open');

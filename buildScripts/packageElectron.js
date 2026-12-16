@@ -138,22 +138,31 @@ function setCreationDateNow(appPath) {
 	try { execFileSync('/usr/bin/SetFile', ['-d', stamp, appPath]); } catch (e) { /* cosmetic only */ }
 }
 
-// The Mac disk image: the standard drag-to-install window - NTK.app, an
-// Applications alias to drag it onto, and the CircuitPython folder.
+// The Mac disk image: the standard drag-to-install window - NTK.app on
+// the left, an arrow to the Applications alias on the right, and the
+// CircuitPython folder below them.
 // Signed and notarized like the app (a DMG needs only the Developer ID
 // Application certificate; a .pkg would need a separate Installer one).
 // Built from the same staged folder as the zip, so both hold the same.
 function makeDmg(stageDir, dmgPath, { sign, notarize }) {
-	const dmgDir = `${stageDir}-dmg`;
-	fs.rmSync(dmgDir, { recursive: true, force: true });
-	fs.mkdirSync(dmgDir);
-	execFileSync('cp', ['-R', '-c', path.join(stageDir, 'NTK.app'), dmgDir]);
-	execFileSync('cp', ['-R', '-c', path.join(stageDir, 'CircuitPython'), dmgDir]);
-	fs.symlinkSync('/Applications', path.join(dmgDir, 'Applications'));
+	// dmgbuild writes the window layout (icon positions, background
+	// arrow) into the image's .DS_Store itself, without scripting Finder.
+	// Settings and background: buildScripts/dmg/. It lives in its own
+	// Python venv, made here the first time.
+	const dmgDir = path.join(__dirname, 'dmg');
+	const venv = path.join(__dirname, '.venv-dmg');
+	const dmgbuild = path.join(venv, 'bin', 'dmgbuild');
+	if (!fs.existsSync(dmgbuild)) {
+		console.log('Installing dmgbuild into buildScripts/.venv-dmg...');
+		execFileSync('python3', ['-m', 'venv', venv], { stdio: 'inherit' });
+		execFileSync(path.join(venv, 'bin', 'pip'), ['install', '-q', 'dmgbuild'], { stdio: 'inherit' });
+	}
 	fs.rmSync(dmgPath, { force: true });
-	execFileSync('hdiutil', ['create', '-volname', `NTK ${pkg.version}`, '-srcfolder', dmgDir,
-		'-fs', 'HFS+', '-format', 'UDZO', '-ov', dmgPath], { stdio: 'inherit' });
-	fs.rmSync(dmgDir, { recursive: true, force: true });
+	execFileSync(dmgbuild, ['-s', path.join(dmgDir, 'dmgSettings.py'),
+		'-D', `app=${path.join(stageDir, 'NTK.app')}`,
+		'-D', `firmware=${path.join(stageDir, 'CircuitPython')}`,
+		'-D', `background=${path.join(dmgDir, 'background.png')}`,
+		`NTK ${pkg.version}`, dmgPath], { stdio: 'inherit' });
 	if (sign) {
 		execFileSync('codesign', ['--sign', SIGN_IDENTITY, '--timestamp', dmgPath], { stdio: 'inherit' });
 	}
@@ -203,6 +212,7 @@ function bundleBoardFirmware(board, destDir) {
 	let codePy = fs.readFileSync(codePyPath, 'utf8');
 	codePy = codePy.replace(/(# Firmware build: ).+?( - update this)/, `$1${buildStamp}$2`);
 	codePy = codePy.replace(/print\("Firmware build:", ".+?"\)/, `print("Firmware build:", ${JSON.stringify(buildStamp)})`);
+	codePy = codePy.replace(/oled_display\.set_version\(".+?"\)/, `oled_display.set_version(${JSON.stringify(buildStamp)})`);
 	fs.writeFileSync(codePyPath, codePy);
 	// Third-party CircuitPython driver .mpy files (adafruit_dht,
 	// adafruit_lis3dh, and their own dependencies) - a real directory

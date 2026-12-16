@@ -198,9 +198,11 @@ define([], function() {
 				var inp = inputs[parseInt($(this).attr('data-input'), 10)];
 				if (!inp || e.button !== 0) { return; }
 				// inp.property: a fixed property (NeoPixel's level);
-				// inp.prop: the model field holding the chosen one.
+				// inp.prop: the model field holding the chosen one;
+				// inp.scrub: just the drag's step and limits, for an input
+				// that isn't a property (Pulse's in and time).
 				var property = inp.property || view.model.get(inp.prop);
-				var p = PROPERTIES[property];
+				var p = inp.scrub || PROPERTIES[property];
 				// Without a fieldMap (HTML) the drag sets the input's own
 				// value, as if it had come in through a cable.
 				var start = parseFloat(fieldMap ? self.current(view.model, fieldMap, property) : view.model.get(inp.field));
@@ -212,8 +214,13 @@ define([], function() {
 				}
 				e.preventDefault();
 				e.stopPropagation();
+				// A text field (Pulse's time) is dragged too, but a click
+				// that doesn't move still puts the cursor in it to type.
+				var field = this.tagName === 'INPUT' ? this : null, moved = false;
 				var $num = $(this).addClass('scrubbing'), startY = e.clientY;
 				var move = function(ev) {
+					if (!moved && Math.abs(ev.clientY - startY) < 3) { return; }
+					moved = true;
 					var step = (p.scrubStep || 2) * (ev.shiftKey ? 10 : 1);
 					var value = start + (startY - ev.clientY) * step;
 					// Dragging doesn't take x or y off the screen; a wired-in
@@ -225,6 +232,7 @@ define([], function() {
 				};
 				var up = function() {
 					$num.removeClass('scrubbing');
+					if (field && !moved) { field.focus(); field.select(); }
 					document.removeEventListener('mousemove', move);
 					document.removeEventListener('mouseup', up);
 				};
