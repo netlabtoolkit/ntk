@@ -16,8 +16,9 @@
    page sends after that is dropped (taking it as a new connection sent
    the patch to the departing page, so a reload opened empty). Tested in
    a test NTK: patch load, add, model change, save, clear, open example,
-   reload, serial port list, device status. Still to test with a board:
-   connect, Monitor, Push/Pull, lost connection.
+   reload, serial port list, device status. Board-tested by Phil
+   2026-12-16 on a XIAO ESP32-S3: inputs and outputs, controlled, Push,
+   Monitor, standalone, unplugging and replugging - all working.
 2. **Drop multi-client and browser access** (`npm start`, `cli.js`, the
    bookkeeping for several windows in `nlMultiClientSync`).
 3. **Remove the socket.io package** (clears the last Dependabot alerts).
