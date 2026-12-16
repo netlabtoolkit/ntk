@@ -12,6 +12,12 @@
  * current value whenever it rises (wire Decide's next into it).
  * Called Watch, not Monitor: Monitor is the toolbar's board-monitoring
  * mode.
+ *
+ * "show as graph" (more panel, Phil 2026-12-16) draws the numbers over
+ * the last graphSeconds instead of listing them: a step line, since a
+ * value holds until the next arrives, scrolling with time so a steady
+ * value is a flat line. The scale is 0-1023 and widens to fit values
+ * outside it. Text isn't drawn.
  */
 define([
 	'backbone',
@@ -24,6 +30,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 	'use strict';
 
 	var KEEP = 40;   // values remembered; the body shows as many as fit
+	var GRAPH_KEEP = 4000;   // numbers remembered for the graph
 
 	return WidgetView.extend({
 		typeID: 'Watch',
@@ -47,6 +54,8 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 
 		initialize: function(options) {
 			this.log = [];            // [{text, isText, at}], newest first
+			this.samples = [];        // [{t, v}] numbers for the graph, oldest first
+			this.graphTimer = null;
 			this.lastAt = 0;
 			this.drawPending = false;
 			WidgetView.prototype.initialize.call(this, options);
@@ -62,6 +71,8 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				showTime: false,      // ms since the value before
 				count: 0,
 				inTrigger: 0,
+				graph: false,         // draw the numbers instead of listing them
+				graphSeconds: 10,
 			});
 			this.lastTrigger = 0;
 		},
@@ -69,6 +80,14 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 		onRender: function() {
 			WidgetView.prototype.onRender.call(this);
 			this.draw();
+			this.updateGraphTimer();
+		},
+
+		// Removed from the patch (the timer also stops itself once the
+		// widget is no longer on the page).
+		onRemove: function() {
+			this.stopGraphTimer();
+			WidgetView.prototype.onRemove && WidgetView.prototype.onRemove.apply(this, arguments);
 		},
 
 		onModelChange: function(model) {
@@ -93,6 +112,9 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 			}
 			if(c.quoteText !== undefined || c.showTime !== undefined) {
 				this.scheduleDraw();
+			}
+			if(c.graph !== undefined || c.paused !== undefined) {
+				this.updateGraphTimer();
 			}
 		},
 
@@ -122,18 +144,25 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 			});
 			this.lastAt = now;
 			if(this.log.length > KEEP) { this.log.length = KEEP; }
+			if(typeof value === 'number' && isFinite(value)) {
+				this.samples.push({t: now, v: value});
+				if(this.samples.length > GRAPH_KEEP) { this.samples.splice(0, this.samples.length - GRAPH_KEEP); }
+			}
 			this.model.set('count', (this.model.get('count') || 0) + 1);
 			if(!this.model.get('paused')) { this.scheduleDraw(); }
 		},
 
 		clearLog: function() {
 			this.log = [];
+			this.samples = [];
+			this.drawGraph();
 			this.lastAt = 0;
 			this.model.set('count', 0);
 			this.draw();
 		},
 
 		togglePause: function() {
+			this.pausedAt = this.model.get('paused') ? null : Date.now();
 			this.model.set('paused', !this.model.get('paused'));
 			if(!this.model.get('paused')) { this.draw(); }
 		},
@@ -165,6 +194,89 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				return FormatTemplate.toFixed(v, 4).replace(/\.?0+$/, '');
 			}
 			return String(v);
+		},
+
+		// The graph scrolls with time, so it's redrawn ~20 times a second
+		// while it shows and isn't paused - not only when a value arrives.
+		updateGraphTimer: function() {
+			this.stopGraphTimer();
+			if(window.app.server || !this.model.get('graph')) { return; }
+			this.drawGraph();
+			if(this.model.get('paused')) { return; }
+			var self = this;
+			this.graphTimer = setInterval(function() {
+				if(!self.el.isConnected) { self.stopGraphTimer(); return; }
+				self.drawGraph();
+			}, 50);
+		},
+		stopGraphTimer: function() {
+			if(this.graphTimer) { clearInterval(this.graphTimer); this.graphTimer = null; }
+		},
+
+		drawGraph: function() {
+			var canvas = this.$('.watchGraph')[0];
+			if(!canvas || !this.model.get('graph')) { return; }
+			var ctx = canvas.getContext('2d'),
+				W = canvas.width, H = canvas.height,
+				dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches,
+				secs = Math.max(1, parseFloat(this.model.get('graphSeconds')) || 10),
+				now = this.model.get('paused') && this.pausedAt ? this.pausedAt : Date.now(),
+				from = now - secs * 1000,
+				samples = this.samples;
+			// Older than the window: no longer needed, except the last one
+			// before it, which the line starts from.
+			var first = 0;
+			while(first < samples.length - 1 && samples[first + 1].t <= from) { first++; }
+			if(first > 0 && !this.model.get('paused')) { samples.splice(0, first); first = 0; }
+			var shown = samples.slice(first);
+			var lo = 0, hi = 1023;
+			shown.forEach(function(s) { if(s.v < lo) { lo = s.v; } if(s.v > hi) { hi = s.v; } });
+			var pad = 14,   // room for the labels, in canvas pixels (2x)
+				x = function(t) { return Math.max(0, (t - from) / (now - from)) * W; },
+				y = function(v) { return pad + (1 - (v - lo) / (hi - lo || 1)) * (H - 2 * pad); };
+			ctx.clearRect(0, 0, W, H);
+			// Grid: the bottom, middle and top of the scale.
+			ctx.strokeStyle = dark ? '#3a3d44' : '#e4e4e4';
+			ctx.lineWidth = 1;
+			[lo, (lo + hi) / 2, hi].forEach(function(v) {
+				var yy = Math.round(y(v)) + 0.5;
+				ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+			});
+			ctx.font = '16px sans-serif';
+			ctx.fillStyle = dark ? '#888' : '#999';
+			ctx.textBaseline = 'top';
+			ctx.fillText(this.short(hi), 2, 0);
+			ctx.textBaseline = 'bottom';
+			ctx.fillText(this.short(lo), 2, H);
+			if(!shown.length) {
+				ctx.textBaseline = 'middle';
+				ctx.fillText('waiting for a number', 6, H / 2);
+				return;
+			}
+			// A step line: each value holds until the next.
+			ctx.strokeStyle = dark ? '#8ab4f8' : '#1565c0';
+			ctx.lineWidth = 3;
+			ctx.lineJoin = 'round';
+			ctx.beginPath();
+			ctx.moveTo(x(shown[0].t), y(shown[0].v));
+			for(var i = 1; i < shown.length; i++) {
+				ctx.lineTo(x(shown[i].t), y(shown[i - 1].v));
+				ctx.lineTo(x(shown[i].t), y(shown[i].v));
+			}
+			ctx.lineTo(W, y(shown[shown.length - 1].v));
+			ctx.stroke();
+			// The current value, top right.
+			ctx.fillStyle = dark ? '#ddd' : '#000';
+			ctx.textBaseline = 'top';
+			ctx.textAlign = 'right';
+			ctx.font = 'bold 18px sans-serif';
+			ctx.fillText(this.short(shown[shown.length - 1].v), W - 2, 0);
+			ctx.textAlign = 'left';
+		},
+
+		// A label: whole numbers as they are, others to 2 decimal places.
+		short: function(v) {
+			return v === Math.round(v) ? String(v) : FormatTemplate.toFixed(v, 2).replace(/\.?0+$/, '');
 		},
 
 		draw: function() {

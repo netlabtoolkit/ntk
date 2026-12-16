@@ -57,7 +57,8 @@
   load is visible directly in that log without opening DevTools.
 - **Automated / test launches: set `NTK_SCRATCH_PATCH`** to a scratch
   file, e.g. `NTK_SCRATCH_PATCH=/tmp/x.ntk npm run electron --
-  --remote-debugging-port=9333`. NTK then loads and saves that file
+  --remote-debugging-port=9333`. Add `NTK_PORT=9002` so it runs beside
+  the user's NTK on its own port (2026-12-16). NTK then loads and saves that file
   instead of `server/currentPatch.ntk`, and quits without the "Save
   changes?" prompt - so a test run never touches the user's patch or
   pops a dialog on their screen. Its window is titled "NTK – TEST RUN

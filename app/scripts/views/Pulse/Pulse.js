@@ -7,9 +7,18 @@ define([
 	// If you would like signal processing classes and functions include them here
 	'utils/SignalChainFunctions',
 	'utils/SignalChainClasses',
+	'utils/PropertyInputs',
 ],
-function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses){
+function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses, PropertyInputs){
     'use strict';
+
+    // Drag in or the time up or down to try them with nothing wired in
+    // (Phil, 2026-12-16; utils/PropertyInputs.js). in reaches the
+    // threshold, so dragging it past 512 starts the pulses.
+    var SCRUB_INPUTS = [
+        {field: 'in', scrub: {scrubStep: 4, scrubMin: 0, scrubMax: 1023}},
+        {field: 'timerLength', scrub: {scrubStep: 10, scrubMin: 10}},
+    ];
 
     // next stays at 1023 this long - long enough to see, like Tween's.
     var DONE_MS = 200;
@@ -103,8 +112,9 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             if(!app.server) {
                 this.$('.pulseHigh').css('background-color','#fff');
                 this.$('.pulseLow').css('background-color',this.stateHighlight);
+                PropertyInputs.enableScrub(this, SCRUB_INPUTS, null);
             }
-            
+
             this.domReady = true;
             
 		},

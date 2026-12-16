@@ -8,7 +8,7 @@ var nlHardware = require('./modules/nlHardware/Hardware'),
 	socketIO = require('socket.io');
 
 // Some options
-var serverPort = 9001;
+var serverPort = parseInt(process.env.NTK_PORT, 10) || 9001;   // NTK_PORT: see electronApp.js
 
 // The currently selected/attached hardware devices, instantiated on demand
 // per deviceType:address:port key (see nlMultiClientSync.js registerClient)
