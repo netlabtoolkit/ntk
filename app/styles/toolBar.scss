@@ -658,4 +658,19 @@
 	}
 	.ntkUpdateLink { color: #1565c0; }
 	.ntkUpdateHow { margin: 8px 0 0; color: #666; font-size: 12px; }
+	.ntkUpdateLater {
+		margin-left: auto;
+		padding: 5px 12px;
+		border: 1px solid #ccc;
+		border-radius: 4px;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+}
+// The brief notice at launch.
+.ntkUpdatePanel.ntkUpdateBrief {
+	width: min(340px, calc(100vw - 32px));
+	.ntkUpdateHave { margin-bottom: 0; }
 }

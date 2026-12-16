@@ -6,10 +6,11 @@ define(['jquery', 'utils/miniMarkdown'], function($, miniMarkdown) {
 	// Compares the installed version (package.json) with the published
 	// GitHub releases - not master's package.json, which runs ahead of
 	// the downloads between a version bump and the release. When newer
-	// releases exist, the version line becomes "UPDATE AVAILABLE", and
-	// clicking it shows each newer release's notes, newest first, with a
-	// download button for this platform. Offline, or if GitHub doesn't
-	// answer, it just shows the version.
+	// releases exist, the version line becomes "UPDATE", and clicking it
+	// shows each newer release's notes, newest first, with a download
+	// button for this platform. Offline, or if GitHub doesn't answer, it
+	// just shows the version. A new release also gets a brief notice at
+	// launch (showBrief), once per version: "Not now" dismisses it.
 
 	var RELEASES_URL = 'https://api.github.com/repos/netlabtoolkit/ntk/releases?per_page=30';
 	var DOWNLOAD_PAGE = 'https://www.netlabtoolkit.org/download/';
@@ -116,6 +117,45 @@ define(['jquery', 'utils/miniMarkdown'], function($, miniMarkdown) {
 		$(document).on('keydown.ntkUpdate', function(e) { if(e.key === 'Escape') { closePanel(); } });
 	}
 
+	// The brief notice at launch: which version, Download, What's new,
+	// Not now. Shown once per release - dismissing it remembers the
+	// version, so it doesn't come back every launch (Phil, 2026-12-16);
+	// the toolbar's UPDATE stays.
+	var DISMISSED_KEY = 'ntkUpdateDismissed';
+
+	function dismissedVersion() {
+		try { return window.localStorage.getItem(DISMISSED_KEY); } catch(e) { return null; }
+	}
+
+	function showBrief(current, newer) {
+		var version = newer[0].tag_name.replace(/^v/, '');
+		if(dismissedVersion() === version) { return; }
+		closePanel();
+		var download = assetFor(newer[0]);
+		var html = '<div class="ntkUpdateShade"></div>' +
+			'<div class="ntkUpdatePanel ntkUpdateBrief" role="dialog" aria-label="NTK update">' +
+			'<h2>NTK ' + esc(version) + ' is available</h2>' +
+			'<p class="ntkUpdateHave">You have ' + esc(current) + '.</p>' +
+			'<div class="ntkUpdateButtons">' +
+			(download ? '<a class="ntkUpdateDownload" href="' + esc(download) + '" target="_blank">Download</a>' : '') +
+			'<a class="ntkUpdateLink ntkUpdateMore" href="#">What\'s new</a>' +
+			'<button type="button" class="ntkUpdateLater">Not now</button>' +
+			'</div>' +
+			'</div>';
+		$('body').append(html);
+		var dismiss = function() {
+			try { window.localStorage.setItem(DISMISSED_KEY, version); } catch(e) {}
+			closePanel();
+		};
+		$('.ntkUpdateShade, .ntkUpdateLater, .ntkUpdateDownload').on('click', dismiss);
+		$('.ntkUpdateMore').on('click', function(e) {
+			e.preventDefault();
+			try { window.localStorage.setItem(DISMISSED_KEY, version); } catch(err) {}
+			showPanel(current, newer);
+		});
+		$(document).on('keydown.ntkUpdate', function(e) { if(e.key === 'Escape') { dismiss(); } });
+	}
+
 	// Fills the toolbar's version line. `releases` can be passed in (tests);
 	// otherwise they're fetched from GitHub.
 	function check(current, releases) {
@@ -133,6 +173,7 @@ define(['jquery', 'utils/miniMarkdown'], function($, miniMarkdown) {
 				showPanel(current, newer);
 			});
 			$settings.append($line);
+			if(!releases) { showBrief(current, newer); }
 		};
 		if(releases) { show(releases); return; }
 		$.ajax({url: RELEASES_URL, dataType: 'json', timeout: 10000,
@@ -141,5 +182,5 @@ define(['jquery', 'utils/miniMarkdown'], function($, miniMarkdown) {
 			.fail(function() { show([]); });
 	}
 
-	return {check: check, compare: compare, newerReleases: newerReleases, close: closePanel};
+	return {check: check, compare: compare, newerReleases: newerReleases, close: closePanel, showBrief: showBrief};
 });
