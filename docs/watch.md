@@ -11,6 +11,7 @@ Put a Watch in the middle of a cable to see what's going through it. Whatever ar
 - [How it works](#How-it-works)
 - [Repeated values](#Repeated-values)
 - [Text or number](#Text-or-number)
+- [Graph](#Graph)
 - [Settings in the more panel](#Settings-in-the-more-panel)
 - [Notes](#Notes)
 
@@ -18,9 +19,9 @@ Put a Watch in the middle of a cable to see what's going through it. Whatever ar
 
 - **Wire it in between two widgets**: the cable from the first into Watch's inlet, and Watch's outlet into the second. Or wire only the inlet, to watch a value without passing it on.
 - **The newest value is at the top, in bold.** Older ones are in grey below it; scroll the list to see them all. While you're scrolled down, new values arrive at the top without moving what you're reading.
-- **The number at the bottom** counts the values that have arrived since the last clear.
-- **pause** freezes the list so you can read it. Values keep passing through and being counted; **resume** shows the latest again.
-- **clear** empties the list and the count.
+- **The number at the bottom left**, below the line, is a count: how many values have arrived since the last clear. It isn't one of the values.
+- **pause** freezes the list (or the graph) so you can read it. Values keep passing through and being counted; **resume** shows the latest again.
+- **clear** empties the list, the graph and the count.
 - A value is shown as soon as a cable is connected, even before it changes.
 - **Numbers** are shown to at most 4 decimal places: `0.123456` shows as `0.1235`. The value passed on is unchanged.
 
@@ -32,10 +33,16 @@ A cable only carries a value when it changes: if Decide gives the same answer tw
 
 Text is shown in quotes and numbers without: `"23"` is text, `23` is a number. They look the same in most widgets but don't always behave the same: decimals only round numbers, for example, and some widgets only act on numbers. If a patch isn't doing what you expect, a Watch on the cable shows which one is arriving.
 
+## Graph
+
+Tick **show as graph** in the more panel to draw the numbers instead of listing them. The newest value is at the right, and the graph scrolls with time over the last **graph secs** (10 seconds by default), so a value that holds steady draws a flat line and each change is a step. The scale runs from 0 to 1023 and widens to fit values outside that; the current value is at the top right. Text isn't drawn. Use it to see how a sensor moves, how noisy it is, or how smoothly a Tween changes.
+
 ## Settings in the more panel
 
 - **text in quotes** — on by default. Untick it to show text as it is.
 - **time between values** — shows, in front of each value, how many milliseconds passed since the one before (`+250`). Useful for checking how often a sensor reports, or how long a step takes.
+- **show as graph** — draws the numbers as a graph instead of a list (see [Graph](#Graph)).
+- **graph secs** — how many seconds the graph shows, from its left edge to now.
 
 ## Notes
 

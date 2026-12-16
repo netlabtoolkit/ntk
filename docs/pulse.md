@@ -57,7 +57,8 @@ To blink an LED three times and then carry on, set **pulses** to 3, wire out1 to
 In the body:
 
 - **low** and **high** (the two boxes on the right) - the two values the output switches between. The one the output is at is highlighted.
-- **time** (the box on the left) - the length of one pulse cycle in milliseconds. Under it, while triggered pulses play, the seconds left until next.
+- **time** (the box on the left) - the length of one pulse cycle in milliseconds. Drag it up or down to change it (hold Shift to change it faster), or click it to type. Under it, while triggered pulses play, the seconds left until next.
+- **in** (the number above time) - drag it up or down to try Pulse with nothing wired in: past the threshold (512) it starts pulsing, below it it stops.
 - **rand out** - each pulse goes to a random value in **out range** instead of the high value.
 - **rand time** - each cycle is a random length in **time range** instead of **time**.
 

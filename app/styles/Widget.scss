@@ -2517,11 +2517,15 @@ body.ntk-monitoring .monitorBlockOverlay {
         .watchEmpty { color: #999; font-style: italic; }
         // Added by trigger, so it may repeat the one below.
         .watchLine.triggered::before { content: '\25B8'; margin-right: 2px; color: #999; }
+        // A line above, so the count doesn't read as part of the list
+        // (Phil, 2026-12-16).
         .watchFoot {
             display: flex;
             align-items: center;
             gap: 2px;
             margin: 0 2px;
+            padding-top: 1px;
+            border-top: 1px solid #ddd;
             font-size: 9px;
             .watchCount { flex: 1; color: #888; }
             button {
