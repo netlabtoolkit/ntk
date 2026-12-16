@@ -35,6 +35,6 @@ If you're coming from 2026.20 or earlier, [2026.21.0](https://github.com/netlabt
 
 ## Notes
 - **This is an alpha.** Save copies of patches you care about. A later alpha may change how patches are saved; the release notes will say so when it does
-- **Board firmware**: only the OLED version line changed. To get it, copy `code.py` and `oled_display.py` from the `CircuitPython` folder to the board. Boards on the 2026.21.0 firmware work as they are
+- **Board firmware**: only the OLED version line changed, so boards on the 2026.21.0 firmware work as they are. To update a board, copy the whole `CircuitPython/XIAO` (or `CircuitPython/Pico 2 W`) folder to it, `lib` included and `code.py` last, or run `load_board.py`. Don't copy only some of the files: firmware older than 2026.21.0 needs files that are new since (such as `neopixel_output.py`), and the board won't start without them
 - Downloads: `NTK-2.0.0-alpha.1-mac-arm64.dmg` for Mac and `NTK-2.0.0-alpha.1-win-x64.zip` for Windows. There's no Mac zip any more: the disk image has the same app and firmware
 - Windows: the zip is an unsigned build made on a Mac, without serial support (connect boards over WiFi). Windows may warn on first launch; choose "More info" then "Run anyway". Extract it to a folder on the PC itself, not a network or shared drive

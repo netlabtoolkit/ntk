@@ -533,6 +533,21 @@ if wifi_mode == "ap":
 else:
     _connect_station()
 
-import ntk_firmata_main
+try:
+    import ntk_firmata_main
+except ImportError as e:
+    # A file is missing from the board - usually after copying only
+    # some of the firmware files over an older version (issue #166:
+    # neopixel_output.py, new in 2026.10.0). Say which one on the OLED
+    # too, not only the serial console, and stay here so it stays shown.
+    missing = str(e)
+    if "'" in missing:
+        missing = missing.split("'")[1]
+    print("NTK firmware: missing file -", e)
+    print("Copy the whole CircuitPython/<board> folder to the board, code.py last, or run load_board.py")
+    oled_display.set_mode("offline")
+    oled_display.set_lines(["MISSING FILE:", missing[:21], "copy whole folder"])
+    while True:
+        time.sleep(1)
 
 ntk_firmata_main.run(ap_started, FIRMATA_PORT, wifi_error)
