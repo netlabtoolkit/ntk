@@ -1,7 +1,8 @@
 # socket.io removal
 
-**Status:** in progress on the `socketio-removal` branch (started
-2026-12-16). Step 1 built; see [Steps](#steps).
+**Status:** steps 1-3 done and merged into `dev` 2026-12-16, released in
+2.0.0-alpha.3 (tested on a board, in the signed Mac app and on Windows).
+Step 4 (Express) is optional and not started; see [Steps](#steps).
 
 ## Steps
 
