@@ -1105,6 +1105,22 @@ module.exports = function(options) {
 			self.masterPatch = patch;
 			self.writePatchFile(patch);
 		},
+		/**
+		 * importPatch - Import: the uploaded patch goes to the window and
+		 * is saved. It shared loadPatch (Save) until #135 stopped Save
+		 * sending the patch back to the window, which left Import
+		 * writing the file but showing nothing (2026.21.0 to
+		 * 2.0.0-alpha.2, found 2026-12-16).
+		 *
+		 * @param {object} options - {patch}
+		 * @return {void}
+		 */
+		importPatch: function(options) {
+			var patch = options.patch;
+			self.setMaster(patch);
+			self.writePatchFile(patch);
+			self.pruneOrphanedHardwareModels();
+		},
 		writePatchFile: function(patch) {
 			fs.writeFile(self.getPatchPath(), JSON.stringify(patch), function(err) {
 				if(err) {

@@ -27,9 +27,10 @@ nlWebServer.start()
 		// so there's no autonomous headless system to hand control back and forth with.
 		var serverActivated = false;
 
-		// Bind loading a new file directly from the client
+		// Import (the toolbar button and File > Import): the uploaded
+		// patch replaces the window's and is saved.
 		nlWebServer.on('loadPatch', function(options) {
-			clientSync.loadPatch(options);
+			clientSync.importPatch(options);
 		});
 
 		// Toggle editing control between the autonomous server and this web-based client
