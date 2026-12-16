@@ -3651,6 +3651,9 @@ body.ntk-monitoring .monitorBlockOverlay {
 }
 // A text field that can be dragged (Pulse's time) is still typed in.
 .widget input.propScrub { user-select: text; margin-left: 0; }
+// Dark mode gives text fields a dark background, and the drag's black
+// text vanished into it (Phil, 2026-12-16): the field turns amber too.
+.widget input.propScrub.scrubbing { background-color: #ffb300 !important; color: #000 !important; }
 
 // More-panel alignment (#148): row labels that need a wider column than
 // the shared 60px, kept to one width within their panel.
