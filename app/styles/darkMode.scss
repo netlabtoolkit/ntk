@@ -78,6 +78,7 @@
 	// Watch's list is hardcoded black in Widget.scss.
 	.watch .widgetBody .watchLine { color: #999 !important; }
 	.watch .widgetBody .watchLine.latest { color: #eee !important; }
+	.watch .widgetBody .watchFoot { border-color: #44474e !important; }
 	.watch .widgetBody .watchFoot button { background: #3a3d44 !important; color: #ddd !important; border-color: #555 !important; }
 	.watch .widgetBody .watchFoot button.on { background: #6b5a1a !important; }
 
