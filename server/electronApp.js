@@ -25,6 +25,9 @@ if (sharedLocation) {
 	app.commandLine.appendSwitch('disable-gpu-sandbox');
 }
 
+// NTK_PORT: a test launch (NTK_SCRATCH_PATCH, see CLAUDE.md) can use
+// its own port, so it runs beside the user's NTK instead of quitting.
+const NTK_URL = 'http://localhost:' + (parseInt(process.env.NTK_PORT, 10) || 9001);
 const ntk = require('./netlabServer.js')();
 const WiThrottleModel = require('./modules/nlHardware/WiThrottleModel.js');
 
@@ -515,13 +518,13 @@ app.on('ready', function() {
   // address etc.) is untouched. A packaged app's files never change
   // under it, so it keeps its cache.
   if(app.isPackaged) {
-	  mainWindow.loadURL('http://localhost:9001');
+	  mainWindow.loadURL(NTK_URL);
   }
   else {
 	  mainWindow.webContents.session.clearCache().then(function() {
-		  mainWindow.loadURL('http://localhost:9001');
+		  mainWindow.loadURL(NTK_URL);
 	  }, function() {
-		  mainWindow.loadURL('http://localhost:9001');
+		  mainWindow.loadURL(NTK_URL);
 	  });
   }
 

@@ -5,10 +5,13 @@ module.exports = function(options) {
 	return new Promise( (resolve, reject)  => {
 // Create hardware device factory
 var nlHardware = require('./modules/nlHardware/Hardware'),
-	socketIO = require('socket.io');
+	// The window's messages come over Electron IPC (socket.io until
+	// 2026-12: plans/socketio-removal.md). NTK only runs inside
+	// Electron now - no npm start / browser access.
+	IpcTransport = require('./modules/nlMultiClientSync/IpcTransport');
 
 // Some options
-var serverPort = 9001;
+var serverPort = parseInt(process.env.NTK_PORT, 10) || 9001;   // NTK_PORT: see electronApp.js
 
 // The currently selected/attached hardware devices, instantiated on demand
 // per deviceType:address:port key (see nlMultiClientSync.js registerClient)
@@ -19,7 +22,7 @@ var nlWebServer = new require('./modules/nlWebServer/nlWebServer')({port: server
 
 nlWebServer.start()
 	.then(function(server) {
-		var io = socketIO.listen(server);
+		var io = IpcTransport(require('electron').ipcMain);
 
 		// Passing the deviceControllers model to the clientSync before having the server specific version
 		var clientSync = require('./modules/nlMultiClientSync/nlMultiClientSync')({transport: io, models: deviceControllers });
