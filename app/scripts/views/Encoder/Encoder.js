@@ -83,11 +83,13 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 			this.model.set({
 				title: 'Encoder',
 				active: false,
-				// The XIAO expansion board's "A1/D1" Grove port carries
-				// D1 and D2. Pin B follows pin A unless set by hand - see
-				// pinChanged().
-				pin: this.model.get('pin') || 'D1',
-				pinB: this.model.get('pinB') || 'D2',
+				// The XIAO expansion board's (the one with the OLED) UART
+				// Grove port carries D6 and D7, its only Grove port with
+				// two free signal pins (Phil, 2026-12-16; was D1/D2, the
+				// Grove Shield for XIAO's D1 port). Pin B follows pin A
+				// unless set by hand - see pinChanged().
+				pin: this.model.get('pin') || 'D6',
+				pinB: this.model.get('pinB') || 'D7',
 				// Raw device position (counts since the encoder was
 				// attached) and the device's error text, if any - the two
 				// hardware-mapped fields. Seeded so WidgetMulti's
