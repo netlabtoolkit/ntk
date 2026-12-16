@@ -320,7 +320,9 @@ def set_version(build):
     is code.py's stamp, "2026.21.0 (packaged 2026-12-14)"; only the
     version itself fits the 21-character line."""
     global _version_text
-    _version_text = "firmware " + build.split()[0]
+    # "NTK 2.0.0-alpha.2" fits the 21 characters; "firmware 2.0.0-alpha.2"
+    # lost its last character (Phil, 2026-12-16).
+    _version_text = ("NTK " + build.split()[0])[:21]
     if _display is None:
         return
     set_lines([])
