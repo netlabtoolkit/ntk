@@ -543,7 +543,8 @@ except ImportError as e:
     missing = str(e)
     if "'" in missing:
         missing = missing.split("'")[1]
-    print("NTK firmware: missing file -", e)
+    print()
+    print("ERROR: NTK firmware: missing file -", e)
     print("Copy the whole CircuitPython/<board> folder to the board, code.py last, or run load_board.py")
     oled_display.set_mode("offline")
     oled_display.set_lines(["MISSING FILE:", missing[:21], "copy whole folder"])
