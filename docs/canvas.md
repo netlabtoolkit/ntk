@@ -9,6 +9,7 @@ Most of these are in the **Edit** and **View** menus, each with a keyboard short
 - [The round buttons](#The-round-buttons)
 - [Moving around](#Moving-around)
 - [Zooming out](#Zooming-out)
+- [Naming widgets](#Naming-widgets)
 - [Display boxes](#Display-boxes)
 - [Selecting widgets](#Selecting-widgets)
 - [Moving and copying](#Moving-and-copying)
@@ -51,6 +52,12 @@ To zoom back in:
 - Click the magnifier button again.
 
 Adding a widget while zoomed out zooms back in first, so you can see it. If you save while zoomed out, the patch opens zoomed out.
+
+## Naming widgets
+
+Double-click a widget's title bar to give it a name of your own, such as "Door sensor" or "Left motor", then press **Return** (or click somewhere else). **Esc** cancels. The name is saved with the patch, and a display box shows it too (see [Display boxes](#Display-boxes)), so it's easy to tell several widgets of the same kind apart.
+
+A long name is cut short in the title bar; hover over it to see the whole name and what kind of widget it is. To go back to the widget's own name, double-click, delete the name and press Return.
 
 ## Display boxes
 
@@ -145,4 +152,5 @@ Aligning needs two or more selected widgets, distributing three or more. Each is
 | Cmd+X, Cmd+C, Cmd+V | Cut, copy, paste |
 | Cmd+Z, Shift+Cmd+Z | Undo, redo |
 | Delete or Backspace | Remove the selected widgets or cable |
+| Double-click a title bar | Rename the widget |
 | Shift+Cmd+T | Tidy Up |
