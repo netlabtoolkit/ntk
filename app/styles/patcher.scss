@@ -92,6 +92,11 @@
 	overflow: visible;   // cables to widgets left of / above the origin
 }
 // Dragging the empty background pans.
+// Space held (Patcher.setupSelection): ready to pan.
+#patcherRegion.spacePan,
+#patcherRegion.spacePan * {
+	cursor: grab !important;
+}
 #patcherRegion.panning,
 #patcherRegion.panning * {
 	cursor: grabbing !important;
@@ -161,7 +166,7 @@ body.stageHidden #patcherRegion:fullscreen > .stage {
 	z-index: 5;
 }
 
-// Shift-drag on the empty canvas (Patcher.rubberBand).
+// Drag on the empty canvas (Patcher.rubberBand).
 .rubberBand {
 	position: fixed;
 	z-index: 90;

@@ -157,8 +157,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		/**
 		 * setupSelection - selecting widgets (2026-12-14,
 		 * plans/multi-select.md). Click a widget to select it, Shift-click
-		 * to add or take it out, Shift-drag on the empty canvas for a
-		 * rubber band (a plain drag there pans). Selected widgets are
+		 * to add or take it out, drag on the empty canvas for a rubber
+		 * band (Space-drag pans, since 2026-12-16). Selected widgets are
 		 * outlined; dragging one moves them all, Delete removes them,
 		 * Edit > Duplicate (Cmd+D) copies them with the cables between
 		 * them. Clicking the empty canvas clears it.
@@ -176,6 +176,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			document.addEventListener('mousedown', function(e) {
 				var region = document.getElementById('patcherRegion');
 				if(!region || !region.contains(e.target) || e.button !== 0) { return; }
+				// Space held: drag pans, even over a widget, which
+				// neither moves nor gets selected.
+				if(self.spaceHeld) {
+					e.stopPropagation();
+					self.startPan(e);
+					return;
+				}
 				if(e.target.ntkCable) {
 					self.setSelection([]);
 					self.selectCable(e.target.ntkCable);
@@ -213,6 +220,27 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				self.selectCable(null);
 			};
 			// Delete / Backspace removes the selection (not while typing).
+			// Hold Space to pan by dragging, as in Figma, Photoshop,
+			// Illustrator (Phil, 2026-12-16). Space no longer scrolls the
+			// canvas. Not while typing, or on a focused button/menu,
+			// where Space is that control's own key.
+			var spaceUp = function() {
+				self.spaceHeld = false;
+				$('#patcherRegion').removeClass('spacePan');
+			};
+			$(document).on('keydown', function(e) {
+				if(e.key === ' ' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTextField(document.activeElement)) {
+					e.preventDefault();
+					if(!self.spaceHeld) {
+						self.spaceHeld = true;
+						$('#patcherRegion').addClass('spacePan');
+					}
+				}
+			});
+			$(document).on('keyup', function(e) {
+				if(e.key === ' ') { spaceUp(); }
+			});
+			$(window).on('blur', spaceUp);
 			$(document).on('keydown', function(e) {
 				if(e.key === 'Escape' && !isTextField(document.activeElement)) {
 					window.app.deselectAll();
@@ -282,8 +310,9 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			this.setSelection(view ? [view] : []);
 		},
 		/**
-		 * rubberBand - Shift-drag on the empty canvas: every widget the
-		 * box touches joins the selection.
+		 * rubberBand - drag on the empty canvas: every widget the box
+		 * touches is selected (joins the selection with Shift - without,
+		 * the mouse-down already cleared it).
 		 *
 		 * @param {Event} e - the mouse-down
 		 * @return {void}
@@ -1060,27 +1089,40 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				setTimeout(function() { self.updateCanvasExtent(); }, 300);
 			});
 
-			// Drag the empty background to pan. Only a press on the
-			// canvas itself counts - not on a widget, a cable end or a
-			// display box.
+			// Drag the empty background to select with a box (Shift adds
+			// to the selection); hold Space and drag to pan (setupSelection).
+			// Only a press on the canvas itself counts - not on a widget,
+			// a cable end or a display box.
 			$(scroller).on('mousedown', function(e) {
-				if(e.button !== 0 || (e.target !== scroller && e.target !== canvas && e.target !== svg)) { return; }
-				if(e.shiftKey) { self.rubberBand(e); return; }
-				var startX = e.clientX, startY = e.clientY,
-					left = scroller.scrollLeft, top = scroller.scrollTop;
-				e.preventDefault();
-				$(scroller).addClass('panning');
-				var move = function(ev) {
-					scroller.scrollLeft = left - (ev.clientX - startX);
-					scroller.scrollTop = top - (ev.clientY - startY);
-				};
-				var up = function() {
-					$(scroller).removeClass('panning');
-					self.updateCanvasExtent();
-					$(document).off('mousemove', move).off('mouseup', up);
-				};
-				$(document).on('mousemove', move).on('mouseup', up);
+				if(e.button !== 0 || self.spaceHeld || (e.target !== scroller && e.target !== canvas && e.target !== svg)) { return; }
+				self.rubberBand(e);
 			});
+		},
+		/**
+		 * startPan - Space-drag: the canvas follows the mouse until the
+		 * button is let go.
+		 *
+		 * @param {Event} e - the mouse-down
+		 * @return {void}
+		 */
+		startPan: function(e) {
+			var self = this,
+				scroller = document.getElementById('patcherRegion');
+			if(!scroller) { return; }
+			var startX = e.clientX, startY = e.clientY,
+				left = scroller.scrollLeft, top = scroller.scrollTop;
+			e.preventDefault();
+			$(scroller).addClass('panning');
+			var move = function(ev) {
+				scroller.scrollLeft = left - (ev.clientX - startX);
+				scroller.scrollTop = top - (ev.clientY - startY);
+			};
+			var up = function() {
+				$(scroller).removeClass('panning');
+				self.updateCanvasExtent();
+				$(document).off('mousemove', move).off('mouseup', up);
+			};
+			$(document).on('mousemove', move).on('mouseup', up);
 		},
 		/**
 		 * updateCanvasExtent - size the canvas to reach half a window

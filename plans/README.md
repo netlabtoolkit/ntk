@@ -263,7 +263,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
      normal for editors, and keeps the history meaningful.
    - **To check:** a reload re-opens hardware connections; acceptable,
      but test it with a board connected.
-3. **[Multi-select](multi-select.md)** **Built 2026-12-14** (Shift-click, Shift-drag rubber band - plain drag pans - group drag, Delete, Cmd+D copies the group with inner cables, board copies switched off). Planned as: rubber band, shift-click, group
+3. **[Multi-select](multi-select.md)** **Built 2026-12-14** (Shift-click, rubber band - plain drag since 2026-12-16, Space-drag pans - group drag, Delete, Cmd+D copies the group with inner cables, board copies switched off). Planned as: rubber band, shift-click, group
    move and delete. With pan's coordinates and undo in place, mostly the
    group-drag work in that plan.
 4. **Copy / paste of a selection** **Built 2026-12-14:** Cmd+X/C/V/A via the system clipboard (JSON with an ntkSelection marker, done in electronApp.js); pastes beside the originals or at the view's top left if they're out of sight. - nearly free after 2 and 3:
@@ -306,7 +306,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
    factor breaks. After selection and paste, so their maths is settled and
    converted to zoomed coordinates once. With pan in place it's less
    urgent.
-6b. **[Tidy](canvas-tidy.md)** - Phil's idea 2026-12-15: Edit > Tidy Up lays the selected widgets out by signal flow on the grid. Step 1 built 2026-12-15; next: slide animation, align and distribute.
+6b. **[Tidy](canvas-tidy.md)** - Phil's idea 2026-12-15: Edit > Tidy Up lays the selected widgets out by signal flow on the grid. Built 2026-12-15: Tidy Up, slide animation, Edit > Align.
 7. **[Macros](macro-widget.md)** - last. Needs selection (what goes in)
    and copy / paste's serialization (a macro is roughly a saved selection
    with outer ports), and leans hardest on the wiring internals, so it

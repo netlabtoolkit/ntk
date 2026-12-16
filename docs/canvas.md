@@ -34,7 +34,7 @@ Most of these are in the **Edit** and **View** menus, each with a keyboard short
 
 The canvas has no edges: it grows as you go, so there's always room to drag a widget further out.
 
-- **Drag the empty background** to pan, or scroll with a trackpad or mouse wheel.
+- **Hold Space and drag** to pan, as in most design apps, or scroll with a trackpad or mouse wheel.
 - The **overview button** (the square in corners) scrolls back to the top-left widget of the patch.
 - New widgets appear in the part of the canvas you're looking at, not back at the start.
 
@@ -62,7 +62,7 @@ The **eye button** hides them all, so you can see the widgets underneath while y
 
 - **Click** a widget to select it. Selected widgets have a blue outline, and the cables touching them turn blue.
 - **Shift-click** to add a widget to the selection or take it out.
-- **Shift-drag** on the empty background to draw a box: every widget it touches is selected.
+- **Drag** on the empty background to draw a box: every widget it touches is selected. Hold **Shift** to add them to the selection.
 - **Edit > Select All** (Cmd+A) selects every widget.
 - **Edit > Deselect All** (Shift+Cmd+A), **Esc**, or clicking the empty background clears the selection.
 
@@ -135,7 +135,8 @@ Aligning needs two or more selected widgets, distributing three or more. Each is
 | Cmd+A | Select all |
 | Shift+Cmd+A or Esc | Deselect all |
 | Shift-click | Add to or take out of the selection |
-| Shift-drag | Select with a box |
+| Drag on the background | Select with a box (Shift adds to the selection) |
+| Space-drag | Pan |
 | Option-drag | Drag out a copy |
 | Cmd-drag | Move without snapping to the grid |
 | Cmd+D | Duplicate |
