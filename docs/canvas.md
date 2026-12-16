@@ -56,6 +56,8 @@ Adding a widget while zoomed out zooms back in first, so you can see it. If you 
 
 The boxes that widgets such as Text, Image and Video show on the canvas are display boxes: they're what your audience sees, so they stay where you put them and don't scroll or zoom with the patch.
 
+**Which widget a box belongs to:** hover over a display box or its widget and both get a grey outline, and the box shows the widget's name (in its title bar, or on a small tag at its top-left corner). Double-click that name to scroll the canvas to the widget, which flashes so you can spot it. Useful when the widget is off screen, or when several Text or Image widgets each have a box. Full-screen presentations don't show outlines or names.
+
 The **eye button** hides them all, so you can see the widgets underneath while you work; click it again to bring them back. They're hidden while you're zoomed out, and come back when you zoom in. A full-screen presentation always shows them.
 
 ## Selecting widgets
