@@ -31,8 +31,9 @@ define([
     'views/item/RestrictiveOverlay',
     'views/GroveSensor/GroveSensor',
     'utils/StandaloneCompatibility',
+    'utils/MacroFlatten',
 ],
-function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveSensorView, StandaloneCompatibility){
+function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveSensorView, StandaloneCompatibility, MacroFlatten){
 
 	var PatcherController = function(region) {
 		this.parentRegion = region;
@@ -3431,6 +3432,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
         widgets: this.widgetModels.toJSON(),
         mappings: this.widgetMappings,
       };
+      // With macros (plans/macro-widget.md step 6): the board reads the
+      // flattened widgets / mappings, NTK's Import the patch as it is,
+      // kept under ntkPatch (PatchLoader.loadJSON).
+      var flat = MacroFlatten.flatten(patch);
+      if(flat.flattened || flat.widgets.length !== patch.widgets.length) {
+        patch = {widgets: flat.widgets, mappings: flat.mappings, ntkPatch: JSON.parse(JSON.stringify(patch))};
+      }
 
 			this.downloadPatchAsFile(patch, 'standalone_patch.json');
     },
@@ -3489,10 +3497,14 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				return;
 			}
 
-			var patch = {
-				widgets: this.widgetModels.toJSON(),
-				mappings: this.widgetMappings,
-			};
+			// Macros flattened to plain cables: the board's interpreter
+			// doesn't know them (plans/macro-widget.md step 6). A Pull
+			// brings back the flat patch.
+			var flat = MacroFlatten.flatten({
+					widgets: this.widgetModels.toJSON(),
+					mappings: this.widgetMappings,
+				}),
+				patch = {widgets: flat.widgets, mappings: flat.mappings};
 
 			// An empty canvas is a deliberate way to ERASE the device's
 			// standalone patch entirely, added 2026-09-23 - reuses this
