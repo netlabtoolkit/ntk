@@ -895,6 +895,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				});
 				macro.render();
 				macro.syncPortCables();
+				// A port that became the trigger or next (or stopped
+				// being one): its cables outside change color.
+				_.each(self.widgets, function(v) {
+					_.each(v.cables || [], function(c) {
+						if(c.cable && v.markTriggerCable && (v === macro || c.model === macro.model)) { v.markTriggerCable(c.cable); }
+					});
+				});
 			});
 		},
 		/**

@@ -219,6 +219,18 @@ svg.patchCables {
 	path.cable.triggerCable:not(.selected):not(.related):not(.flowing) {
 		stroke: #9a6fd6;
 	}
+	// Touching a selected widget, a text or trigger cable keeps its
+	// color, deeper and wider, instead of the plain highlight - so the
+	// violet shows on a macro selected after leaving it (Phil,
+	// 2026-12-17).
+	path.cable.textValue.related:not(.selected):not(.flowing) {
+		stroke: #b8661a;
+		stroke-width: 3px;
+	}
+	path.cable.triggerCable.related:not(.selected):not(.flowing) {
+		stroke: #7b4cc4;
+		stroke-width: 3px;
+	}
 	path.cable.triggerCable.flowing,
 	path.cable.triggerCable.flowing.related,
 	path.cable.triggerCable.flowing.selected {

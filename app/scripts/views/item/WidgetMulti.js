@@ -697,16 +697,25 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			if(mapping && mapping.showValue && cable.setShowValue) {
 				cable.setShowValue(true, fromModel && fromModel.get(mapping.sourceField));
 			}
-			// A trigger cable - to a header trigger or from a header
-			// next - is violet (Phil, 2026-12-17).
-			if(mapping && cable.el) {
-				var header = function(ports, key, field) {
-					return _.some(ports || [], function(p) { return p.header && p[key] === field; });
-				};
-				var isTrigger = header(this.model.get('ins') || this.ins, 'to', mapping.destinationField) ||
-					header(fromModel && (fromModel.get('outs')), 'to', mapping.sourceField);
-				[cable.el, cable.dotsEl].forEach(function(el) { if(el) { el.classList.toggle('triggerCable', !!isTrigger); } });
-			}
+			this.markTriggerCable(cable);
+		},
+		/**
+		 * markTriggerCable - a trigger cable, to a header trigger or from
+		 * a header next, is violet (Phil, 2026-12-17). Run again when a
+		 * port becomes a header port or stops being one: a macro's, when
+		 * trigger or next is ticked inside (Patcher.refreshMacroPorts).
+		 *
+		 * @param {object} cable - one of this widget's cables (CableManager)
+		 */
+		markTriggerCable: function(cable) {
+			var mapping = cable && cable.map, fromModel = cable && cable.sourceModel;
+			if(!mapping || !cable.el) { return; }
+			var header = function(ports, key, field) {
+				return _.some(ports || [], function(p) { return p.header && p[key] === field; });
+			};
+			var isTrigger = header(this.model.get('ins') || this.ins, 'to', mapping.destinationField) ||
+				header(fromModel && (fromModel.get('outs')), 'to', mapping.sourceField);
+			[cable.el, cable.dotsEl].forEach(function(el) { if(el) { el.classList.toggle('triggerCable', !!isTrigger); } });
 		},
 		/**
 		 * Header ports (plans/control-flow.md): an `ins`/`outs` entry
