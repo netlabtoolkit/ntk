@@ -129,6 +129,13 @@ function() {
 				el.classList.remove('flowing');
 			}.bind(this), 250);
 		},
+		// Hidden while either end is on another level (a macro's
+		// inside, Patcher.applyLevel): the line and its click target.
+		setHidden: function(hidden) {
+			[this.el, this.hitEl, this.dotsEl].forEach(function(el) {
+				if(el) { el.classList.toggle('levelHidden', !!hidden); }
+			});
+		},
 		setState: function(name, on) {
 			this.el && this.el.classList.toggle(name, !!on);
 		},

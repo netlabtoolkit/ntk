@@ -1,8 +1,6 @@
 # Macro widget
 
-**Status:** design spec. Not started. Build-order step 4 (after
-[multi-select](multi-select.md) and the wiring rebuild).
-In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): step 7, last.
+**Status:** build started 2026-12-17 on branch `macros`, following the [build plan](#build-plan) below, which replaces the earlier "private copy" design further down. In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): step 7, last.
 
 Let the user select a group of connected widgets on the canvas and
 consolidate them into a single new widget — a subpatch / abstraction in
@@ -59,6 +57,32 @@ Proposed 2026-12-17.
 - **Which controls show outside:** can a knob or button inside appear on the closed macro? Fade and servo sweep want that.
 - **Hardware inside a macro:** how does a macro handle pins or device addresses? The Grove blocks need pins you can change per copy, so pin is a likely macro parameter.
 - **Standalone export:** a macro should flatten to ordinary widgets so a board can run it, without the board interpreter knowing about macros.
+
+## Build plan
+
+Decided with Phil 2026-12-17. The sections after this one are the earlier design (a macro that rebuilds a private copy of its widgets inside itself); kept for the code notes, but the design here replaces it.
+
+### Design
+
+- **The widgets inside stay ordinary widgets in the patch.** Each one inside a macro carries a `macro` attribute: the wid of the macro it's in. Nothing else about them changes, so save / load, undo, copy / paste, board pins and each widget's own settings all keep working. The patch stays one flat list of widgets and cables.
+- **Three new widget types:** `Macro` (the closed box on the canvas), `MacroIn` and `MacroOut` (inside a macro, one per port, like Max's and Pure Data's inlet and outlet objects). A MacroIn passes whatever arrives at its macro's inlet out of its own outlet; a MacroOut passes what arrives at its inlet out of its macro's outlet. Both pass-throughs are a few lines of listener code, not new wiring.
+- **Ports:** each MacroIn / MacroOut has a `macroPort` number that stays the same for its life (in1, in2...), so cables to the macro survive reordering. The macro's inlets are listed top to bottom in the order of its MacroIns' positions, labeled with their titles. Adding a MacroIn inside adds an inlet; deleting it removes the inlet and its cables.
+- **A separate view (Phil's choice):** double-click a macro's body to go inside. The canvas then shows only that macro's widgets, and a bar at the top shows where you are ("Patch › Light sensor") to click back out; Escape or Cmd+Up also goes back. Each level keeps its own pan and zoom. Nesting (a macro inside a macro) falls out of the same `macro` attribute.
+- **Display boxes stay on the stage** whichever level is showing: they're the output.
+- **Make Macro** (Edit menu, with a shortcut): the selection moves inside a new macro. Each cable crossing the selection's edge is split in two at a new MacroIn or MacroOut: one per outside source going in (so a source fanning out to several widgets inside is one inlet), and one per inside outlet going out. Cables inside the selection are untouched, and so are pin connections.
+- **Standalone export flattens macros:** Push and Export rejoin the split cables and leave out the three pass-through widgets, so the board interpreter never needs to know about them.
+
+### Steps
+
+1. **Widgets and levels:** `Macro`, `MacroIn`, `MacroOut`; the `macro` attribute; showing one level at a time (widgets, cables, pan and zoom), the bar to go back, double-click to go in; new widgets join the level that's showing. Everything that works on "all widgets" (Select All, rubber band, Tidy Up, zoom to fit, overview, free-slot placement) works on the level showing.
+2. **Make Macro** from a selection, with undo.
+3. **Copy, paste, duplicate and delete:** a macro brings its insides (and theirs, nested); a paste inside a macro lands in it; deleting a macro deletes its insides.
+4. **Unpack Macro:** the reverse of Make Macro.
+5. **Trigger / next:** a MacroIn / MacroOut can be a header port, so a macro chains like any step ([control flow](control-flow.md)).
+6. **Standalone export:** flatten macros for Push and Export.
+7. **Docs** (`docs/macro.md`) and an example patch.
+
+Later, from the use cases: a macro library, shared definitions (editing one copy changes all), controls from inside shown on the closed macro, and per-copy settings such as pins.
 
 ## Key finding that makes this tractable
 

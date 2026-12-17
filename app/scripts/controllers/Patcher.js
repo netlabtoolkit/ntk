@@ -131,6 +131,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			this.setupCanvas();
 			this.setupUndo();
 			this.setupSelection();
+			this.setupLevels();
 			window.app.vent.on('Widget:removeMapping', this.removeMappingFromWidget, this);
 
 
@@ -243,7 +244,18 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			$(window).on('blur', spaceUp);
 			$(document).on('keydown', function(e) {
 				if(e.key === 'Escape' && !isTextField(document.activeElement)) {
+					// With nothing selected, Escape leaves the macro
+					// that's showing.
+					if(!self.selection.length && !self.selectedCable && self.level) {
+						self.exitMacro();
+						return;
+					}
 					window.app.deselectAll();
+					return;
+				}
+				if(e.key === 'ArrowUp' && e.metaKey && self.level && !isTextField(document.activeElement)) {
+					e.preventDefault();
+					self.exitMacro();
 					return;
 				}
 				if((e.key === 'Backspace' || e.key === 'Delete') && !isTextField(document.activeElement)) {
@@ -268,6 +280,216 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					self.showToast('Click a widget to duplicate it');
 				}
 			};
+		},
+		/**
+		 * setupLevels - macros (plans/macro-widget.md, 2026-12-17). The
+		 * widgets inside a macro carry its wid in their `macro`
+		 * attribute, and the canvas shows one level at a time: the patch
+		 * itself (level null) or the inside of one macro. A bar at the
+		 * top shows where you are; Esc (with nothing selected) or Cmd+Up
+		 * goes back out. Each level remembers where it was panned.
+		 *
+		 * @return {void}
+		 */
+		setupLevels: function() {
+			var self = this,
+				isPort = function(m) { return /^Macro(In|Out)$/.test(m.get('typeID')); };
+			this.level = null;
+			this.levelViews = {};
+			this.widgetModels.on('remove', function(m) {
+				if(isPort(m) || m.get('typeID') === 'Macro' || m.get('macro')) { self.scheduleMacroRefresh(); }
+			});
+			this.widgetModels.on('change:macro', function() { self.scheduleMacroRefresh(); });
+			this.widgetModels.on('change:title change:offsetTop change:macroPort', function(m) {
+				if(isPort(m)) { self.scheduleMacroRefresh(); }
+			});
+		},
+		findWidget: function(wid) {
+			if(!wid) { return null; }
+			return _.find(this.widgets, function(v) { return v.model.get('wid') === wid; }) || null;
+		},
+		// The widgets directly inside a macro (not inside macros in it).
+		macroMembers: function(wid) {
+			if(!wid) { return []; }
+			return _.filter(this.widgets, function(v) { return v.model.get('macro') === wid; });
+		},
+		// The widgets on the level showing.
+		levelWidgets: function() {
+			return _.filter(this.widgets, function(v) { return !v.$el.hasClass('outsideLevel'); });
+		},
+		/**
+		 * applyLevel - show the widgets and cables of the level showing
+		 * and hide the rest. A widget whose macro is gone counts as on
+		 * the patch's top level, so nothing can get lost out of sight.
+		 *
+		 * @return {void}
+		 */
+		applyLevel: function() {
+			var self = this, wids = {};
+			_.each(this.widgets, function(v) { wids[v.model.get('wid')] = v; });
+			if(this.level && !wids[this.level]) { this.level = null; }
+			var level = this.level;
+			var on = function(v) {
+				var m = v.model.get('macro');
+				return (m && wids[m] ? m : null) === level;
+			};
+			_.each(this.widgets, function(v) { v.$el.toggleClass('outsideLevel', !on(v)); });
+			_.each(this.widgets, function(v) {
+				var shown = on(v);
+				_.each(v.cables, function(c) {
+					var src = _.find(self.widgets, function(w) { return w.model === c.model; });
+					if(c.cable && c.cable.setHidden) { c.cable.setHidden(!(shown && src && on(src))); }
+				});
+			});
+			this.setSelection(_.filter(this.selection || [], on));
+			$('body').toggleClass('insideMacro', !!level);
+			this.updateMacroBar();
+			_.each(this.widgets, function(v) {
+				if(v.syncPortCables && on(v)) { v.syncPortCables(); }
+			});
+		},
+		enterMacro: function(wid) {
+			if(this.findWidget(wid)) { this.goToLevel(wid); }
+		},
+		// Up one level, with the macro you were in selected.
+		exitMacro: function() {
+			if(!this.level) { return; }
+			var from = this.findWidget(this.level);
+			this.goToLevel(from ? (from.model.get('macro') || null) : null);
+			if(from) { this.setSelection([from]); }
+		},
+		goToLevel: function(wid) {
+			wid = wid || null;
+			if(wid === this.level) { return; }
+			if((this.zoom || 1) !== 1) { this.setZoom(1); }
+			this.levelViews[this.level || ''] = this.gridOrigin();
+			this.selectCable(null);
+			this.setSelection([]);
+			this.level = wid;
+			this.applyLevel();
+			this.updateCanvasExtent();
+			var saved = this.levelViews[wid || ''],
+				scroller = document.getElementById('patcherRegion');
+			if(saved && scroller) {
+				// Twice, as in restoreView: the canvas grows to the view.
+				for(var i=0; i<2; i++) {
+					var margin = this.canvasMargin || {x: 0, y: 0};
+					this.ignoreScroll = true;
+					scroller.scrollLeft = margin.x + saved.x;
+					scroller.scrollTop = margin.y + saved.y;
+					this.updateCanvasExtent();
+				}
+			}
+			else {
+				this.showOverview(true);
+			}
+		},
+		/**
+		 * updateMacroBar - "Patch › Light sensor" at the top of the
+		 * window while inside a macro; click a name to go back to it.
+		 *
+		 * @return {void}
+		 */
+		updateMacroBar: function() {
+			var self = this,
+				$bar = $('.macroBar');
+			if(!this.level) { $bar.remove(); return; }
+			if(!$bar.length) { $bar = $('<div class="macroBar"></div>').appendTo(document.body); }
+			var path = [], wid = this.level, guard = 0;
+			while(wid && guard++ < 50) {
+				var v = this.findWidget(wid);
+				if(!v) { break; }
+				path.unshift(v);
+				wid = v.model.get('macro');
+			}
+			$bar.empty();
+			$('<a class="macroCrumb"></a>').text('Patch').on('click', function() { self.goToLevel(null); }).appendTo($bar);
+			_.each(path, function(v, i) {
+				$('<span class="macroSep">›</span>').appendTo($bar);
+				var $crumb = $('<a class="macroCrumb"></a>').text(v.model.get('title') || 'Macro').appendTo($bar);
+				if(i < path.length - 1) {
+					$crumb.on('click', function() { self.goToLevel(v.model.get('wid')); });
+				}
+				else {
+					$crumb.addClass('current');
+				}
+			});
+			$('<span class="macroHint">Esc to go back</span>').appendTo($bar);
+		},
+		scheduleMacroRefresh: function() {
+			var self = this;
+			clearTimeout(this.macroRefreshTimer);
+			this.macroRefreshTimer = setTimeout(function() {
+				if(self.loadingPatch) { self.scheduleMacroRefresh(); return; }
+				self.refreshMacroPorts();
+				self.applyLevel();
+			}, 0);
+		},
+		/**
+		 * refreshMacroPorts - each macro's inlets and outlets from the
+		 * MacroIn / MacroOut widgets inside it: one port each, top to
+		 * bottom by their place on the canvas, labeled with their
+		 * titles. Each keeps its `macroPort` number for life; a new one, or
+		 * a pasted copy of one already there, gets the next free number.
+		 * Cables to a port that's gone are removed.
+		 *
+		 * @return {void}
+		 */
+		refreshMacroPorts: function() {
+			var self = this,
+				num = function(v) { return parseInt(String(v.model.get('wid')).replace(/\D/g, ''), 10) || 0; },
+				top = function(v) { return parseFloat(v.model.get('offsetTop')) || 0; };
+			_.each(_.filter(this.widgets, function(v) { return v.typeID === 'Macro'; }), function(macro) {
+				var members = self.macroMembers(macro.model.get('wid'));
+				var portsOf = function(type) {
+					var list = _.sortBy(_.filter(members, function(v) { return v.typeID === type; }), num),
+						used = {}, needs = [], next = 1;
+					// The oldest keeps a number two share (the original
+					// over its pasted copy).
+					_.each(list, function(v) {
+						var p = parseInt(v.model.get('macroPort'), 10);
+						if(p > 0 && !used[p]) { used[p] = true; } else { needs.push(v); }
+					});
+					_.each(needs, function(v) {
+						while(used[next]) { next++; }
+						used[next] = true;
+						v.model.set('macroPort', next);
+					});
+					return _.sortBy(list, top);
+				};
+				var ins = _.map(portsOf('MacroIn'), function(v) {
+					var p = v.model.get('macroPort');
+					return {title: v.model.get('title') || ('in ' + p), to: 'in' + p};
+				});
+				var outs = _.map(portsOf('MacroOut'), function(v) {
+					var p = v.model.get('macroPort');
+					return {title: v.model.get('title') || ('out ' + p), from: 'out' + p, to: 'out' + p};
+				});
+				var defaults = {};
+				_.each(ins.concat(outs), function(port) {
+					if(macro.model.get(port.to) === undefined) { defaults[port.to] = 0; }
+				});
+				if(macro.model.get('memberCount') !== members.length) { defaults.memberCount = members.length; }
+				if(_.keys(defaults).length) { macro.model.set(defaults); }
+				if(JSON.stringify([ins, outs]) === JSON.stringify([macro.model.get('ins') || [], macro.model.get('outs') || []])) { return; }
+				var inFields = _.pluck(ins, 'to'), outFields = _.pluck(outs, 'to');
+				_.each((macro.cables || []).slice(), function(c) {
+					if(c.map && !_.contains(inFields, c.map.destinationField)) {
+						macro.unMapInlet({target: {dataset: {field: c.map.destinationField}}});
+					}
+				});
+				_.each(self.widgets, function(v) {
+					_.each((v.cables || []).slice(), function(c) {
+						if(c.model === macro.model && c.map && !_.contains(outFields, c.map.sourceField)) {
+							v.unMapInlet({target: {dataset: {field: c.map.destinationField}}});
+							v.$('.inlet[data-field="' + c.map.destinationField + '"]').removeClass('connected');
+						}
+					});
+				});
+				macro.model.set({ins: ins, outs: outs});
+				macro.render();
+				macro.syncPortCables();
+			});
 		},
 		setSelection: function(views) {
 			_.each(this.selection || [], function(v) { v.$el.removeClass('selectedWidget'); });
@@ -330,6 +552,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				var r = rect(ev);
 				$box.css({left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top});
 				var hit = _.filter(self.widgets, function(v) {
+					if(!v.el.offsetParent) { return false; }   // on another level
 					var b = v.el.getBoundingClientRect();
 					return b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom;
 				});
@@ -839,11 +1062,15 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			}
 
 			var newIds = {}, switchedOff = 0;
+			// Every new id first: a widget inside a macro can come before
+			// its macro in the list.
+			_.each(widgets, function(w) {
+				self.largestCID++;
+				newIds[w.wid] = 'n' + self.largestCID;
+			});
 			var copies = _.map(widgets, function(w) {
 				var copy = JSON.parse(JSON.stringify(w));
-				self.largestCID++;
-				copy.wid = 'n' + self.largestCID;
-				newIds[w.wid] = copy.wid;
+				copy.wid = newIds[w.wid];
 				copy.offsetLeft = num(w.offsetLeft) + dx;
 				copy.offsetTop = num(w.offsetTop) + dy;
 				// Its display box moves along by the same amount (by the
@@ -853,6 +1080,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					copy.left = num(w.left) + STEP;
 					copy.top = num(w.top) + STEP;
 				}
+				// Inside a macro that's pasted too, or else on the level
+				// showing. A pasted Macro In / Out gets a port of its own
+				// if its macro already has that one (refreshMacroPorts).
+				if(w.macro && newIds[w.macro]) { copy.macro = newIds[w.macro]; }
+				else if(self.level) { copy.macro = self.level; }
+				else { delete copy.macro; }
 				if(copy.deviceSwitch && copy[copy.deviceSwitch]) {
 					copy[copy.deviceSwitch] = false;
 					switchedOff++;
@@ -925,7 +1158,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				return true;
 			}
 			if(kind === 'selectAll') {
-				this.setSelection(this.widgets.slice());
+				this.setSelection(this.levelWidgets());
 				return true;
 			}
 			return false;
@@ -979,7 +1212,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// Sorted: a reload builds the same patch in another order.
 			return JSON.stringify({
 				widgets: this.widgetModels.map(function(m) {
-					return [m.get('wid'), m.get('typeID'), m.get('offsetLeft'), m.get('offsetTop'), m.get('left'), m.get('top')];
+					return [m.get('wid'), m.get('typeID'), m.get('offsetLeft'), m.get('offsetTop'), m.get('left'), m.get('top'), m.get('macro') || null];
 				}).sort(function(a, b) { return String(a[0]) < String(b[0]) ? -1 : 1; }),
 				mappings: _.map(this.widgetMappings, function(m) { return JSON.stringify(m); }).sort(),
 			});
@@ -1942,6 +2175,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// widgets need one, so they don't all stack on top of each
 			// other at .widget's static CSS default position.
 			if(!addedFromLoader) {
+				// A widget added inside a macro belongs to it.
+				if(this.level) { view.model.set('macro', this.level); }
 				this.placeNewWidget(view);
 				window.app.vent.trigger('addWidget', view.model);
 			}
@@ -2159,7 +2394,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 		cascadePosition: function(position, view) {
 			var corners = [], self = this;
 			_.each(this.widgets, function(other) {
-				if(other === view || !other.el) { return; }
+				if(other === view || !other.el || !other.el.offsetParent) { return; }
 				corners.push({left: other.el.offsetLeft, top: other.el.offsetTop});
 			});
 			for(var n = 0; n < this.CASCADE_MAX; n++) {
@@ -2314,6 +2549,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 			if(!calledFromLoader) {
 				window.app.vent.trigger('removeWidget', widgetView.model.get( 'wid' ));
+				// A macro goes with what's inside it (and theirs).
+				if(widgetView.typeID === 'Macro') {
+					_.each(this.macroMembers(widgetID), function(member) {
+						member.removeWidget(null, false);
+					});
+				}
 			}
 		},
 		/**
@@ -2580,6 +2821,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			finally {
 				this.loadingPatch = false;
 			}
+			// A patch opens at its top level; an undo stays inside the
+			// macro showing, if it's still there (applyLevel checks).
+			if(!this.restoringUndo) { this.level = null; }
+			this.refreshMacroPorts();
+			this.applyLevel();
 			window.app.vent.trigger('updateModelMappings', this.widgetMappings);
 			// Back to where it was panned when saved (not for an undo,
 			// which keeps you where you are).

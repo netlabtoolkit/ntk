@@ -1,0 +1,54 @@
+// Macro (plans/macro-widget.md): port labels beside the inlets and
+// outlets, in rows the same height as the ports.
+.macro {
+	.widgetBody {
+		height: auto;
+		min-height: 110px;
+		cursor: pointer;
+		&:after { content: ''; display: table; clear: both; }
+	}
+	.macroLabels {
+		font-size: 10px;
+		line-height: 26px;
+		width: 47px;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.macroInLabels {
+		float: left;
+		text-align: left;
+	}
+	.macroOutLabels {
+		float: right;
+		text-align: right;
+	}
+	.macroInfo {
+		clear: both;
+		padding-top: 6px;
+		font-size: 10px;
+		line-height: 13px;
+		text-align: center;
+		opacity: 0.6;
+	}
+	.hint {
+		font-size: 11px;
+		line-height: 14px;
+	}
+}
+.macroin, .macroout {
+	.macroPortName {
+		font-size: 10px;
+		text-align: center;
+		opacity: 0.7;
+	}
+	.macroPortValue {
+		font-size: 22px;
+		text-align: center;
+		margin-top: 24px;
+	}
+	.hint {
+		font-size: 11px;
+		line-height: 14px;
+	}
+}

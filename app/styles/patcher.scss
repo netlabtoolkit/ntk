@@ -244,3 +244,54 @@ svg.patchCables {
 @media (prefers-reduced-motion: reduce) {
 	svg.patchCables path.cable.flowing + path.cableDots { animation: none; }
 }
+
+// Macros (Patcher.applyLevel, plans/macro-widget.md): the canvas shows
+// one level at a time - widgets and cables on other levels are hidden.
+#patcherRegion .widget.outsideLevel {
+	display: none !important;
+}
+svg.patchCables path.levelHidden {
+	display: none;
+}
+// "Patch › Light sensor" while inside a macro (Patcher.updateMacroBar).
+.macroBar {
+	position: fixed;
+	z-index: 90;
+	top: 10px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 5px 14px;
+	border-radius: 14px;
+	background: rgba(30, 30, 30, 0.85);
+	color: #fff;
+	font: 13px/18px sans-serif;
+	white-space: nowrap;
+	.macroCrumb {
+		color: #9cc8ff;
+		cursor: pointer;
+		text-decoration: none;
+	}
+	.macroCrumb:hover {
+		text-decoration: underline;
+	}
+	.macroCrumb.current {
+		color: #fff;
+		cursor: default;
+		text-decoration: none;
+		font-weight: bold;
+	}
+	.macroSep {
+		margin: 0 6px;
+		opacity: 0.6;
+	}
+	.macroHint {
+		margin-left: 12px;
+		opacity: 0.6;
+		font-size: 11px;
+	}
+}
+// Inside a macro the canvas is tinted a little, so it reads as a
+// different place from the patch itself.
+body.insideMacro #patcherRegion {
+	box-shadow: inset 0 0 0 3px rgba(74, 144, 226, 0.35);
+}
