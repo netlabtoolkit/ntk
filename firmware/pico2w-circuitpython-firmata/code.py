@@ -1,4 +1,4 @@
-# Firmware build: 2.0.0-alpha.3 (packaged 2026-12-16) - update this (and the matching
+# Firmware build: 2.0.0-alpha.4 (packaged 2026-12-17) - update this (and the matching
 # print() further down) on every manual/dev deploy to CIRCUITPY, so
 # it's visible both in Thonny's editor view (before even running
 # anything - Thonny doesn't always reload a changed file automatically)
@@ -94,7 +94,7 @@ except ImportError:  # not every CircuitPython build ships it
 # re-reading every file's own content over serial. Previously paired
 # with a separate ntk_version.py (dropped 2026-10-02 as redundant once
 # this line started covering the packaged-release case too).
-print("Firmware build:", "2.0.0-alpha.3 (packaged 2026-12-16)")
+print("Firmware build:", "2.0.0-alpha.4 (packaged 2026-12-17)")
 
 # A byte on the serial console in the next few seconds drops straight
 # to the REPL, before anything below can hang or crash. Kept here,
@@ -149,7 +149,7 @@ wifi_error = None
 # assumption first, same as the original bug's own history.
 import oled_display
 oled_display.init()
-oled_display.set_version("2.0.0-alpha.3 (packaged 2026-12-16)")  # stamped with the print() above
+oled_display.set_version("2.0.0-alpha.4 (packaged 2026-12-17)")  # stamped with the print() above
 oled_display.set_mode("connecting")
 
 # Every NTK board advertises under this same service type (see
