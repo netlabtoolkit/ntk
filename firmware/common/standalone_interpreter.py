@@ -1367,7 +1367,9 @@ def _eval_tween(values, state, now):
     falls; 'in' plays only while held. next (field done, outlet out2)
     pulses 1023 for TWEEN_DONE_HOLD_S when a tween reaches its end
     value - not on a cancel, the return move, or with loop on, where
-    it plays again from the start instead."""
+    it plays back and forth (start to end, end to start) instead, and
+    a trigger stops it where it is (the next one carries on from
+    there, the same way) - as Tween.js does since 2026-12-17."""
     if _num(values.get('done'), 0.0) != 0 and now - state.get('done_at', 0) >= TWEEN_DONE_HOLD_S:
         values['done'] = 0
     values.setdefault('done', 0)
@@ -1384,7 +1386,17 @@ def _eval_tween(values, state, now):
     if 'last_trigger' not in state:
         state['last_trigger'] = trig
     if trig >= threshold and state['last_trigger'] < threshold:
-        _tween_start(values, state, now, _num(values.get('start'), 0.0), _num(values.get('end'), 1023.0))
+        if values.get('loop') and state.get('running') and state.get('tween_forward'):
+            state['running'] = False
+            duration = max(1.0, _num(values.get('duration'), 2000.0))
+            state['paused_t'] = min(1.0, (now - state['tween_start_time']) * 1000.0 / duration)
+        elif values.get('loop') and 'paused_t' in state:
+            # Carry on: the same move, from as far along as it was.
+            duration = max(1.0, _num(values.get('duration'), 2000.0))
+            _tween_start(values, state, now, state['tween_from'], state['tween_to'])
+            state['tween_start_time'] = now - state.pop('paused_t') * duration / 1000.0
+        else:
+            _tween_start(values, state, now, _num(values.get('start'), 0.0), _num(values.get('end'), 1023.0))
     state['last_trigger'] = trig
 
     # Tween.js's onRender: with loop on and nothing wired to in, it
@@ -1395,6 +1407,7 @@ def _eval_tween(values, state, now):
 
     if not _is_nan(in_value):
         if in_value >= threshold and last_input < threshold:
+            state.pop('paused_t', None)
             _tween_start(values, state, now, _num(values.get('start'), 0.0), _num(values.get('end'), 1023.0))
         elif in_value < threshold and last_input >= threshold:
             if values.get('returnToStart'):
@@ -1415,7 +1428,8 @@ def _eval_tween(values, state, now):
             state['running'] = False
             if state.get('tween_forward'):
                 if values.get('loop'):
-                    _tween_start(values, state, now, _num(values.get('start'), 0.0), _num(values.get('end'), 1023.0))
+                    # Back and forth: the move just made, the other way.
+                    _tween_start(values, state, now, end, start)
                 else:
                     values['done'] = 1023
                     state['done_at'] = now
@@ -1603,6 +1617,12 @@ def _eval_data(values, state, now):
         if 0 <= segment < segments and segment != state.get('last_segment'):
             _data_next_element(values, state)
         state['last_segment'] = segment
+
+    # The header trigger (inStep): the next item on each rise past 512.
+    step = _num(values.get('inStep'), 0.0)
+    if state.get('last_step', 0.0) < 512 <= step:
+        _data_next_element(values, state)
+    state['last_step'] = step
 
     in_index = values.get('inIndex')
     if in_index != state.get('last_index') and in_index is not None:

@@ -22,6 +22,11 @@ function(app){
 		},
 		loadJSON: function(JSONString, save) {
 			var loadConfig = JSON.parse(JSONString);
+			// An export with macros: the flat widgets / mappings are for
+			// the board, ntkPatch is the patch as made (Patcher.exportPatch).
+			if(loadConfig && loadConfig.ntkPatch && loadConfig.ntkPatch.widgets) {
+				loadConfig = loadConfig.ntkPatch;
+			}
 
 			var widgets = loadConfig.widgets,
 				mappings = loadConfig.mappings,

@@ -17,6 +17,10 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		// Define the inlets
 		ins: [
 			// title is decorative, to: <widget model field being set by inlet>
+			// The header trigger: the next item each time it rises past
+			// 512 (Phil, 2026-12-17). Its own field, since in already
+			// uses inTrigger (saved patches wire to it).
+			{title: 'trigger', to: 'inStep', header: true},
 			{title: 'in', to: 'inTrigger'},
             {title: 'index', to: 'inIndex'},
 		],
@@ -49,6 +53,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			this.model.set({
                 title: 'Data',
                 inTrigger: 0,
+                inStep: 0,
                 inIndex: 0,
                 database: "apple,banana,cherry,date,elderberry,fig,grape,huckleberry",
                 orderType: "ordered",
@@ -70,6 +75,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             });
 
             this.widgetReady = false;
+            this.lastStep = 0;
             // If you want to register your own signal processing function, push them to signalChainFunctions
 			//this.signalChainFunctions.push(this.outputText);
 
@@ -123,6 +129,15 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                     this.model.set('lastSegment',segment);
                 }
                 
+                // On the rise only: a nested set re-fires change with the
+                // same changedAttributes (CLAUDE.md).
+                if(model.changedAttributes().inStep !== undefined) {
+                    var level = parseFloat(this.model.get('inStep')) || 0;
+                    var rose = this.lastStep < 512 && level >= 512;
+                    this.lastStep = level;
+                    if(rose) { this.nextElement(); }
+                }
+
                 if(model.changedAttributes().inIndex !== undefined) {
                     this.indexElement(parseInt(this.model.get('inIndex'),10));
                 }

@@ -209,6 +209,55 @@ svg.patchCables {
 	path.cable.flowing:not(.selected) {
 		stroke-width: 3px;
 	}
+	// Carrying text, not numbers (CableManager.pulse): orange, still or
+	// flowing - Watch shows text in the same color.
+	path.cable.textValue:not(.selected):not(.related):not(.flowing) {
+		stroke: #d9822b;
+	}
+	// To a trigger or from a next (WidgetMulti.addCable): violet,
+	// still or flowing; wins over text.
+	path.cable.triggerCable:not(.selected):not(.related):not(.flowing) {
+		stroke: #9a6fd6;
+	}
+	// Touching a selected widget, a text or trigger cable keeps its
+	// color, deeper and wider, instead of the plain highlight - so the
+	// violet shows on a macro selected after leaving it (Phil,
+	// 2026-12-17).
+	path.cable.textValue.related:not(.selected):not(.flowing) {
+		stroke: #b8661a;
+		stroke-width: 3px;
+	}
+	path.cable.triggerCable.related:not(.selected):not(.flowing) {
+		stroke: #7b4cc4;
+		stroke-width: 3px;
+	}
+	path.cable.triggerCable.flowing,
+	path.cable.triggerCable.flowing.related,
+	path.cable.triggerCable.flowing.selected {
+		stroke: #b48cf0;
+	}
+	path.cable.flowing + path.cableDots.triggerCable {
+		stroke: #eadcff;
+	}
+	// Right-click > Show Value (CableManager.setShowValue).
+	text.cableValue {
+		font-size: 10px;
+		font-weight: 600;
+		fill: #555;
+		paint-order: stroke;
+		stroke: whitesmoke;
+		stroke-width: 3px;
+		stroke-linejoin: round;
+		pointer-events: none;
+		&.textValue { fill: #c46f1c; }
+		&.emptyValue { font-style: italic; font-weight: 400; }
+		&.levelHidden { display: none; }
+	}
+	path.cable.textValue.flowing,
+	path.cable.textValue.flowing.related,
+	path.cable.textValue.flowing.selected {
+		stroke: #f0952e;
+	}
 	// The wide invisible twin that takes the clicks.
 	path.cableHit {
 		fill: none;
@@ -229,6 +278,9 @@ svg.patchCables {
 		stroke: none;
 		pointer-events: none;
 	}
+	path.cable.flowing + path.cableDots.textValue {
+		stroke: #ffe1bf;
+	}
 	path.cable.flowing + path.cableDots {
 		stroke: #c9f5dc;
 		stroke-width: 5px;
@@ -243,4 +295,78 @@ svg.patchCables {
 // No travelling dots for anyone who has asked for less motion.
 @media (prefers-reduced-motion: reduce) {
 	svg.patchCables path.cable.flowing + path.cableDots { animation: none; }
+}
+
+// Macros (Patcher.applyLevel, plans/macro-widget.md): the canvas shows
+// one level at a time - widgets and cables on other levels are hidden.
+#patcherRegion .widget.outsideLevel {
+	display: none !important;
+}
+svg.patchCables path.levelHidden {
+	display: none;
+}
+// "Patch › Light sensor" while inside a macro (Patcher.updateMacroBar).
+.macroBar {
+	position: fixed;
+	z-index: 90;
+	top: 10px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 5px 14px;
+	border-radius: 14px;
+	background: rgba(30, 30, 30, 0.85);
+	color: #fff;
+	font: 13px/18px sans-serif;
+	white-space: nowrap;
+	.macroBack {
+		margin: 0 12px 0 -8px;
+		padding: 3px 12px;
+		border: 0;
+		border-radius: 10px;
+		background: #4a90e2;
+		color: #fff;
+		font: bold 13px/18px sans-serif;
+		cursor: pointer;
+	}
+	.macroBack:hover {
+		background: #5da0ef;
+	}
+	// Unpack sits after Back, quieter: it changes the patch.
+	.macroUnpack {
+		margin: 0 12px 0 0;
+		background: transparent;
+		border: 1px solid rgba(255, 255, 255, 0.5);
+		padding: 2px 11px;
+	}
+	.macroUnpack:hover {
+		background: rgba(255, 255, 255, 0.15);
+	}
+	.macroCrumb {
+		color: #9cc8ff;
+		cursor: pointer;
+		text-decoration: none;
+	}
+	.macroCrumb:hover {
+		text-decoration: underline;
+	}
+	.macroCrumb.current {
+		color: #fff;
+		cursor: default;
+		text-decoration: none;
+		font-weight: bold;
+	}
+	.macroSep {
+		margin: 0 6px;
+		opacity: 0.6;
+	}
+	.macroHint {
+		margin-left: 12px;
+		opacity: 0.6;
+		font-size: 11px;
+	}
+}
+// Inside a macro the canvas is tinted a little, so it reads as a
+// different place from the patch itself.
+body.insideMacro #patcherRegion {
+	box-shadow: inset 0 0 0 3px rgba(74, 144, 226, 0.35);
 }

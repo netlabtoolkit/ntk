@@ -264,6 +264,63 @@ ipcMain.handle('write-text-file', async function(event, opts) {
 	}
 });
 
+// Macros (plans/macro-widget.md): File > Export Macro saves the selected
+// macro, with everything inside it, to a .ntkmacro file; Import Macro
+// adds one to the open patch. The file is a copy as Copy makes it.
+ipcMain.handle('save-macro-file', async function(event, opts) {
+	opts = opts || {};
+	var result = await dialog.showSaveDialog(mainWindow, {
+		defaultPath: opts.defaultName || 'macro.ntkmacro',
+		filters: [{ name: 'NTK macro', extensions: ['ntkmacro'] }],
+	});
+	if (result.canceled || !result.filePath) { return { canceled: true }; }
+	try {
+		fs.writeFileSync(result.filePath, String(opts.text != null ? opts.text : ''), 'utf8');
+		return { path: result.filePath };
+	} catch (e) {
+		return { error: e.message };
+	}
+});
+// Dim the macro menu items that can't be used right now: the page
+// sends {makeMacro, unpackMacro, exportMacro} whenever the selection or
+// the level showing changes (Patcher.updateMenuState).
+// Right-click on a cable (Patcher.cableMenu).
+ipcMain.handle('cable-menu', function(event, state) {
+	return new Promise(function(resolve) {
+		var chosen = null;
+		var menu = Menu.buildFromTemplate([
+			{ label: "Show Value", type: "checkbox", checked: !!(state && state.showValue), click: function() { chosen = 'toggleValue'; } },
+			{ type: "separator" },
+			{ label: "Delete Cable", click: function() { chosen = 'delete'; } },
+		]);
+		menu.popup({
+			window: BrowserWindow.fromWebContents(event.sender),
+			// A click runs before or after the close, by platform.
+			callback: function() { setTimeout(function() { resolve(chosen); }, 30); },
+		});
+	});
+});
+ipcMain.on('menu-state', function(event, state) {
+	var menu = Menu.getApplicationMenu();
+	if (!menu || !state) { return; }
+	['makeMacro', 'unpackMacro', 'exportMacro'].forEach(function(id) {
+		var item = menu.getMenuItemById(id);
+		if (item && state[id] !== undefined) { item.enabled = !!state[id]; }
+	});
+});
+ipcMain.handle('open-macro-file', async function() {
+	var result = await dialog.showOpenDialog(mainWindow, {
+		properties: ['openFile'],
+		filters: [{ name: 'NTK macro', extensions: ['ntkmacro'] }, { name: 'All files', extensions: ['*'] }],
+	});
+	if (result.canceled || !result.filePaths.length) { return null; }
+	try {
+		return { name: path.basename(result.filePaths[0]), text: fs.readFileSync(result.filePaths[0], 'utf8') };
+	} catch (e) {
+		return { error: e.message };
+	}
+});
+
 // LLM widget: attach a PDF or plain-text file. Extracted ONCE here (not
 // re-read on every send - see plans/llm-widget.md's "Document attach"
 // section) and the resulting plain text is handed back directly, the
@@ -764,6 +821,14 @@ app.on('ready', function() {
   var openExample = function(file) {
 	  if(mainWindow) {
 		  var patchJSON = fs.readFileSync(file, 'utf8');
+		  // A macro (examplePatches/Macros) goes into the open patch,
+		  // as File > Import Macro does, instead of replacing it.
+		  if(/\.ntkmacro$/i.test(file)) {
+			  mainWindow.webContents.executeJavaScript(
+				  "window.app.insertMacroText && window.app.insertMacroText(" + JSON.stringify(patchJSON) + ", " + JSON.stringify(path.basename(file)) + "); true;"
+			  ).catch(function() {});
+			  return;
+		  }
 		  // Loads into the UI without touching the user's saved
 		  // currentPatch.ntk (loadPatch's second "save" arg is
 		  // omitted/falsy) - same as opening a file shouldn't
@@ -777,7 +842,8 @@ app.on('ready', function() {
   try {
 	  // .json too: Export saves a patch as .json, and an exported patch
 	  // dropped in here didn't show (2026-11-30).
-	  exampleMenuItems = buildFileMenu(examplePatchesDir, /\.(ntk|json)$/i, openExample, 0);
+	  // .ntkmacro: the Macros folder's macros, added to the open patch.
+	  exampleMenuItems = buildFileMenu(examplePatchesDir, /\.(ntk|json|ntkmacro)$/i, openExample, 0);
   } catch(e) {
 	  // examplePatches directory missing - fall through to the empty-list case below
   }
@@ -858,6 +924,15 @@ app.on('ready', function() {
 				  }
 			  }},
 			  { type: "separator" },
+			  // A selected macro to its own file, and back into a patch
+			  // (Patcher.exportMacro / importMacro).
+			  { label: "Export Macro…", id: "exportMacro", enabled: false, click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.exportMacro && window.app.exportMacro(); true;").catch(function() {}); }
+			  }},
+			  { label: "Import Macro…", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.importMacro && window.app.importMacro(); true;").catch(function() {}); }
+			  }},
+			  { type: "separator" },
 			  { label: "Open Example", submenu: exampleMenuItems }
 		  ]}, {
 		  label: "Edit",
@@ -874,6 +949,16 @@ app.on('ready', function() {
 			  // (Patcher.tidyUp, plans/canvas-tidy.md).
 			  { label: "Tidy Up", accelerator: "Shift+CmdOrCtrl+T", click: function() {
 				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.tidyUp && window.app.tidyUp(); true;").catch(function() {}); }
+			  }},
+			  // The selected widgets go inside a new macro (Patcher.makeMacro,
+			  // plans/macro-widget.md).
+			  { label: "Make Macro", id: "makeMacro", enabled: false, accelerator: "Shift+CmdOrCtrl+M", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.makeMacro && window.app.makeMacro(); true;").catch(function() {}); }
+			  }},
+			  // Everything in a macro back out, the macro removed
+			  // (Patcher.unpackMacro).
+			  { label: "Unpack Macro", id: "unpackMacro", enabled: false, accelerator: "Shift+CmdOrCtrl+U", click: function() {
+				  if(mainWindow) { mainWindow.webContents.executeJavaScript("window.app && window.app.unpackMacro && window.app.unpackMacro(); true;").catch(function() {}); }
 			  }},
 			  // Line up or evenly space the selected widgets
 			  // (Patcher.arrange, plans/canvas-tidy.md step 3).

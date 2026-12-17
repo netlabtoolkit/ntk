@@ -23,9 +23,9 @@
                 <div class="inletValue"><span class="outputSingle" rv-text="widget:out1 | rounded">0</span></div>
                 
         </div>
-        <div class="inletValueInput"><input type="text" pattern="[0-9]*" rv-value="widget:duration | rounded"> time</div>
-        <div class="inletValueInput"><input type="text" pattern="[0-9]*" rv-value="widget:start | rounded"> start</div>
-        <div class="inletValueInput"><input type="text" pattern="[0-9]*" rv-value="widget:end | rounded"> end</div>
+        <div class="inletValueInput"><input class="propScrub" data-input="0" type="text" pattern="[0-9]*" rv-value="widget:duration | rounded" title="time: how long the tween takes, in milliseconds. Drag up or down to change it (Shift: faster), or click to type"> time</div>
+        <div class="inletValueInput"><input class="propScrub" data-input="1" type="text" pattern="[0-9]*" rv-value="widget:start | rounded" title="start: the value it plays from. Drag up or down to change it (Shift: faster), or click to type"> start</div>
+        <div class="inletValueInput"><input class="propScrub" data-input="2" type="text" pattern="[0-9]*" rv-value="widget:end | rounded" title="end: the value it plays to. Drag up or down to change it (Shift: faster), or click to type"> end</div>
     </div>
                 
                 
@@ -106,6 +106,5 @@
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/tween/" target="_blank">Widget help</a>
         </div>
-        <div class="animateDiv"></div>
     </div>
 </div>

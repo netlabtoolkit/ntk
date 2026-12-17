@@ -22,6 +22,9 @@ define([
     'views/Mix/Mix',
     'views/Splitter/Splitter',
     'views/Concat/Concat',
+    'views/Macro/Macro',
+    'views/MacroIn/MacroIn',
+    'views/MacroOut/MacroOut',
     'views/Watch/Watch',
     'views/Data/Data',
     'views/Tween/Tween',
@@ -54,7 +57,7 @@ define([
     'views/DCCThrottle/DCCThrottle',
     'views/DCCFunction/DCCFunction',
 ],
-function(AnalogIn, CloudIn, Knob, Button, Keyboard, HTML, Pulse, Code, Process, Count, IfThen, Cases, Boolean, Gate, Gesture, FaceTrack, PoseRecog, ObjectRecog, Mix, Splitter, Concat, Watch, Data, Tween, Sequence, Scene, SpeechIn, SpeechOut, LLM, Decide, Blank, Image, Audio, Video, Text, AnalogOut, Servo, Display, CloudOut, Webhook, OSCIn, OSCOut, DigitalIn, DigitalOut, GroveSensor, NeoPixel, Encoder, DCCThrottle, DCCFunction){
+function(AnalogIn, CloudIn, Knob, Button, Keyboard, HTML, Pulse, Code, Process, Count, IfThen, Cases, Boolean, Gate, Gesture, FaceTrack, PoseRecog, ObjectRecog, Mix, Splitter, Concat, Macro, MacroIn, MacroOut, Watch, Data, Tween, Sequence, Scene, SpeechIn, SpeechOut, LLM, Decide, Blank, Image, Audio, Video, Text, AnalogOut, Servo, Display, CloudOut, Webhook, OSCIn, OSCOut, DigitalIn, DigitalOut, GroveSensor, NeoPixel, Encoder, DCCThrottle, DCCFunction){
     'use strict';
 
 	return {
@@ -83,6 +86,9 @@ function(AnalogIn, CloudIn, Knob, Button, Keyboard, HTML, Pulse, Code, Process, 
         'Mix': Mix,
 		'Splitter': Splitter,
         'Concat': Concat,
+        'Macro': Macro,
+        'MacroIn': MacroIn,
+        'MacroOut': MacroOut,
         'Watch': Watch,
         'Data': Data,
         'Tween': Tween,

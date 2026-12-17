@@ -21,6 +21,22 @@ contextBridge.exposeInMainWorld('ntkElectron', {
 	writeTextFile: function(opts) {
 		return ipcRenderer.invoke('write-text-file', opts || {});
 	},
+	// File > Export Macro / Import Macro (Patcher.exportMacro / importMacro).
+	saveMacroFile: function(opts) {
+		return ipcRenderer.invoke('save-macro-file', opts || {});
+	},
+	openMacroFile: function() {
+		return ipcRenderer.invoke('open-macro-file');
+	},
+	// Right-click on a cable (Patcher.cableMenu): resolves to the
+	// choice ('toggleValue', 'delete') or null.
+	cableMenu: function(state) {
+		return ipcRenderer.invoke('cable-menu', state || {});
+	},
+	// Which macro menu items can be used now (Patcher.updateMenuState).
+	setMenuState: function(state) {
+		ipcRenderer.send('menu-state', state || {});
+	},
 
 	// SpeechIn (Apple Speech helper). macOS only - speechAvailable() is
 	// false elsewhere. See server/electronApp.js and

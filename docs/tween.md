@@ -23,7 +23,7 @@ Tween makes one move: from **start** to **end** in **time** milliseconds. The ea
 
 The two small ▸ ports on the title bar chain a Tween with other steps:
 
-- **trigger** (left) - plays from the start value to the end value, as above. A trigger that arrives while the tween is playing starts it again from the start value.
+- **trigger** (left) - plays from the start value to the end value, as above. A trigger that arrives while the tween is playing starts it again from the start value - except with Loop on, where a trigger stops the tween where it is, and the next trigger carries on from there.
 - **next** (right) - when the tween reaches its end value, sends 1023 for a fifth of a second, then 0, and flashes amber - whichever input started it. A tween cut short, the move back to the start value, and a looping tween don't send it.
 
 The title bar glows amber while the tween plays. Wire **next** into the **trigger** of the following step - a second Tween to move back the other way, a [Scene](https://www.netlabtoolkit.org/documentation/widgets/scene/), an [Audio](https://www.netlabtoolkit.org/documentation/widgets/audio/) clip - and it begins as soon as the move has finished. See [Chaining Widgets - Trigger and Next](https://www.netlabtoolkit.org/chaining-widgets/) for more examples.
@@ -42,7 +42,7 @@ The title bar glows amber while the tween plays. Wire **next** into the **trigge
 
 - **threshold** - the level in and trigger have to rise past (512 by default).
 - **Return to start value** - when in drops before the end, move back to the start value over the same time. On by default.
-- **Loop** - plays again from the start each time it reaches the end, for as long as in is held, or from a single trigger. With nothing wired to in, a looping tween plays all the time. A looping tween never sends next.
+- **Loop** - plays back and forth, start to end and end to start, for as long as in is held, or from a single trigger until another trigger stops it. With nothing wired to in, a looping tween plays all the time. A looping tween never sends next.
 - **easing** - the shape of the move. Ease in starts slowly, ease out finishes slowly, and ease in-out does both. Elastic, Back and Bounce overshoot or bounce at the ends. The **easings cheatsheet** link shows each curve.
 - **gamma** - only for the Gamma curves, which make an LED's fade look even to the eye. 2.8 suits most LEDs.
 

@@ -1,4 +1,5 @@
 <div class="widgetAuthoring">
+    <div class="headerPorts headerStart"><div class="inlet headerPort" data-field="inStep" alt="trigger" title="trigger: sends the next item each time this rises past 512">&#9656;</div></div>
     <div class="widgetTop typeMedia">
         <div class="title dragHandle">
         { widget:title } <div class="remove">×</div>
@@ -7,7 +8,7 @@
 
     <div class="widgetLeft">
         <div class='inlets'>
-            <div rv-each-inlet="widget:ins" rv-title="inlet.title" rv-data-field="inlet.to" class='inlet'>&middot;</div>
+            <div rv-each-inlet="widget:bodyIns" rv-title="inlet.title" rv-data-field="inlet.to" class='inlet'>&middot;</div>
         </div>
     </div>
 

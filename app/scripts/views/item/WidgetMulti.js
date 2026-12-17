@@ -312,6 +312,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 					//this.model.set({'offsetLeft': object.position.left, 'offsetTop': object.position.top, height: this.$el.height(), width: this.$el.width()});
 					this.model.set({'offsetLeft': object.position.left, 'offsetTop': object.position.top, height: this.$el.height(), width: 148});
 				}
+				else if(this.$el.hasClass('outsideLevel') || !this.el.offsetParent) {
+					// Hidden (inside a macro that isn't open): the page
+					// reads its position as 0, 0, so keep the saved one -
+					// Tidy Up moved every hidden widget to the corner
+					// this way (2026-12-17).
+				}
 				else {
 					// If we don't have an object (no object is passed when we are referencing the widget that was dragged), then use this widget's position as a reference
 					//this.model.set({'offsetLeft': this.$el.position().left, 'offsetTop': this.$el.position().top, height: this.$el.height(), width: this.$el.width()});
@@ -687,6 +693,29 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			cable.owner = this;
 			cable.field = mapping && mapping.destinationField;
 			cable.sourceModel = fromModel;
+			cable.map = mapping;
+			if(mapping && mapping.showValue && cable.setShowValue) {
+				cable.setShowValue(true, fromModel && fromModel.get(mapping.sourceField));
+			}
+			this.markTriggerCable(cable);
+		},
+		/**
+		 * markTriggerCable - a trigger cable, to a header trigger or from
+		 * a header next, is violet (Phil, 2026-12-17). Run again when a
+		 * port becomes a header port or stops being one: a macro's, when
+		 * trigger or next is ticked inside (Patcher.refreshMacroPorts).
+		 *
+		 * @param {object} cable - one of this widget's cables (CableManager)
+		 */
+		markTriggerCable: function(cable) {
+			var mapping = cable && cable.map, fromModel = cable && cable.sourceModel;
+			if(!mapping || !cable.el) { return; }
+			var header = function(ports, key, field) {
+				return _.some(ports || [], function(p) { return p.header && p[key] === field; });
+			};
+			var isTrigger = header(this.model.get('ins') || this.ins, 'to', mapping.destinationField) ||
+				header(fromModel && (fromModel.get('outs')), 'to', mapping.sourceField);
+			[cable.el, cable.dotsEl].forEach(function(el) { if(el) { el.classList.toggle('triggerCable', !!isTrigger); } });
 		},
 		/**
 		 * Header ports (plans/control-flow.md): an `ins`/`outs` entry
@@ -987,7 +1016,7 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 						// cables flashed green with nothing flowing.
 						for(var c=this.cables.length-1; c>=0 && externalModel.hasChanged(mapping.sourceField); c--) {
 							if(this.cables[c].model === externalModel && this.cables[c].map && this.cables[c].map.destinationField === mapping.destinationField) {
-								this.cables[c].cable.pulse && this.cables[c].cable.pulse();
+								this.cables[c].cable.pulse && this.cables[c].cable.pulse(value);
 							}
 						}
 					}
@@ -1187,7 +1216,19 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				if(this.$nameTag) { this.$nameTag.remove(); }
 				// A frame loop from the last render follows the old box.
 				if(this._tagFrame) { cancelAnimationFrame(this._tagFrame); this._tagFrame = null; }
-				$name = this.$nameTag = $('<div class="displayNameTag"></div>').appendTo(document.body);
+				// A widget with collapsibleBox (Image) gets a minimize
+				// triangle on the tag, before the name (Phil, 2026-12-17).
+				if(this.collapsibleBox) {
+					this.$nameTag = $('<div class="displayNameTag withCollapse"><span class="displayCollapse" title="minimize">&#9662;</span><span class="tagName"></span></div>').appendTo(document.body);
+					$name = this.$nameTag.find('.tagName');
+					this.$nameTag.find('.displayCollapse').on('click', function(e) {
+						e.stopPropagation();
+						self.$nameTag.removeClass('shown');
+						self.model.set('displayCollapsed', !self.model.get('displayCollapsed'));
+					});
+				} else {
+					$name = this.$nameTag = $('<div class="displayNameTag"></div>').appendTo(document.body);
+				}
 			}
 			this.$displayName = $name;
 			this.stopListening(this.model, 'change:title', this.updateDisplayName);
@@ -1207,11 +1248,20 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 				},
 				show = function(on) {
 					$box.toggleClass('linkHighlight', on);
-					self.$el.toggleClass('linkHighlight', on);
+					// A widget inside a macro that isn't showing: the macro
+					// holding it on the level showing is outlined instead.
+					var patcher = window.app.Patcher && window.app.Patcher.Controller,
+						host = on && patcher && patcher.shownFor ? patcher.shownFor(self) : self;
+					if(self._linkHost && self._linkHost !== host) { self._linkHost.$el.removeClass('linkHighlight'); }
+					self._linkHost = on ? host : null;
+					self.$el.toggleClass('linkHighlight', on && host === self);
+					if(host && host !== self) { host.$el.toggleClass('linkHighlight', on); }
 					if(self.$nameTag) {
 						var r = $box.get(0).getBoundingClientRect();
 						self.$nameTag.css({left: r.left + 'px', top: r.top + 'px'})
-							.toggleClass('shown', on && r.width > 0 && !document.fullscreenElement);
+							.toggleClass('shown', on && r.width > 0 && !document.fullscreenElement &&
+								// Minimized (Image): its bar has the name already.
+								!self.model.get('displayCollapsed'));
 						if(on) { follow(); }
 					}
 				},
@@ -1280,7 +1330,12 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 		},
 		// Bring the widget into view and flash it.
 		revealWidget: function() {
-			var el = this.el;
+			var el = this.el,
+				patcher = window.app.Patcher && window.app.Patcher.Controller;
+			// Inside a macro: go in to it first.
+			if(patcher && patcher.goToLevel && this.$el.hasClass('outsideLevel')) {
+				patcher.goToLevel(patcher.findWidget(this.model.get('macro')) ? this.model.get('macro') : null);
+			}
 			// Centred, not just "nearest": the canvas pans, and a widget
 			// at the edge of the view sits under the toolbar or the Add
 			// Widgets panel.
