@@ -94,7 +94,7 @@ Unpack is one undo step.
 
 ## Macros on the board
 
-A patch with macros runs on the board by itself, like any other patch - see [Standalone Patch Export](https://www.netlabtoolkit.org/documentation/standalone-patch-export/). The board doesn't know about macros, so **Push** and **Export** first turn each macro back into its widgets:
+A patch with macros runs on the board by itself, like any other patch - see [Standalone Patch Export](https://www.netlabtoolkit.org/standalone-patches/). The board doesn't know about macros, so **Push** and **Export** first turn each macro back into its widgets:
 
 - Each cable into a macro, through what's inside and out again, becomes one plain cable.
 - The Macro, Macro In and Macro Out widgets are left out.
