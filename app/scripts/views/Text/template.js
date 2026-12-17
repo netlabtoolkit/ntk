@@ -14,7 +14,7 @@
     </div>
     <div class="widgetBody">
         <div class="widgetBodyLeft">
-            <div class="inletValue"><span rv-text="widget:text"></span> Text</div>
+            <div class="inletValue textSnippetRow">Text <span class="textSnippet"></span></div>
             <div class="inletValue"><span class="propScrub" data-input="0" title="drag up or down to change (Shift: faster)" rv-text="widget:prop1Shown | roundedOrFragment">100</span> <span rv-text="widget:prop1Label">x</span></div>
             <div class="inletValue"><span class="propScrub" data-input="1" title="drag up or down to change (Shift: faster)" rv-text="widget:prop2Shown | roundedOrFragment">100</span> <span rv-text="widget:prop2Label">y</span></div>
             <div class="inletValue textValue" title="replaces {value} in the text"><span rv-text="widget:value"></span> Value</div>
@@ -32,7 +32,9 @@
         <div class="content textMore">
             <details class="moreFold textFold" open>
                 <summary class="textHeading" title="The text, and how new text arrives">text to display <label class="textMarkdown" title="Format the text as Markdown (headings, bold, lists, links). Off: show the raw characters"><input class="renderMarkdown" type="checkbox" rv-checked="widget:renderMarkdown" /> Render Markdown</label></summary>
-                <textarea class="database" rv-value="widget:in" rows="4" cols="70"></textarea><br>
+                <textarea class="database" rv-value="widget:in" rv-hide="widget:appendText" rows="4" cols="70"></textarea>
+                <!-- Append new text on: the whole appended text, as the box shows it (Phil, 2026-12-17). -->
+                <textarea class="appendedText" rv-value="widget:displayText" rv-show="widget:appendText" rows="4" cols="70" title="Everything appended so far, as the box shows it. Edit it here; clear on the box empties it"></textarea><br>
                 <!-- Each brace in its own span: rivets reads {...} inside one text node as a binding. -->
                 <span class="hint"><span>{</span>value<span>}</span> in the text is replaced by the value inlet,<br>e.g. "It's <span>{</span>value<span>}</span> degrees."</span><br>
                 <button class="importText" type="button">import…</button>
@@ -102,7 +104,7 @@
 	<div class="detachedEl textDisplay" rv-style-opacity="widget:opacity"
         rv-positionx="widget:left"
         rv-positiony="widget:top">
-        <div class="detachedDrag" title="drag to move"><span class="displayCollapse" title="minimize / expand">&#9662;</span><span class="collapsedLabel"></span></div>
+        <div class="detachedDrag" title="drag to move"><span class="displayCollapse" title="minimize / expand">&#9662;</span><span class="collapsedLabel"></span><span class="displayClear widgetAuthoring" title="Clear the box (it fills again when new text arrives)">clear</span></div>
         <div class="displayScroll">
             <div class="displaytext">text</div>
         </div>

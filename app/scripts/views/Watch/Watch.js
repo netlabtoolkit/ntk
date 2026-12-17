@@ -67,7 +67,6 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				in: '',
 				out: '',
 				paused: false,
-				quoteText: true,      // text in quotes, numbers without
 				showTime: false,      // ms since the value before
 				count: 0,
 				inTrigger: 0,
@@ -110,7 +109,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				var justIn = this.log.length > 0 && this.sameAsLast(this.model.get('in')) && Date.now() - this.lastAt < 100;
 				if(rose && !justIn) { this.record(this.model.get('in'), true); }
 			}
-			if(c.quoteText !== undefined || c.showTime !== undefined) {
+			if(c.showTime !== undefined) {
 				this.scheduleDraw();
 			}
 			if(c.graph !== undefined || c.paused !== undefined) {
@@ -182,7 +181,9 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 		show: function(entry) {
 			var v = entry.value;
 			if(entry.isText) {
-				return this.model.get('quoteText') ? '"' + v + '"' : v;
+				// Orange, as a cable carrying text (no quotes, 2026-12-17);
+				// empty text still shows, as "".
+				return v === '' ? '""' : v;
 			}
 			if(v === null || v === undefined) { return String(v); }
 			if(typeof v === 'object') {

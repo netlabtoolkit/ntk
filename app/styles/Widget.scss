@@ -779,6 +779,35 @@ body.ntk-monitoring .monitorBlockOverlay {
 	pointer-events: auto;
 }
 .displayNameTag.shown { display: block; }
+// Image's tag: a minimize triangle before the name (WidgetMulti's
+// linkDisplayBox, collapsibleBox).
+.displayNameTag.withCollapse {
+	padding-left: 2px;
+	.displayCollapse { display: inline-block; width: 14px; text-align: center; cursor: pointer; }
+}
+// Minimized: only a sliver of the image's top-left shows, under this
+// bar (Image.js's updateCollapsed) - a hint of the picture (Phil,
+// 2026-12-17). The clip also clips the mouse.
+.stageBox.boxCollapsed { clip-path: inset(0 calc(100% - 150px) calc(100% - 24px) 0); }
+.collapsedBoxBar {
+	position: fixed;
+	z-index: 30;
+	width: 150px;
+	height: 20px;
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	border: 1px solid #b5b5b5;
+	background: #ececec;
+	box-shadow: 0 1px 5px rgba(0, 0, 0, 0.15);
+	font: bold 11px/18px sans-serif;
+	color: #555;
+	cursor: move;
+	.displayCollapse { flex: none; width: 18px; text-align: center; font-size: 13px; cursor: pointer; &:hover { color: #000; } }
+	.barName { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 4px; }
+}
+// A presentation (Full Screen) shows the content only.
+:fullscreen .collapsedBoxBar { display: none !important; }
 // A presentation (Full Screen) shows the content only.
 :fullscreen .displayNameTag { display: none !important; }
 :fullscreen .linkHighlight, :fullscreen .linkHighlight > .widgetAuthoring { outline: none !important; }
@@ -2323,6 +2352,17 @@ body.ntk-monitoring .monitorBlockOverlay {
     }
 }
 
+// Text's body: the start of the text after its Text label (Text.js's
+// renderDisplay), cut to the column.
+.text .widgetBody .textSnippetRow {
+    display: flex;
+    gap: 4px;
+    width: 88px;            // the body, not past it
+    overflow: hidden;
+    white-space: nowrap;
+    .textSnippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0.65; }
+}
+
 // The Text widget's movable on-canvas display. Text.js re-parents this
 // out of the widget into the shared .widgets layer (so its drag bar
 // stays grabbable over any widget) and floats it at z-index 30, so
@@ -2391,7 +2431,42 @@ body.ntk-monitoring .monitorBlockOverlay {
         color: #555;
         cursor: move;
     }
-    .collapsedLabel { display: none; }
+    // The start of the text after the name, on the open box's bar too
+    // (Phil, 2026-12-17); the grip moves to the right end for it.
+    .detachedDrag {
+        display: flex;
+        align-items: center;
+        padding-left: 16px;
+        padding-right: 40px;
+        box-sizing: border-box;
+        background-position: right 4px center, 0 0;
+    }
+    .displayName { position: static; flex: none; max-width: 45%; margin-right: 5px; }
+    // On the bar's right, before the grip (Text.js).
+    .displayClear {
+        flex: none;
+        margin-left: 4px;
+        padding: 0 4px;
+        font: 9px/11px sans-serif;
+        color: #555;
+        border: 1px solid #aaa;
+        border-radius: 3px;
+        background: #f6f6f6;
+        cursor: pointer;
+        &:hover { color: #000; border-color: #777; }
+    }
+    &.collapsed .displayClear { display: none; }
+    .collapsedLabel {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        font: 9px/13px sans-serif;
+        color: #777;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        cursor: move;
+    }
     // Minimized: a 150x20 bar (Text.js sets the size) - triangle, then
     // the start of the text so you can tell boxes apart.
     &.collapsed {
@@ -2490,13 +2565,34 @@ body.ntk-monitoring .monitorBlockOverlay {
     &.ui-resizable-resizing { opacity: 0.9; }
 }
 
+// The corner that sizes Button's and Knob's display box (Button.js,
+// Knob.js - Phil, 2026-12-17). jQuery UI's own stylesheet isn't loaded,
+// so its handle is placed here (as Text's are, above). It's also
+// .widgetAuthoring, like the Drag tab, so a presentation hides it.
+.stage-button, .stage-knob {
+    > .ui-resizable-se {
+        position: absolute;
+        right: -7px;
+        bottom: -7px;
+        width: 10px;
+        height: 10px;
+        border-right: 3px solid #888;
+        border-bottom: 3px solid #888;
+        cursor: se-resize;
+        z-index: 90;
+        &:hover { border-color: #4a90e2; }
+    }
+}
+:fullscreen .stage-button > .ui-resizable-handle,
+:fullscreen .stage-knob > .ui-resizable-handle { display: none !important; }
+
 // Watch widget (app/scripts/views/Watch/) - the values passing through,
 // newest at the top, in Concat's small font.
 .watch {
     .widgetBody {
         .watchLog {
             margin: 2px 2px 0;
-            height: 88px;
+            height: 76px;
             overflow-x: hidden;
             overflow-y: auto;     // scroll back through older values
             font-size: 0.8em;
@@ -2509,10 +2605,22 @@ body.ntk-monitoring .monitorBlockOverlay {
             display: block;
             margin: 2px 2px 0;
             width: 90px;
-            height: 88px;
+            height: 76px;
+        }
+        // The graph checkbox, in the body (Phil, 2026-12-17).
+        .watchGraphToggle {
+            display: block;
+            margin: 0 2px;
+            font-size: 9px;
+            line-height: 12px;
+            color: #888;
+            cursor: pointer;
+            input { margin: 0 2px 0 0; vertical-align: -2px; width: 10px; height: 10px; }
         }
         .watchLine { color: #777; }
         .watchLine.latest { color: #000; font-weight: bold; }
+        // Text, not a number: orange, as a cable carrying text.
+        .watchLine.text, .watchLine.text.latest { color: #d9822b; }
         .watchGap { color: #999; font-weight: normal; margin-right: 4px; }
         .watchEmpty { color: #999; font-style: italic; }
         // Added by trigger, so it may repeat the one below.

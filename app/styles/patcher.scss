@@ -209,6 +209,43 @@ svg.patchCables {
 	path.cable.flowing:not(.selected) {
 		stroke-width: 3px;
 	}
+	// Carrying text, not numbers (CableManager.pulse): orange, still or
+	// flowing - Watch shows text in the same color.
+	path.cable.textValue:not(.selected):not(.related):not(.flowing) {
+		stroke: #d9822b;
+	}
+	// To a trigger or from a next (WidgetMulti.addCable): violet,
+	// still or flowing; wins over text.
+	path.cable.triggerCable:not(.selected):not(.related):not(.flowing) {
+		stroke: #9a6fd6;
+	}
+	path.cable.triggerCable.flowing,
+	path.cable.triggerCable.flowing.related,
+	path.cable.triggerCable.flowing.selected {
+		stroke: #b48cf0;
+	}
+	path.cable.flowing + path.cableDots.triggerCable {
+		stroke: #eadcff;
+	}
+	// Right-click > Show Value (CableManager.setShowValue).
+	text.cableValue {
+		font-size: 10px;
+		font-weight: 600;
+		fill: #555;
+		paint-order: stroke;
+		stroke: whitesmoke;
+		stroke-width: 3px;
+		stroke-linejoin: round;
+		pointer-events: none;
+		&.textValue { fill: #c46f1c; }
+		&.emptyValue { font-style: italic; font-weight: 400; }
+		&.levelHidden { display: none; }
+	}
+	path.cable.textValue.flowing,
+	path.cable.textValue.flowing.related,
+	path.cable.textValue.flowing.selected {
+		stroke: #f0952e;
+	}
 	// The wide invisible twin that takes the clicks.
 	path.cableHit {
 		fill: none;
@@ -228,6 +265,9 @@ svg.patchCables {
 		fill: none;
 		stroke: none;
 		pointer-events: none;
+	}
+	path.cable.flowing + path.cableDots.textValue {
+		stroke: #ffe1bf;
 	}
 	path.cable.flowing + path.cableDots {
 		stroke: #c9f5dc;
@@ -266,6 +306,29 @@ svg.patchCables path.levelHidden {
 	color: #fff;
 	font: 13px/18px sans-serif;
 	white-space: nowrap;
+	.macroBack {
+		margin: 0 12px 0 -8px;
+		padding: 3px 12px;
+		border: 0;
+		border-radius: 10px;
+		background: #4a90e2;
+		color: #fff;
+		font: bold 13px/18px sans-serif;
+		cursor: pointer;
+	}
+	.macroBack:hover {
+		background: #5da0ef;
+	}
+	// Unpack sits after Back, quieter: it changes the patch.
+	.macroUnpack {
+		margin: 0 12px 0 0;
+		background: transparent;
+		border: 1px solid rgba(255, 255, 255, 0.5);
+		padding: 2px 11px;
+	}
+	.macroUnpack:hover {
+		background: rgba(255, 255, 255, 0.15);
+	}
 	.macroCrumb {
 		color: #9cc8ff;
 		cursor: pointer;

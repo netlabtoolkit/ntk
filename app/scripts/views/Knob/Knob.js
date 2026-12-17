@@ -40,6 +40,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             // Call any custom DOM events here
             this.model.set({
                 title: 'Knob',
+                knobWidth: 200,      // the big dial's width (knobSize)
                 activeControlParameter: 'left',
                 controlParameters: [
                     {
@@ -116,8 +117,8 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 				'inputColor' : '#000000',
 				'angleOffset':-125,
 				'angleArc':250,
-				'width':200,
-				'height':160,
+				'width': this.knobSize().width,
+				'height': this.knobSize().height,
 				'font':"'Helvetica Neue', sans-serif",
 				'displayInput':false,
 				'min': 0,
@@ -127,6 +128,28 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                     self.$('.dial').val(parseInt(v)).trigger('change');
                 }
 			});
+
+			// Drag the corner to size the dial (Phil, 2026-12-17): it
+			// keeps its shape, and knobWidth is saved with the patch.
+			var $box = this.$('.detachedEl').first();
+			if($box.length && $box.draggable('instance')) {
+				if($box.resizable('instance')) { $box.resizable('destroy'); }
+				$box.resizable({
+					handles: 'se',
+					minWidth: 50,
+					minHeight: 50,
+					start: function() { $box.css({width: $box.outerWidth(), height: $box.outerHeight()}); },
+					resize: function(e, ui) {
+						var s = self.knobSize(ui.size.width);
+						self.$('.knob').trigger('configure', {width: s.width, height: s.height});
+					},
+					stop: function(e, ui) {
+						self.model.set('knobWidth', self.knobSize(ui.size.width).width);
+						$box.css({width: '', height: ''});   // fit the dial again
+					},
+				});
+				$box.children('.ui-resizable-handle').addClass('widgetAuthoring').attr('title', 'drag to size the knob');
+			}
 
 			rivets.binders.knob = function(el, value) {
 				// Text (a CloudIn/CloudOut message) leaves every dial alone: this
@@ -140,6 +163,20 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
         },
         
+        // A loaded patch sets knobWidth after the render (CLAUDE.md).
+        onModelChange: function(model) {
+            if(model.changedAttributes() && model.changedAttributes().knobWidth !== undefined) {
+                var s = this.knobSize();
+                this.$('.knob').trigger('configure', {width: s.width, height: s.height});
+            }
+        },
+
+        // The big dial's size: knobWidth wide (200 by default), 4:5 tall.
+        knobSize: function(width) {
+            var w = Math.round(Math.max(50, Math.min(800, parseFloat(width || this.model.get('knobWidth')) || 200)));
+            return {width: w, height: Math.round(w * 0.8)};
+        },
+
         imgMoved: function(e) {
             // position:fixed box - read raw css left/top (round-trips with
             // the rv-positionx/y binders); .offset() adds page scroll and

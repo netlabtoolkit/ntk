@@ -76,6 +76,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
             // keystroke, so a fast typist doesn't spam the outlet/wire
             // with a value for every character.
             'input .database': 'onTextInput',
+            // The appended text (Append new text on), straight to the box.
+            'input .appendedText': function(e) { this.model.set('displayText', e.currentTarget.value); },
 		},
 
         // A saved trigger level above 512 mustn't count as a rise when
@@ -235,7 +237,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
                     height: (parseInt(this.model.get('displayHeight'), 10) || 110) + 'px',
                     overflow: 'hidden',  // inner .displayScroll scrolls, not the box
                 });
-                $box.draggable({ handle: '.detachedDrag', cancel: '.ui-resizable-handle, .displayCollapse' });
+                $box.draggable({ handle: '.detachedDrag', cancel: '.ui-resizable-handle, .displayCollapse, .displayClear' });
                 $box.resizable({
                     handles: 'se, s, e',
                     minWidth: 80,
@@ -249,6 +251,12 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
                 // delegated 'mouseup .detachedEl' widgetEvent can't reach
                 // it - bind the position save directly.
                 $box.on('mouseup', function(e) { self.imgMoved(e); });
+                // clear on the bar (Phil, 2026-12-17): empties the box -
+                // most useful with Append new text on.
+                $box.find('.displayClear').on('click', function(e) {
+                    e.stopPropagation();
+                    self.model.set('displayText', '');
+                });
                 $box.find('.displayCollapse').on('click', function(e) {
                     e.stopPropagation();
                     self.model.set('displayCollapsed', !self.model.get('displayCollapsed'));
@@ -354,7 +362,8 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
             if(!app.server) {
                 if (changed.in !== undefined && changed.in != this.lastIn) {
                     if (this.model.get('appendText')) {
-                        this.model.set('displayText',this.model.get('displayText') + " " + this.model.get('filled'));
+                        var before = this.model.get('displayText');
+                        this.model.set('displayText', before ? before + " " + this.model.get('filled') : this.model.get('filled'));
                     } else {
                         this.model.set('displayText',this.model.get('filled'));
                     }
@@ -515,7 +524,11 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
                 this.textDiv.text(text);
             }
             // The start of the text, shown on the bar when minimized.
-            if(this.$box) { this.$box.find('.collapsedLabel').text(text.replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)); }
+            var plain = text.replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim();
+            if(this.$box) { this.$box.find('.collapsedLabel').text(plain.slice(0, 60)); }
+            // And after the Text label in the body (Phil, 2026-12-17);
+            // the CSS cuts it to the column with an ellipsis.
+            this.$('.textSnippet').text(plain.slice(0, 40)).attr('title', plain.slice(0, 200));
             // Fresh child elements were just created - re-apply the font.
             this.applyFontStyles();
         },

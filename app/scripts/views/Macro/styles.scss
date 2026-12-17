@@ -1,6 +1,38 @@
 // Macro (plans/macro-widget.md): port labels beside the inlets and
 // outlets, in rows the same height as the ports.
+//
+// A dashed outline, and a small map of what's inside in the body
+// (Macro.drawMap), so a macro reads as a group whatever it's named
+// (Phil chose this look, 2026-12-17).
+.widget.macro .widgetTop {
+	border-style: dashed !important;
+	border-bottom: 0 !important;
+}
+.widget.macro .widgetBody {
+	border-style: dashed !important;
+	border-top: 0 !important;
+}
 .macro {
+	.macroMap {
+		clear: both;
+		width: 82px;
+		height: 40px;
+		margin: 4px auto 0;
+		border-radius: 3px;
+		background: rgba(128, 128, 128, 0.12);
+		svg { display: block; }
+		.mapCable { stroke: #7ab8f5; stroke-width: 1; opacity: 0.7; }
+		.mapWidget { fill: #7ab8f5; }
+		.mapPort { fill: none; stroke: #7ab8f5; stroke-width: 1; }
+		.mapMacro { fill: none; stroke: #7ab8f5; stroke-width: 1; stroke-dasharray: 2 1; }
+	}
+	.macroMap.empty { display: none; }
+	.macroKind {
+		font-size: 9px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		opacity: 0.8;
+	}
 	.widgetBody {
 		height: auto;
 		min-height: 110px;

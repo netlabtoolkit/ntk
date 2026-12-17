@@ -27,11 +27,21 @@ function(Backbone, rivets, WidgetView, Template){
 			this.model.set({
 				title: 'out',
 				in: 0,
+				// The macro's next (its title bar's right port). One per
+				// macro, as MacroIn's isTrigger.
+				isNext: false,
 			});
 		},
 
 		onModelChange: function(model) {
 			var c = model.changedAttributes();
+			if(c && c.isNext === true) {
+				var p = window.app.Patcher && window.app.Patcher.Controller,
+					me = this;
+				_.each(p ? p.macroMembers(this.model.get('macro')) : [], function(v) {
+					if(v !== me && v.typeID === 'MacroOut' && v.model.get('isNext')) { v.model.set('isNext', false); }
+				});
+			}
 			if(!c || c.in === undefined) { return; }
 			var patcher = window.app.Patcher && window.app.Patcher.Controller,
 				macro = patcher && patcher.findWidget && patcher.findWidget(this.model.get('macro')),

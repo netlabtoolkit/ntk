@@ -1,6 +1,6 @@
 # Macro widget
 
-**Status:** build started 2026-12-17 on branch `macros`, following the [build plan](#build-plan) below, which replaces the earlier "private copy" design further down. In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): step 7, last.
+**Status:** build started 2026-12-17 on branch `macros`; steps 1-5 built and test-run 2026-12-17, plus File > Export Macro / Import Macro (.ntkmacro, a copy as Copy makes it) (5: a Macro In ticked "trigger" / Macro Out ticked "next" is the macro's title-bar port; Make Macro sets them from cables to a trigger / from a next) (Edit > Make Macro, Shift+Cmd+M; Edit > Unpack Macro, Shift+Cmd+U, also an Unpack button in the bar inside a macro). Following the [build plan](#build-plan) below, which replaces the earlier "private copy" design further down. In the [canvas editing order](README.md#canvas-editing-order) (2026-12-01): step 7, last.
 
 Let the user select a group of connected widgets on the canvas and
 consolidate them into a single new widget — a subpatch / abstraction in

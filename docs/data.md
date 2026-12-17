@@ -27,6 +27,7 @@ Items are numbered from 0, so in a list of eight items the number runs from `0 o
 
 ## Inlets and outlet
 
+- **trigger** (▸ in the header) — sends the next item each time it rises past 512, like **in** with its default settings. Wire a Button or another widget's **next** here.
 - **in** (first inlet) — sends the next item each time the value rises past 512. It has to drop below 512 again before the next rise counts. The range and the number of steps can be changed in the more panel (see **segments**).
 - **index** (second inlet) — sends the item at that position in the current order: 0 sends the first, 1 the second, and so on. Use it to pick an item directly, e.g. from a Count. It doesn't change where **in** carries on from.
 - **out** (outlet) — the item: a word or phrase for a text list, a number for a numeric one.

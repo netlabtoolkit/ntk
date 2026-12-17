@@ -111,14 +111,68 @@ function() {
 			this.el.setAttribute('d', d);
 			this.hitEl.setAttribute('d', d);
 			if(this.dotsEl) { this.dotsEl.setAttribute('d', d); }
+			this.placeValue();
+		},
+		/**
+		 * setShowValue - a label by the cable's middle with the last
+		 * value through it (right-click > Show Value, Phil 2026-12-17).
+		 * Saved as showValue on the cable's mapping (Patcher).
+		 */
+		setShowValue: function(on, value) {
+			if(!this.el) { return; }
+			if(on && !this.valueEl) {
+				this.valueEl = document.createElementNS(SVG_NS, 'text');
+				this.valueEl.setAttribute('class', 'cableValue');
+				this.valueEl.setAttribute('text-anchor', 'middle');
+				this.el.parentNode.appendChild(this.valueEl);
+				if(this.el.classList.contains('levelHidden')) { this.valueEl.classList.add('levelHidden'); }
+				this.setValue(value);
+				this.placeValue();
+			}
+			else if(!on && this.valueEl) {
+				this.valueEl.parentNode && this.valueEl.parentNode.removeChild(this.valueEl);
+				this.valueEl = null;
+			}
+		},
+		setValue: function(value) {
+			if(!this.valueEl) { return; }
+			var text;
+			if(value === undefined || value === null) { text = '–'; }
+			else if(typeof value === 'number') { text = isFinite(value) && value !== Math.round(value) ? String(Math.round(value * 100) / 100) : String(value); }
+			// Empty text reads as "empty": "" was two tiny marks (Data
+			// is empty after a reload until its next item).
+			else if(typeof value === 'string') { text = value === '' ? 'empty' : value; }
+			else { try { text = JSON.stringify(value); } catch(e) { text = String(value); } }
+			if(text.length > 18) { text = text.slice(0, 17) + '…'; }
+			this.valueEl.textContent = text;
+			this.valueEl.classList.toggle('textValue', typeof value === 'string');
+			this.valueEl.classList.toggle('emptyValue', value === '' || value === undefined || value === null);
+		},
+		placeValue: function() {
+			if(!this.valueEl || !this.el) { return; }
+			var len = this.el.getTotalLength ? this.el.getTotalLength() : 0,
+				p = len ? this.el.getPointAtLength(len / 2) : {x: (this.from.x + this.to.x) / 2, y: (this.from.y + this.to.y) / 2};
+			this.valueEl.setAttribute('x', p.x.toFixed(1));
+			this.valueEl.setAttribute('y', (p.y - 7).toFixed(1));
 		},
 		/**
 		 * pulse - a value just went through: the cable shows it while
 		 * values keep coming, and a moment after the last.
 		 */
-		pulse: function() {
+		pulse: function(value) {
 			if(!this.el) { return; }
 			var el = this.el;
+			// Text is orange, numbers the usual color (Phil, 2026-12-17):
+			// the type of the last value through it.
+			if(arguments.length) {
+				this.setValue(value);
+				var isText = typeof value === 'string';
+				if(isText !== !!this.carriesText) {
+					this.carriesText = isText;
+					el.classList.toggle('textValue', isText);
+					if(this.dotsEl) { this.dotsEl.classList.toggle('textValue', isText); }
+				}
+			}
 			if(!this.flowing) {
 				this.flowing = true;
 				el.classList.add('flowing');
@@ -132,7 +186,7 @@ function() {
 		// Hidden while either end is on another level (a macro's
 		// inside, Patcher.applyLevel): the line and its click target.
 		setHidden: function(hidden) {
-			[this.el, this.hitEl, this.dotsEl].forEach(function(el) {
+			[this.el, this.hitEl, this.dotsEl, this.valueEl].forEach(function(el) {
 				if(el) { el.classList.toggle('levelHidden', !!hidden); }
 			});
 		},
@@ -144,7 +198,8 @@ function() {
 			this.el && this.el.parentNode && this.el.parentNode.removeChild(this.el);
 			this.hitEl && this.hitEl.parentNode && this.hitEl.parentNode.removeChild(this.hitEl);
 			this.dotsEl && this.dotsEl.parentNode && this.dotsEl.parentNode.removeChild(this.dotsEl);
-			this.from = this.to = this.el = this.hitEl = this.dotsEl = undefined;
+			this.valueEl && this.valueEl.parentNode && this.valueEl.parentNode.removeChild(this.valueEl);
+			this.from = this.to = this.el = this.hitEl = this.dotsEl = this.valueEl = undefined;
 			return this.id;
 		},
 	};

@@ -1,0 +1,313 @@
+{
+ "ntkSelection": 1,
+ "widgets": [
+  {
+   "wid": "n14",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [
+    {
+     "title": "on",
+     "to": "in1"
+    }
+   ],
+   "outs": [
+    {
+     "title": "blink",
+     "from": "out1",
+     "to": "out1"
+    }
+   ],
+   "typeID": "Macro",
+   "server": "ntk-01.local",
+   "title": "Blink",
+   "memberCount": 3,
+   "bodyIns": [
+    {
+     "title": "on",
+     "to": "in1"
+    }
+   ],
+   "bodyOuts": [
+    {
+     "title": "blink",
+     "from": "out1",
+     "to": "out1"
+    }
+   ],
+   "triggerField": "",
+   "nextField": "",
+   "offsetLeft": 120,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "in1": 0,
+   "out1": 0
+  },
+  {
+   "wid": "n11",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [],
+   "outs": [
+    {
+     "title": "out",
+     "from": "in",
+     "to": "out"
+    }
+   ],
+   "typeID": "MacroIn",
+   "server": "ntk-01.local",
+   "title": "on",
+   "isTrigger": false,
+   "offsetLeft": 120,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "height": 152,
+   "macro": "n14",
+   "macroPort": 1
+  },
+  {
+   "wid": "n12",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [
+    {
+     "title": "trigger",
+     "to": "inTrigger",
+     "header": true
+    },
+    {
+     "title": "in",
+     "to": "in"
+    },
+    {
+     "title": "pulseLength",
+     "to": "timerLength"
+    }
+   ],
+   "outs": [
+    {
+     "title": "out1",
+     "from": "output",
+     "to": "out1"
+    },
+    {
+     "title": "next",
+     "from": "done",
+     "to": "out2",
+     "header": true
+    }
+   ],
+   "typeID": "Pulse",
+   "bodyIns": [
+    {
+     "title": "in",
+     "to": "in"
+    },
+    {
+     "title": "pulseLength",
+     "to": "timerLength"
+    }
+   ],
+   "bodyOuts": [
+    {
+     "title": "out1",
+     "from": "output",
+     "to": "out1"
+    }
+   ],
+   "server": "ntk-01.local",
+   "title": "Pulse",
+   "inTrigger": 0,
+   "done": 0,
+   "triggerPulses": 1,
+   "bursting": false,
+   "countdown": "",
+   "out1": 0,
+   "pulseLow": 0,
+   "pulseHigh": 1023,
+   "threshold": 512,
+   "timerFiring": false,
+   "timerState": "off",
+   "timerStart": 1797514913369,
+   "timerLength": 500,
+   "timerHighPercentage": 50,
+   "randOut": false,
+   "randOutPulse": true,
+   "randLow": 0,
+   "randHigh": 1023,
+   "randTime": false,
+   "randTimeLow": 750,
+   "randTimeHigh": 2000,
+   "out2": 0,
+   "offsetLeft": 320,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "output": 0,
+   "height": 152,
+   "macro": "n14"
+  },
+  {
+   "wid": "n13",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [
+    {
+     "title": "in",
+     "to": "in"
+    }
+   ],
+   "outs": [],
+   "typeID": "MacroOut",
+   "server": "ntk-01.local",
+   "title": "blink",
+   "isNext": false,
+   "offsetLeft": 520,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "height": 152,
+   "macro": "n14",
+   "macroPort": 1
+  }
+ ],
+ "mappings": [
+  {
+   "viewWID": "n12",
+   "map": {
+    "sourceField": "out",
+    "destinationField": "in"
+   },
+   "modelWID": "n11",
+   "offsets": {
+    "source": {
+     "x": 140,
+     "y": 38
+    },
+    "destination": {
+     "x": 5,
+     "y": 38
+    }
+   }
+  },
+  {
+   "viewWID": "n13",
+   "map": {
+    "sourceField": "out1",
+    "destinationField": "in"
+   },
+   "modelWID": "n12",
+   "offsets": {
+    "source": {
+     "x": 140,
+     "y": 38
+    },
+    "destination": {
+     "x": 5,
+     "y": 38
+    }
+   }
+  }
+ ],
+ "ntkMacro": 1,
+ "name": "Blink"
+}

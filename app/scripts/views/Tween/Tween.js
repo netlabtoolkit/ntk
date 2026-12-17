@@ -7,11 +7,12 @@ define([
 	// If you would like signal processing classes and functions include them here
 	'utils/SignalChainFunctions',
 	'utils/SignalChainClasses',
+	'utils/PropertyInputs',
     'velocity',
     'velocity-ui',
     'jquery',
 ],
-function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses, velocity, velocityUI, $){
+function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses, PropertyInputs, velocity, velocityUI, $){
     'use strict';
 
     // Neither the 'velocity' nor 'velocity-ui' AMD dependency reliably
@@ -104,6 +105,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
     // next stays at 1023 this long - long enough to see, like Sequence's.
     var DONE_MS = 200;
 
+    // time, start and end drag up or down (Shift: faster), as Pulse's
+    // time does; a click still types (PropertyInputs.enableScrub).
+    var SCRUB_INPUTS = [
+        {field: 'duration', scrub: {scrubStep: 10, scrubMin: 0}},
+        {field: 'start', scrub: {scrubStep: 4}},
+        {field: 'end', scrub: {scrubStep: 4}},
+    ];
+
 	return WidgetView.extend({
 		// Map inputs to model
 		// trigger / next are header ports (docs/trigger-and-next.md).
@@ -140,6 +149,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			// Read by onModelChange, which the set below already fires.
 			this.lastTrigger = 0;
 			this.doneTimer = null;
+			// The tween playing, if one is (startTween). Stepped by the
+			// frame clock, reading time, start and end every frame, so
+			// changing them takes effect at once - mid-tween too
+			// (2026-12-17; on Velocity they were fixed when it started).
+			this.tween = null;
+			this.frameTick = function(frame, now) { this.stepTween(now); };
 
             // Call any custom DOM events here
             this.model.set({
@@ -187,19 +202,22 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
          */
 		onRender: function() {
 			WidgetView.prototype.onRender.call(this);
-            
-            this.$(".animateDiv").css('visibility','hidden');
-            this.$(".animateDiv").css('position','absolute');
-            this.model.set('animationRunning',false); // in case it was true from last invocation
-            
-            if (this.model.get('loop') && this.model.get('in') == '--') {
-                this.runAnimation();
+            // A render (a cable connected) doesn't stop a tween playing.
+            if (!this.tween) {
+                this.model.set('animationRunning',false); // in case it was true from last invocation
+                if (this.model.get('loop') && this.model.get('in') == '--') {
+                    this.runAnimation();
+                }
+            }
+            if (!this.scrubReady) {
+                PropertyInputs.enableScrub(this, SCRUB_INPUTS, null);
+                this.scrubReady = true;
             }
 		},
         
         onRemove: function() {
             clearTimeout(this.doneTimer);
-            this.$(".animateDiv").velocity("stop");
+            this.stopTween();
         },
 
         setFromModel: function(model) {
@@ -222,9 +240,27 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 var rose = this.lastTrigger < trigThreshold && trig >= trigThreshold;
                 this.lastTrigger = trig;
                 if (rose) {
-                    this.$(".animateDiv").velocity("stop");
-                    this.model.set('animationRunning',false);
-                    this.runAnimation();
+                    // Looping: a trigger stops it where it is, and the
+                    // next one carries on from there, the same way
+                    // (Phil, 2026-12-17). Otherwise it plays from the
+                    // start.
+                    var tw = this.tween;
+                    if (this.model.get('loop') && tw && tw.mode === 'play') {
+                        this.stopTween();
+                        this.pausedLoop = {p: tw.p, back: tw.back};
+                    }
+                    else if (this.model.get('loop') && this.pausedLoop) {
+                        var paused = this.pausedLoop;
+                        this.pausedLoop = null;
+                        this.stopTween();
+                        this.startTween('play');
+                        this.tween.p = paused.p;
+                        this.tween.back = paused.back;
+                    }
+                    else {
+                        this.stopTween();
+                        this.runAnimation();
+                    }
                 }
             }
             if(model.changedAttributes().in !== undefined) {
@@ -237,13 +273,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 var threshold = parseFloat(this.model.get('threshold'));
 
                 if (input >= threshold && lastInput < threshold) {
-                    this.$(".animateDiv").velocity("stop");
-                    this.model.set('animationRunning',false);
+                    this.pausedLoop = null;
+                    this.stopTween();
                     this.runAnimation();
                     
                 } else if (input < threshold  && lastInput >= threshold) {
-                    this.$(".animateDiv").velocity("stop");
-                    this.model.set('animationRunning',false);
+                    this.stopTween();
                     if (this.model.get('returnToStart')) {
                         this.returnAnimation();
                     }
@@ -251,11 +286,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 this.model.set('lastInput',input);
             }
             if(model.changedAttributes().loop !== undefined) {
+                this.pausedLoop = null;
                 if (this.model.get('loop') && this.model.get('in') == '--') {
                     this.runAnimation();
                 } else if (!this.model.get('loop')) {
-                    this.$(".animateDiv").velocity("stop");
-                    this.model.set('animationRunning',false);
+                    this.stopTween();
                 }
             }
         },
@@ -297,48 +332,85 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
         runAnimation: function() {
             if ((app.server && app.serverMode) || (!app.server && !app.serverMode)) {
-                var duration = parseFloat(this.model.get('duration'));
-                var start = parseFloat(this.model.get('start'));
-                var end = parseFloat(this.model.get('end'));
-                if (isNaN(duration)) {
-                    duration = 2000;
-                    this.model.set('duration',duration);
-                }
-                if (isNaN(start)) {
-                    start = 0;
-                    this.model.set('start',start);
-                }
-                if (isNaN(end)) {
-                    end = 1023;
-                    this.model.set('end',end);
-                }
-
-                var self = this;
-                var animateDiv = this.$(".animateDiv");
-
+                if (isNaN(parseFloat(this.model.get('duration')))) { this.model.set('duration', 2000); }
+                if (isNaN(parseFloat(this.model.get('start')))) { this.model.set('start', 0); }
+                if (isNaN(parseFloat(this.model.get('end')))) { this.model.set('end', 1023); }
                 if (!this.model.get('animationRunning')) {
-                    animateDiv.velocity({
-                        tween: [ end, start ]
-                    }, {
-                        duration: duration,
-                        easing: this.resolveEasing(),
-                        progress: function(elements, c, r, s, t) {
-                            //console.log("The current tween value is " + t);
-                            self.model.set('output',t);
-                        },
-                        loop: this.model.get('loop'),
-                        complete: function() {
-                            self.model.set('animationRunning',false);
-                            // Reached end - with loop on this never runs.
-                            self.pulseDone();
-                        },
-                    });
-
-                    this.model.set('animationRunning', true);
+                    this.startTween('play');
                 }
             }
         },
-        
+
+        /**
+         * startTween - play start -> end ('play'), or from where the
+         * output is back to start ('return'), stepped each frame.
+         *
+         * @param {string} mode 'play' or 'return'
+         * @return {void}
+         */
+        startTween: function(mode) {
+            this.tween = {
+                mode: mode,
+                p: 0,
+                back: false,   // looping: on the way back, end to start
+                last: null,
+                from: mode === 'return' ? (parseFloat(this.model.get('output')) || 0) : null,
+            };
+            window.app.timingController.registerFrameCallback(this.frameTick, this);
+            this.model.set('animationRunning', true);
+        },
+
+        stopTween: function() {
+            this.tween = null;
+            if (window.app.timingController) {
+                window.app.timingController.removeFrameCallback(this.frameTick, this);
+            }
+            this.model.set('animationRunning', false);
+        },
+
+        /**
+         * stepTween - one frame: progress moves on by the time since the
+         * last frame over the duration as it is now, so a new time
+         * speeds the tween up or slows it down from where it is, and a
+         * new start or end moves where it's heading at once.
+         *
+         * @param {number} now - the frame's time, in ms
+         * @return {void}
+         */
+        stepTween: function(now) {
+            var tw = this.tween;
+            if (!tw) { return; }
+            if (tw.last === null) { tw.last = now; }
+            var duration = parseFloat(this.model.get('duration'));
+            if (isNaN(duration) || duration < 0) { duration = 0; }
+            tw.p = duration > 0 ? tw.p + (now - tw.last) / duration : 1;
+            tw.last = now;
+            var start = parseFloat(this.model.get('start')), end = parseFloat(this.model.get('end'));
+            if (isNaN(start)) { start = 0; }
+            if (isNaN(end)) { end = 1023; }
+            var from = tw.mode === 'return' ? tw.from : start,
+                to = tw.mode === 'return' ? start : end;
+            if (tw.p >= 1) {
+                // Loop goes back and forth - start to end, end to start -
+                // as it did on Velocity, rather than jumping back.
+                if (tw.mode === 'play' && this.model.get('loop')) {
+                    tw.p = duration > 0 ? tw.p % 1 : 0;
+                    tw.back = !tw.back;
+                }
+                else {
+                    this.model.set('output', to);
+                    this.stopTween();
+                    // Reached end - with loop on this never runs.
+                    if (tw.mode === 'play') { this.pulseDone(); }
+                    return;
+                }
+            }
+            if (tw.back) { var swap = from; from = to; to = swap; }
+            var ease = Velocity.Easings[this.resolveEasing()];
+            var k = typeof ease === 'function' ? ease(tw.p) : tw.p;
+            this.model.set('output', from + (to - from) * k);
+        },
+
         /**
          * pulseDone - next goes to 1023 and back to 0 after DONE_MS.
          *
@@ -353,28 +425,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
         returnAnimation: function() {
             if ((app.server && app.serverMode) || (!app.server && !app.serverMode)) {
-                var duration = parseFloat(this.model.get('duration'));
-                var end = parseFloat(this.model.get('start'));
-                var start = this.model.get('output');
-
-                var self = this;
-                var animateDiv = this.$(".animateDiv");
-
-                animateDiv.velocity({
-                    tween: [ end, start ]
-                }, {
-                    duration: duration,
-                    easing: this.resolveEasing(),
-                    progress: function(elements, c, r, s, t) {
-                        //console.log("The current tween value is " + t);
-                        self.model.set('output',t);
-                    },
-                    complete: function() {
-                        self.model.set('animationRunning',false);
-                    },
-                });
-
-                this.model.set('animationRunning', true);
+                this.startTween('return');
             }
         },
 	});

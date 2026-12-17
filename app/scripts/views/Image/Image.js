@@ -24,6 +24,8 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
         {title: 'scale', to: 'prop4'},
     ];
     // Which of Image's own fields each property sets.
+    // Height of the minimized bar above the image's sliver.
+    var BAR_H = 20;
     var FIELD_MAP = {x: 'left', y: 'top', opacity: 'opacity', scale: 'displayWidth', rotation: 'rotation'};
 
 	return WidgetView.extend({
@@ -35,6 +37,10 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 		// A patch saved before the property inputs has its cables on the
 		// old fixed inputs' fields (PatchLoader moves them).
 		renamedInlets: {left: 'prop1', top: 'prop2', opacity: 'prop3', displayWidth: 'prop4'},
+
+		// The hover name tag gets a minimize triangle (WidgetMulti's
+		// linkDisplayBox); minimized, a bar stands in for the image.
+		collapsibleBox: true,
 
         widgetEvents: {
 			'mouseup .detachedEl': 'imgMoved',
@@ -82,6 +88,7 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 				imageProperty2: 'y',
 				imageProperty3: 'opacity',
 				imageProperty4: 'scale',
+				displayCollapsed: false,
 			});
 		},
 
@@ -104,8 +111,18 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
           if(!app.server) {
             this.$( '.detachedEl' ).css( 'cursor', 'move' );
             this.$( '.detachedEl' ).css( 'position', 'fixed' );
-            this.$( '.detachedEl' ).draggable({ cursor: 'move' });
+            this.$( '.detachedEl' ).draggable({
+              cursor: 'move',
+              // Minimized, its bar keeps on top of the sliver while the
+              // sliver itself is dragged (it lagged until the drop).
+              drag: function(e, ui) {
+                if(self.$bar && self.model.get('displayCollapsed')) {
+                  self.$bar.css({left: ui.position.left + 'px', top: (ui.position.top - BAR_H) + 'px'});
+                }
+              },
+            });
             this.setImageDimensions();
+            this.updateCollapsed();
           }
           PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, {});
           PropertyInputs.enableScrub(this, PROPERTY_INPUTS, FIELD_MAP);
@@ -116,6 +133,10 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
             PropertyInputs.update(this, PROPERTY_INPUTS, FIELD_MAP, changed);
             if(changed.displayWidth !== undefined || changed.rotation !== undefined) {
               this.setImageDimensions();
+            }
+            if(changed.displayCollapsed !== undefined || changed.title !== undefined ||
+               (this.model.get('displayCollapsed') && (changed.left !== undefined || changed.top !== undefined))) {
+              this.updateCollapsed();
             }
           },
 
@@ -136,6 +157,66 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
             // the drag; clear it so the Scale inlet keeps resizing the
             // whole image proportionally (width, height:auto) afterwards.
             this.setImageDimensions();
+        },
+
+        /**
+         * updateCollapsed - minimized (the triangle on the image's name
+         * tag), the image is cut to a 150x24 sliver of its top-left and
+         * a bar - triangle and name - sits just above it, as Text's box
+         * minimizes. Drag the bar to move the image; its triangle brings
+         * it back.
+         */
+        updateCollapsed: function() {
+            if(app.server) { return; }
+            var self = this,
+                collapsed = !!this.model.get('displayCollapsed'),
+                $img = this.displayBox();
+            $img.toggleClass('boxCollapsed', collapsed);
+            if(!collapsed) {
+                if(this.$bar) { this.$bar.hide(); }
+                return;
+            }
+            var patcher = window.app.Patcher && window.app.Patcher.Controller,
+                $stage = patcher && patcher.stageLayer ? patcher.stageLayer() : $(document.body);
+            if(!this.$bar) {
+                this.$bar = $('<div class="collapsedBoxBar"><span class="displayCollapse" title="expand">&#9656;</span><span class="barName"></span></div>');
+                this.$bar.find('.displayCollapse').on('click', function(e) {
+                    e.stopPropagation();
+                    self.model.set('displayCollapsed', false);
+                });
+                this.$bar.on('dblclick', function(e) {
+                    if($(e.target).closest('.displayCollapse').length) { return; }
+                    e.stopPropagation();
+                    self.revealWidget();
+                });
+                this.$bar.draggable({
+                    cancel: '.displayCollapse',
+                    // The sliver follows the bar while it's dragged.
+                    drag: function(e, ui) {
+                        self.displayBox().css({left: ui.position.left + 'px', top: (ui.position.top + BAR_H) + 'px'});
+                    },
+                    stop: function() {
+                        // Both read before either is set: setting left
+                        // moved the bar back to the old top first.
+                        self.model.set({
+                            left: parseInt(self.$bar.css('left'), 10) || 0,
+                            top: (parseInt(self.$bar.css('top'), 10) || 0) + BAR_H,
+                        });
+                    },
+                });
+            }
+            if(!$.contains($stage[0], this.$bar[0])) { this.$bar.appendTo($stage); }
+            // jQuery UI made it position:relative (draggable before it
+            // was on the page), which put it far off its spot.
+            this.$bar.css('position', 'fixed');
+            var name = this.model.get('title') || 'Image';
+            this.$bar.find('.barName').text(name).attr('title', name + ' - double-click to find the widget');
+            this.$bar.css({left: (parseInt(this.model.get('left'), 10) || 0) + 'px', top: ((parseInt(this.model.get('top'), 10) || 0) - BAR_H) + 'px'}).show();
+        },
+
+        remove: function() {
+            if(this.$bar) { this.$bar.remove(); this.$bar = null; }
+            return WidgetView.prototype.remove.apply(this, arguments);
         },
 
         sendToFront: function() {

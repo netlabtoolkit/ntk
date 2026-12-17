@@ -173,7 +173,32 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                     handle: '.dragKnob',
                 });
                 this.$( '.dragKnob' ).css( 'cursor', 'move' );
-                
+
+                // Drag the corner to size the button (Phil, 2026-12-17):
+                // the box resizes, the button follows (less the Drag
+                // knob under it), and width / height in the more panel
+                // take the new size.
+                var $box = this.$('.detachedEl').first(),
+                    knobH = function() { return $box.find('.dragKnob').outerHeight() || 0; };
+                if($box.resizable('instance')) { $box.resizable('destroy'); }
+                $box.resizable({
+                    handles: 'se',
+                    minWidth: 30,
+                    minHeight: 20,
+                    start: function() {
+                        $box.css({width: $box.outerWidth(), height: $box.outerHeight()});
+                    },
+                    resize: function(e, ui) {
+                        self.$('.theButton.ui-widget').css({width: ui.size.width, height: Math.max(10, ui.size.height - knobH())});
+                    },
+                    stop: function(e, ui) {
+                        self.model.set({buttonWidth: Math.round(ui.size.width), buttonHeight: Math.round(Math.max(10, ui.size.height - knobH()))});
+                        $box.css({width: '', height: ''});   // fit the button again
+                        self.setStyle();
+                    },
+                });
+                $box.children('.ui-resizable-handle').addClass('widgetAuthoring').attr('title', 'drag to size the button');
+
                 this.setStyle();
             }
         },

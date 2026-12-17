@@ -54,7 +54,11 @@
 	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
 	.widget a { color: #7fb8ff !important; }
 	#patcherRegion { --cableColor: #9aa0aa; }
+	svg.patchCables text.cableValue { fill: #ddd; stroke: #1c1d20; }
+	svg.patchCables text.cableValue.textValue { fill: #f0a050; }
 	.detachedEl.textDisplay { background-color: #2a2c31 !important; color: #eee !important; border-color: #4a4d55 !important; }
+	.collapsedBoxBar { background: #3a3d44; border-color: #4a4d55; color: #ccc; }
+	.collapsedBoxBar .displayCollapse:hover { color: #fff; }
 	// Not !important: a font color chosen in the Text widget (more panel
 	// or a color property input) is set inline and must win. Text.js
 	// leaves the default black off in dark mode, so this light grey shows.
@@ -62,6 +66,8 @@
 	.detachedEl.textDisplay .displaytext blockquote { color: #bbb; border-left-color: #555; }
 	.detachedEl.textDisplay .displaytext pre, .detachedEl.textDisplay .displaytext code { background: rgba(255, 255, 255, 0.08); color: #ddd; }
 	.detachedEl.textDisplay .detachedDrag { background-color: #3a3d44 !important; border-bottom-color: #4a4d55 !important; }
+	.detachedEl.textDisplay .collapsedLabel, .detachedEl.textDisplay.collapsed .collapsedLabel { color: #aaa; }
+	.detachedEl.textDisplay .displayClear { background: #2a2c31; border-color: #5a5e66; color: #ccc; }
 	.detachedEl.textDisplay .displayName { color: #c8ccd4 !important; }
 	.widget .propScrub:hover { background-color: rgba(255, 255, 255, 0.12); }
 	.widget .propScrub.scrubbing { color: #000 !important; }
@@ -78,6 +84,8 @@
 	// Watch's list is hardcoded black in Widget.scss.
 	.watch .widgetBody .watchLine { color: #999 !important; }
 	.watch .widgetBody .watchLine.latest { color: #eee !important; }
+	.watch .widgetBody .watchLine.text { color: #e8a25a !important; }
+	.watch .widgetBody .watchLine.text.latest { color: #f0b070 !important; }
 	.watch .widgetBody .watchFoot { border-color: #44474e !important; }
 	.watch .widgetBody .watchFoot button { background: #3a3d44 !important; color: #ddd !important; border-color: #555 !important; }
 	.watch .widgetBody .watchFoot button.on { background: #6b5a1a !important; }

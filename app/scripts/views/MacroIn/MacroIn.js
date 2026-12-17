@@ -36,7 +36,22 @@ function(Backbone, rivets, WidgetView, Template){
 				title: 'in',
 				in: 0,
 				out: 0,
+				// The macro's trigger (its title bar's left port), not
+				// an inlet in its body. One per macro: ticking it here
+				// unticks any other (onModelChange).
+				isTrigger: false,
 			});
+		},
+
+		onModelChange: function(model) {
+			var c = model.changedAttributes();
+			if(c && c.isTrigger === true) {
+				var patcher = window.app.Patcher && window.app.Patcher.Controller,
+					self = this;
+				_.each(patcher ? patcher.macroMembers(this.model.get('macro')) : [], function(v) {
+					if(v !== self && v.typeID === 'MacroIn' && v.model.get('isTrigger')) { v.model.set('isTrigger', false); }
+				});
+			}
 		},
 
 		onRender: function() {

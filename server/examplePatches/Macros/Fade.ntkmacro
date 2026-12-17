@@ -1,0 +1,392 @@
+{
+ "ntkSelection": 1,
+ "widgets": [
+  {
+   "wid": "n10",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [
+    {
+     "title": "trigger",
+     "to": "in1",
+     "header": true
+    }
+   ],
+   "outs": [
+    {
+     "title": "level",
+     "from": "out1",
+     "to": "out1"
+    },
+    {
+     "title": "next",
+     "from": "out2",
+     "to": "out2",
+     "header": true
+    }
+   ],
+   "typeID": "Macro",
+   "server": "ntk-01.local",
+   "title": "Fade",
+   "memberCount": 4,
+   "bodyIns": [],
+   "bodyOuts": [
+    {
+     "title": "level",
+     "from": "out1",
+     "to": "out1"
+    }
+   ],
+   "triggerField": "in1",
+   "nextField": "out2",
+   "offsetLeft": 120,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "in1": 0,
+   "out1": 0,
+   "out2": 0
+  },
+  {
+   "wid": "n6",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [],
+   "outs": [
+    {
+     "title": "out",
+     "from": "in",
+     "to": "out"
+    }
+   ],
+   "typeID": "MacroIn",
+   "server": "ntk-01.local",
+   "title": "trigger",
+   "isTrigger": true,
+   "offsetLeft": 120,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "height": 152,
+   "macro": "n10",
+   "macroPort": 1
+  },
+  {
+   "wid": "n7",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": "--",
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [
+    {
+     "title": "trigger",
+     "to": "inTrigger",
+     "header": true
+    },
+    {
+     "title": "in",
+     "to": "in"
+    },
+    {
+     "title": "Duration",
+     "to": "duration"
+    },
+    {
+     "title": "Start",
+     "to": "start"
+    },
+    {
+     "title": "End",
+     "to": "end"
+    }
+   ],
+   "outs": [
+    {
+     "title": "out1",
+     "from": "output",
+     "to": "out1"
+    },
+    {
+     "title": "next",
+     "from": "done",
+     "to": "out2",
+     "header": true
+    }
+   ],
+   "typeID": "Tween",
+   "bodyIns": [
+    {
+     "title": "in",
+     "to": "in"
+    },
+    {
+     "title": "Duration",
+     "to": "duration"
+    },
+    {
+     "title": "Start",
+     "to": "start"
+    },
+    {
+     "title": "End",
+     "to": "end"
+    }
+   ],
+   "bodyOuts": [
+    {
+     "title": "out1",
+     "from": "output",
+     "to": "out1"
+    }
+   ],
+   "server": "ntk-01.local",
+   "title": "Tween",
+   "inTrigger": 0,
+   "done": 0,
+   "output": 0,
+   "duration": 1000,
+   "start": 0,
+   "end": 1023,
+   "returnToStart": true,
+   "loop": false,
+   "playSequence": false,
+   "threshold": 512,
+   "animationRunning": false,
+   "lastInput": null,
+   "userSequence": "0,500,500\n500,100,1000\n100,1000,500\n1000,0,500",
+   "sequencePosition": 0,
+   "tweenEasing": "easeInQuad",
+   "gamma": 2.8,
+   "out2": 0,
+   "out1": 0,
+   "offsetLeft": 320,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "height": 152,
+   "macro": "n10"
+  },
+  {
+   "wid": "n8",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [
+    {
+     "title": "in",
+     "to": "in"
+    }
+   ],
+   "outs": [],
+   "typeID": "MacroOut",
+   "server": "ntk-01.local",
+   "title": "level",
+   "isNext": false,
+   "offsetLeft": 520,
+   "offsetTop": 60,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "height": 152,
+   "macro": "n10",
+   "macroPort": 1
+  },
+  {
+   "wid": "n9",
+   "active": true,
+   "activeOut": false,
+   "hwActive": false,
+   "smoothing": false,
+   "easing": false,
+   "inlets": [
+    {
+     "name": "in",
+     "mapping": "out"
+    }
+   ],
+   "outlets": [
+    {
+     "name": "out"
+    }
+   ],
+   "inputMapping": "out",
+   "outputMapping": null,
+   "in": 0,
+   "out": 0,
+   "inputFloor": 0,
+   "outputFloor": 0,
+   "inputCeiling": 1023,
+   "outputCeiling": 1023,
+   "invert": false,
+   "ins": [
+    {
+     "title": "in",
+     "to": "in"
+    }
+   ],
+   "outs": [],
+   "typeID": "MacroOut",
+   "server": "ntk-01.local",
+   "title": "next",
+   "isNext": true,
+   "offsetLeft": 520,
+   "offsetTop": 240,
+   "width": 148,
+   "deviceType": "network",
+   "port": 3030,
+   "height": 152,
+   "macro": "n10",
+   "macroPort": 2
+  }
+ ],
+ "mappings": [
+  {
+   "viewWID": "n7",
+   "map": {
+    "sourceField": "out",
+    "destinationField": "inTrigger"
+   },
+   "modelWID": "n6",
+   "offsets": {
+    "source": {
+     "x": 140,
+     "y": 38
+    },
+    "destination": {
+     "x": 5,
+     "y": 12
+    }
+   }
+  },
+  {
+   "viewWID": "n8",
+   "map": {
+    "sourceField": "out1",
+    "destinationField": "in"
+   },
+   "modelWID": "n7",
+   "offsets": {
+    "source": {
+     "x": 140,
+     "y": 38
+    },
+    "destination": {
+     "x": 5,
+     "y": 38
+    }
+   }
+  },
+  {
+   "viewWID": "n9",
+   "map": {
+    "sourceField": "out2",
+    "destinationField": "in"
+   },
+   "modelWID": "n7",
+   "offsets": {
+    "source": {
+     "x": 140,
+     "y": 12
+    },
+    "destination": {
+     "x": 5,
+     "y": 38
+    }
+   }
+  }
+ ],
+ "ntkMacro": 1,
+ "name": "Fade"
+}

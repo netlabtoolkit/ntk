@@ -22,7 +22,10 @@ function(Backbone, rivets, WidgetView, Template){
 	return WidgetView.extend({
 		typeID: 'Macro',
 		className: 'macro',
-		categories: ['logic'],
+		// Not in Add Widgets (Phil, 2026-12-17): a macro is made from a
+		// selection with Edit > Make Macro. Macro In / Out are there, for
+		// adding ports inside one.
+		categories: [],
 		template: _.template(Template),
 		sources: [],
 
@@ -39,6 +42,10 @@ function(Backbone, rivets, WidgetView, Template){
 			this.model.set({
 				title: 'Macro',
 				memberCount: 0,
+				bodyIns: [],
+				bodyOuts: [],
+				triggerField: '',
+				nextField: '',
 			});
 		},
 
@@ -61,6 +68,52 @@ function(Backbone, rivets, WidgetView, Template){
 			}, this);
 		},
 
+		onRender: function() {
+			WidgetView.prototype.onRender.call(this);
+			this.drawMap();
+		},
+
+		/**
+		 * drawMap - a small map of what's inside, in the body (Phil
+		 * chose this look, 2026-12-17): a box for each widget where it
+		 * sits inside, a line for each cable between them. Macro In /
+		 * Out are outlined, macros inside dashed. Patcher.refreshMacroPorts
+		 * redraws it as the inside changes.
+		 */
+		drawMap: function() {
+			var $map = this.$('.macroMap').first(),
+				patcher = window.app.Patcher && window.app.Patcher.Controller;
+			if(!$map.length || !patcher || !patcher.macroMembers) { return; }
+			var members = patcher.macroMembers(this.model.get('wid')),
+				num = function(v) { return parseFloat(v) || 0; },
+				W = 82, H = 40, PAD = 3, CARD_W = 148, CARD_H = 140;
+			if(!members.length) { $map.empty().addClass('empty'); return; }
+			$map.removeClass('empty');
+			var pos = {};
+			_.each(members, function(v) { pos[v.model.get('wid')] = {x: num(v.model.get('offsetLeft')), y: num(v.model.get('offsetTop')), v: v}; });
+			var xs = _.pluck(_.values(pos), 'x'), ys = _.pluck(_.values(pos), 'y'),
+				minX = _.min(xs), minY = _.min(ys),
+				bw = _.max(xs) - minX + CARD_W, bh = _.max(ys) - minY + CARD_H,
+				s = Math.min((W - 2 * PAD) / bw, (H - 2 * PAD) / bh, 0.12),
+				ox = (W - bw * s) / 2, oy = (H - bh * s) / 2,
+				bx = Math.max(4, Math.round(CARD_W * s * 0.6)), by = Math.max(4, Math.round(CARD_H * s * 0.5));
+			var box = function(p) {
+				return {x: ox + (p.x - minX) * s + (CARD_W * s - bx) / 2, y: oy + (p.y - minY) * s + (CARD_H * s - by) / 3};
+			};
+			var svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+			_.each(patcher.widgetMappings, function(m) {
+				var a = pos[m.modelWID], b = pos[m.viewWID];
+				if(!a || !b) { return; }
+				var ba = box(a), bb = box(b);
+				svg += '<line class="mapCable" x1="' + (ba.x + bx).toFixed(1) + '" y1="' + (ba.y + by / 2).toFixed(1) + '" x2="' + bb.x.toFixed(1) + '" y2="' + (bb.y + by / 2).toFixed(1) + '"/>';
+			});
+			_.each(pos, function(p) {
+				var b = box(p), kind = /^Macro(In|Out)$/.test(p.v.typeID) ? 'mapPort' : (p.v.typeID === 'Macro' ? 'mapMacro' : 'mapWidget');
+				svg += '<rect class="' + kind + '" x="' + b.x.toFixed(1) + '" y="' + b.y.toFixed(1) + '" width="' + bx + '" height="' + by + '" rx="1.5"/>';
+			});
+			$map.html(svg + '</svg>');
+		},
+
 		open: function(e) {
 			if(e) { e.stopPropagation(); e.preventDefault(); }
 			var patcher = window.app.Patcher && window.app.Patcher.Controller;
@@ -77,7 +130,7 @@ function(Backbone, rivets, WidgetView, Template){
 		 */
 		portOffsetY: function(field, kind) {
 			if(!this.el.offsetParent) { return null; }
-			var el = this.$('.' + kind + 's .' + kind + '[data-field="' + field + '"]').first();
+			var el = this.$('.' + kind + '[data-field="' + field + '"]').first();
 			return el.length ? this.unzoomed(el.position()).top + 12 : null;
 		},
 
