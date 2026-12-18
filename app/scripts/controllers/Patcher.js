@@ -2215,12 +2215,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					return newWidget;
 				}
 				else if(widgetType === 'AnalogOut') {
-					// D7 is PWM-capable on both the C6 and S3 CircuitPython
-					// firmware and isn't one of the pins reserved/shared by
-					// I2C (D4/D5) - a reasonable default so a freshly-added
-					// AnalogOut widget already has a usable pin instead of
-					// requiring the user to open the more panel first.
-					var defaultMapping = 'D7';
+					// D11 is the board's own LED (the firmware maps it to the
+					// XIAO's user LED, and it can dim), so a new AnalogOut
+					// shows something with nothing wired to the board (Phil,
+					// 2026-12-18). Taken already? The field starts empty.
+					var defaultMapping = 'D11';
 
 					var existingMapping = this.existingMappingExists(defaultMapping, "ArduinoUno" );
 
@@ -2296,7 +2295,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					return newWidget;
 				}
 				else if(widgetType === 'DigitalOut') {
-					var defaultMapping = '';
+					// D11, the board's own LED, as AnalogOut (Phil, 2026-12-18).
+					var defaultMapping = 'D11';
 
 					var existingMapping = this.existingMappingExists(defaultMapping, "ArduinoUno" );
 
@@ -2604,9 +2604,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			}
 		},
 		existingMappingExists: function existingMappingExists(port, deviceType) {
-			// Check if we are already using this output pin, don't use it if we are
-			var existingMapping = _.find(this.widgetMappings, function(map) {
-				return map.map.destinationField === port && map.modelWID === deviceType;
+			// Check if we are already using this output pin, don't use it if
+			// we are. Any board's mapping counts: matching only
+			// "ArduinoUno" missed network boards, so two new outputs both
+			// took the default pin.
+			var self = this;
+			var existingMapping = port && _.find(this.widgetMappings, function(map) {
+				return map.map && map.map.destinationField === port && !self.widgetModels.some(function(m) { return m.get("wid") === map.modelWID; });
 			});
 
 			return existingMapping;

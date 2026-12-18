@@ -16,7 +16,7 @@ Tween makes one move: from **start** to **end** in **time** milliseconds. The ea
 
 ## Two ways to play
 
-- **in** (the first input in the body) - plays from start to end while its value is held above the threshold. When it drops below before the end, the tween stops - and with **Return to start value** ticked, the output moves back to the start value. Use this for "move while the button is held" or "open while someone is near".
+- **in** (the first input in the body) - plays from start to end while its value is held above the threshold. When it drops below the threshold, the tween stops - and with **Return to start when in drops** ticked, the output glides back to the start value, whether the tween had reached the end or not. Use this for "move while the button is held" or "open while someone is near".
 - **trigger** (on the title bar) - plays from start to end when its value rises past the threshold, and keeps playing to the end when it drops again. Use this for "make the whole move when this happens", including starting from another widget's next pulse.
 
 ## Trigger and next
@@ -38,12 +38,12 @@ The title bar glows amber while the tween plays. Wire **next** into the **trigge
 
 ## Settings in the more panel
 
-<img src="images/tween-more.png" width="298" alt="The Tween more panel: threshold 512, Return to start value and Loop checkboxes, the easing menu set to QuadEaseIn, gamma 2.8, and a link to the easings cheatsheet">
+<img src="images/tween-more.png" width="298" alt="The Tween more panel: threshold 512, Return to start when in drops and Loop checkboxes, the easing menu set to QuadEaseIn, gamma 2.8, and a link to the easings cheatsheet">
 
 - **threshold** - the level in and trigger have to rise past (512 by default).
-- **Return to start value** - when in drops before the end, move back to the start value over the same time. On by default.
+- **Return to start when in drops** - when in drops below the threshold, glide back to the start value, from wherever the output is. The way back takes the same share of the time as the distance: from the end, the full time; from halfway, half. With it off, the output stays where it stopped. Only in does this - a trigger always plays to the end. On by default.
 - **Loop** - plays back and forth, start to end and end to start, for as long as in is held, or from a single trigger until another trigger stops it. With nothing wired to in, a looping tween plays all the time. A looping tween never sends next.
-- **easing** - the shape of the move. Ease in starts slowly, ease out finishes slowly, and ease in-out does both. Elastic, Back and Bounce overshoot or bounce at the ends. The **easings cheatsheet** link shows each curve.
+- **easing** - the shape of the move. Ease in starts slowly, ease out finishes slowly, and ease in-out does both. A new Tween starts on QuadEaseInOut. Elastic, Back and Bounce overshoot or bounce at the ends. The **easings cheatsheet** link shows each curve.
 - **gamma** - only for the Gamma curves, which make an LED's fade look even to the eye. 2.8 suits most LEDs.
 
 ## Notes
