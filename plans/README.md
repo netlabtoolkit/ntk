@@ -583,6 +583,12 @@ and shipped. Its historical step-by-step plan is at
   Adafruit-IO-only CloudIn/CloudOut to generic, host-agnostic MQTT, and
   give them standalone on-device support like OSCIn/OSCOut — the
   feature that makes NTK a genuine IoT device authoring tool.
+- **[XIAO Robot Kit, and ROS](xiao-robot-kit.md)** — drive Seeed's
+  XIAO Robot Kit (S3 Plus, two H-bridge DC motors with encoders, four
+  servos, IMU) from NTK: a new Motor widget, an IMU driver and the
+  Plus's pins; Servo, Encoder and Grove work as is. Plus the ROS
+  options (OSC/MQTT bridge now, RosIn/RosOut over rosbridge later).
+  Idea only, researched 2026-12-18.
 - **[Device camera widget](device-camera-widget.md)** — CameraIn: pull
   still frames from the XIAO ESP32-S3 Sense's camera over the existing
   device connection and feed them to ObjectRecog through a new `image`
