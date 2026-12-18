@@ -2,6 +2,10 @@
 
 ## Widget design principles
 
+All of NTK's design principles - mission, widgets, interface, boards,
+help pages - are gathered in `docs/design-principles.md`; keep it in
+step with the list below.
+
 - All widgets' main bodies are the same fixed size (94x110px, see the
   "Widget CSS layout" section below). Keep the most-used controls in the
   main body; put configuration/tuning controls in the "more" panel
@@ -19,6 +23,15 @@
   Gesture's dial for recording/testing without physical hardware
   attached, SpeechOut's speak button. This lets someone build and verify
   a patch's logic entirely before any hardware is connected.
+
+- Build expertise into the widgets, so they do what a novice
+  wouldn't know they need (Phil, 2026-12-18). Good defaults and
+  quiet corrections carry knowledge the user doesn't have to learn
+  first - e.g. AnalogOut's gamma correction on by default (an LED
+  looks evenly dimmed), Tween starting on an
+  ease-in-out curve and returning in proportional time, new outputs
+  defaulting to the board's own LED (D11). Keep the expert choice
+  visible and changeable in the "more" panel, never hidden.
 
 - In the "more" panel, left-align the controls in a column: give the
   labels on consecutive rows one shared width so every field, menu and

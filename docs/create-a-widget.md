@@ -105,12 +105,13 @@ If your widget does something that takes time - plays, moves, waits, speaks - gi
 - **next** goes to 1023 for 200 ms, then back to 0, when the widget has finished.
 - Light the header while it runs: `rv-class-ctlrunning="widget:yourRunningField"` on `.widgetTop`, and flash next with `rv-class-ctlflash="widget:done"`.
 
-### 8. Make it show what's happening, and testable without hardware
+### 8. Make it show what's happening, testable without hardware, and expert by default
 
-Two principles every NTK widget follows:
+Three principles every NTK widget follows (all of them are in [Design Principles](design-principles.md)):
 
 - **Show what's happening.** If something changes inside the widget - it's waiting, recording, running - make it visible. A change people can't see looks like a widget that's broken.
 - **Let people try it without hardware.** Where it makes sense, give the widget a control to simulate its input - a dial, a button - so a whole patch can be built and tested before anything is plugged in.
+- **Build in the expertise.** Let the widget do what a novice wouldn't know they need: good defaults and quiet corrections, such as AnalogOut's gamma correction so an LED dims evenly, or Tween's ease-in-out curve. Keep each of these visible and changeable in the more panel.
 
 ### 9. Avoid the common mistakes
 
