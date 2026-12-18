@@ -182,7 +182,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 // overwrote this default on load, and got passed straight
                 // into Velocity's `easing` option, which crashes when it
                 // tries to call `false` as a function.
-                tweenEasing: 'easeInQuad',
+                tweenEasing: 'easeInOutQuad',
                 // Only used when 'tweenEasing' is one of the Gamma curves -
                 // see resolveEasing(). 2.8 matches the default in the
                 // reference varspeedpython implementation, chosen for LED
@@ -383,11 +383,17 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             if (tw.last === null) { tw.last = now; }
             var duration = parseFloat(this.model.get('duration'));
             if (isNaN(duration) || duration < 0) { duration = 0; }
-            tw.p = duration > 0 ? tw.p + (now - tw.last) / duration : 1;
-            tw.last = now;
             var start = parseFloat(this.model.get('start')), end = parseFloat(this.model.get('end'));
             if (isNaN(start)) { start = 0; }
             if (isNaN(end)) { end = 1023; }
+            // Going back to start takes the share of the time that the
+            // distance is of the whole move: from halfway, half the time
+            // (Phil, 2026-12-18).
+            if (tw.mode === 'return') {
+                duration = end !== start ? duration * Math.min(1, Math.abs(tw.from - start) / Math.abs(end - start)) : 0;
+            }
+            tw.p = duration > 0 ? tw.p + (now - tw.last) / duration : 1;
+            tw.last = now;
             var from = tw.mode === 'return' ? tw.from : start,
                 to = tw.mode === 'return' ? start : end;
             if (tw.p >= 1) {

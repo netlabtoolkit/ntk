@@ -40,7 +40,7 @@
         <div class="tab"><p>more</p></div>
         <div class="content">
             <label>threshold</label> <input class="moreParam" type="text" pattern="[0-9]*" rv-value="widget:threshold"><br>
-            <input class="return" type="checkbox" rv-checked="widget:returnToStart" title="when in drops before the end, move back to the start value" /> Return to start value<br>
+            <input class="return" type="checkbox" rv-checked="widget:returnToStart" title="when in drops below the threshold, glide back to the start value - from partway, in that part of the time" /> Return to start when in drops<br>
             <input class="loop" type="checkbox" rv-checked="widget:loop" title="plays again from the start each time it reaches the end - so next never pulses" /> Loop<br>
             <label>easing</label>
             <select class="easing" rv-value="widget:tweenEasing">

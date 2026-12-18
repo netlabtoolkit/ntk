@@ -1411,16 +1411,25 @@ def _eval_tween(values, state, now):
             _tween_start(values, state, now, _num(values.get('start'), 0.0), _num(values.get('end'), 1023.0))
         elif in_value < threshold and last_input >= threshold:
             if values.get('returnToStart'):
-                _tween_start(values, state, now, _num(values.get('output'), 0.0), _num(values.get('start'), 0.0), forward=False)
+                # Back to start in the share of the time that the
+                # distance is of the whole move (Tween.js, 2026-12-18).
+                start_v = _num(values.get('start'), 0.0)
+                end_v = _num(values.get('end'), 1023.0)
+                out_v = _num(values.get('output'), 0.0)
+                state['tween_scale'] = min(1.0, abs(out_v - start_v) / abs(end_v - start_v)) if end_v != start_v else 0.0
+                _tween_start(values, state, now, out_v, start_v, forward=False)
             else:
                 state['running'] = False
         state['last_input'] = in_value
 
     if state.get('running'):
-        duration = max(1.0, _num(values.get('duration'), 2000.0))
+        duration = _num(values.get('duration'), 2000.0)
+        if not state.get('tween_forward'):
+            duration = duration * state.get('tween_scale', 1.0)
+        duration = max(1.0, duration)
         elapsed_ms = (now - state['tween_start_time']) * 1000.0
         t = min(1.0, elapsed_ms / duration)
-        eased_t = _ease(values.get('tweenEasing', 'easeInQuad'), _num(values.get('gamma'), 2.8), t)
+        eased_t = _ease(values.get('tweenEasing', 'easeInOutQuad'), _num(values.get('gamma'), 2.8), t)
         start = state['tween_from']
         end = state['tween_to']
         values['output'] = start + (end - start) * eased_t
