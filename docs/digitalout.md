@@ -19,7 +19,7 @@ DigitalOut needs a board running NTK's CircuitPython Firmata firmware, which is 
 
 ## How it works
 
-- **Set the pin** in the field under the checkbox on the right edge, e.g. `D7`. The field is empty when the widget is added.
+- **Set the pin** in the field under the checkbox on the right edge, e.g. `D7`. A new DigitalOut starts on `D11`, the board's own LED, so it lights up with nothing wired to the board. If another output already uses D11, the field starts empty.
 - **Tick the checkbox** on the right edge to connect to the board. It's off when the widget is added, so nothing on the board changes until you're ready.
 - **Turn the dial**, or wire a value into the inlet. The input is 0-1023: at or above the **threshold** (512 by default) the pin is on, below it the pin is off.
 - **The widget body** shows the input value, the output (0 or 1023) and a simulated LED that lights when the pin is on, so you can see what the board will do before anything is connected.

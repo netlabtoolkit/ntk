@@ -21,7 +21,7 @@ AnalogOut needs a board running NTK's CircuitPython Firmata firmware, which is i
 
 ## How it works
 
-- **Set the pin** in the field under the checkbox on the right edge. A new AnalogOut starts on `D7`, which can do PWM on both XIAO boards and isn't shared with the OLED screen (D4 and D5 are the I2C bus).
+- **Set the pin** in the field under the checkbox on the right edge. A new AnalogOut starts on `D11`, the board's own LED, so it lights up with nothing wired to the board. If another output already uses D11, the field starts empty. For an LED of your own, `D7` can do PWM on both XIAO boards and isn't shared with the OLED screen (D4 and D5 are the I2C bus).
 - **Tick the checkbox** on the right edge to connect to the board. It's off when the widget is added, so nothing on the board changes until you're ready.
 - **Turn the dial**, or wire a value into the inlet: 0 is off, 255 is full.
 - **The widget body** shows the input, the value sent to the board, and a simulated LED at that brightness, so you can try a patch before anything is connected.
