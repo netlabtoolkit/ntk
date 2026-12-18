@@ -250,6 +250,32 @@ Rough size: 2 is the bulk and the riskiest part (it touches how every
 message leaves the board); 3-4 are straightforward; 5 is small apart
 from the recording change; 6 is polish.
 
+## Image files as a source (Phil, 2026-12-18)
+
+The `image` inlet doesn't have to wait for the camera. Any widget that
+puts an image URL on a wire can feed it, and the Image widget already
+holds one: its `src` (`/localImage?path=...` for a file picked from
+disk, `assets/images/...` for a bundled one).
+
+- **Image gets an `image` outlet** that sends its `src` whenever the
+  picture changes. `Image → ObjectRecog` then recognizes a picked file,
+  with no camera and no board - in the spirit of testing a patch
+  before any hardware is connected.
+- **Image could get a source inlet too** (the "side benefit" above), so
+  `Data → Image → ObjectRecog` steps through a folder of test pictures:
+  a repeatable way to check a trained ObjectRecog, and to calibrate
+  `MATCH_DISTANCE_SCALE` without pointing a webcam at things.
+- ObjectRecog's existing **test image** button (`testWithImageFile`)
+  already runs a still picture through the pipeline in place of the
+  camera, holding it until "back to camera" - the `image` inlet is the
+  wired version of the same thing, so most of the frame handling is
+  there.
+
+This reorders the build: ObjectRecog's `image` inlet plus Image's
+outlet (step 5, small) can come first, on their own, and be useful
+before any firmware work. CameraIn then becomes one more source for an
+inlet that already works.
+
 ## Open questions
 
 - **Name:** CameraIn (matches AnalogIn / SpeechIn / CloudIn) or
