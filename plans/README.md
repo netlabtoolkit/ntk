@@ -369,7 +369,7 @@ and shipped. Its historical step-by-step plan is at
 
 - **Next: 2.0.0-alpha.5** waits for the Monday list (Phil, 2026-12-19):
   [monday-2026-12-21.md](monday-2026-12-21.md) - patch format number,
-  firmware warning on Push, GroveIn spacing, Display pictures, clock
+  firmware warning on Push, Grove sensors on the Pico, GroveIn spacing, Display pictures, clock
   drift, untested clock paths.
 
 - **Old downloads: preserve, then tidy the folder** — after the
