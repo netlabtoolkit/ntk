@@ -22,6 +22,8 @@
 define(['jquery', 'utils/UpdateCheck'], function($, UpdateCheck) {
 	'use strict';
 
+	// TODO alpha.5 release: raise to '2.0.0-alpha.5' - older firmware
+	// doesn't know the GroveIn type (GroveSensor before).
 	var MIN_FIRMWARE = '2.0.0-alpha.4';
 	var HOW_TO_URL = 'https://www.netlabtoolkit.org/standalone-patches/#Keeping-the-firmware-up-to-date';
 	var DISMISSED_KEY = 'ntkFirmwareDismissed';

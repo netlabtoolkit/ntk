@@ -3,7 +3,7 @@ module.exports = function(five) {
 
 	// Custom sysex extension (not part of the Firmata spec) matching
 	// firmware/xiao-esp32-circuitpython-firmata/firmata_server.py's
-	// constants of the same name byte-for-byte - lets a GroveSensor
+	// constants of the same name byte-for-byte - lets a GroveIn
 	// widget subscribe to an I2C sensor the firmware already knows how
 	// to read (see that file's module docstring for why this exists
 	// instead of a generic I2C passthrough).
@@ -388,7 +388,7 @@ module.exports = function(five) {
 		// through the generic sendDeviceModelUpdate/.set() pipeline).
 		// config.pin arrives as NTK's usual "D7"-style name - stripped
 		// to the raw Firmata pin index the firmware's pins.py/PIN_TABLE
-		// uses, same convention/regex as the GroveSensor "needs_pin"
+		// uses, same convention/regex as the GroveIn "needs_pin"
 		// case above (setIOMode's extraOptions.pin handling).
 		//
 		// UNLIKE sendDisplayText, this retries every 500ms until
@@ -801,7 +801,7 @@ module.exports = function(five) {
 				// sticks (see nlMultiClientSync.js's
 				// pruneOrphanedHardwareModels), and a request that
 				// arrived for one of the discarded ones is simply lost;
-				// the widget that sent it has to ask again (GroveSensor
+				// the widget that sent it has to ask again (GroveIn
 				// does - see its subscribeSensor).
 				if(retryModel._closing) { return; }
 				// One waiting request per pin and mode, holding the
@@ -836,7 +836,7 @@ module.exports = function(five) {
 			}
 
 			if(mode === 'GROVE_SENSOR') {
-				// Not a real pin - "pin" here is a GroveSensor catalog id
+				// Not a real pin - "pin" here is a GroveIn catalog id
 				// (see firmware pins.py's GROVE_SENSOR_CATALOG), so none of
 				// the outputs[pin]/supportedModes machinery below applies.
 				var sensorId = parseInt(pin, 10);

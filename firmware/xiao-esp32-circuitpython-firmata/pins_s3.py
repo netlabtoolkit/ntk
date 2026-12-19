@@ -39,7 +39,7 @@ Firmata analog index.
 import board
 import time
 
-# GroveSensor widget catalog (see firmata_server.py's GROVE_SENSOR_REQUEST/
+# GroveIn widget catalog (see firmata_server.py's GROVE_SENSOR_REQUEST/
 # GROVE_SENSOR_REPLY) - sensor_id -> {"read": fn() -> list of floats,
 # "min_interval_ms": int}. Deliberately separate from PIN_TABLE/
 # analog_channel: this is a newer, less constrained path (real physical
@@ -111,17 +111,17 @@ def _probe_accelerometer(at_boot):
         return read
 
     # Boot only: PIN_TABLE is fixed once the board is running,
-    # so a rescan adds the GroveSensor entry below and not these.
+    # so a rescan adds the GroveIn entry below and not these.
     if at_boot:
         PIN_TABLE.append((None, 6, _make_accel_axis_reader(0)))  # A6 = accel X
         PIN_TABLE.append((None, 7, _make_accel_axis_reader(1)))  # A7 = accel Y
         PIN_TABLE.append((None, 8, _make_accel_axis_reader(2)))  # A8 = accel Z
 
-    # Also reachable as GroveSensor catalog entry 0 - same underlying
+    # Also reachable as GroveIn catalog entry 0 - same underlying
     # sensor object, just real m/s^2 units instead of squeezed into
     # Firmata's 0-1023 analog convention. Both paths can be used at once
     # (e.g. while transitioning existing AnalogIn widgets over to a
-    # dedicated GroveSensor widget) - reading .acceleration doesn't
+    # dedicated GroveIn widget) - reading .acceleration doesn't
     # change any state, so there's no conflict between them.
     GROVE_SENSOR_CATALOG[0] = {
         "read": lambda: list(_accelerometer.acceleration),
@@ -131,15 +131,15 @@ def _probe_accelerometer(at_boot):
 
 # Optional: Grove - Time of Flight Distance Sensor (VL53L0X), I2C, fixed
 # address 0x29 (41 decimal) - no address-pin strap to try alternates,
-# unlike the LIS3DH above. GroveSensor catalog entry 1 only - no
+# unlike the LIS3DH above. GroveIn catalog entry 1 only - no
 # virtual-analog-pin fallback for this one (that path was the earlier,
 # now-superseded approach; every sensor added from here on only needs
-# the GroveSensor catalog). Single reading (distance in mm), so
+# the GroveIn catalog). Single reading (distance in mm), so
 # GROVE_SENSOR_CATALOG's "read" returns a one-element list rather than
 # LIS3DH's three, matching however many readings the widget-side
 # sensorCatalog.js entry declares.
 #
-# Hardware-verified on the C6 (via the GroveSensor widget); not yet
+# Hardware-verified on the C6 (via the GroveIn widget); not yet
 # re-confirmed on this board - ported here unchanged since none of
 # this is chip-specific (I2C address/registers, not GPIO).
 #
@@ -194,7 +194,7 @@ def _probe_distance(at_boot):
 # digital - NOT I2C, so unlike every entry above it isn't on the shared
 # bus and can't be probed at boot: it needs to know which GPIO pin it's
 # wired to. "needs_pin": True tells firmata_server.py to wait for a pin
-# number in the widget's own subscribe request (see GroveSensor.js's pin
+# number in the widget's own subscribe request (see GroveIn.js's pin
 # field) instead of reading eagerly - "make_read" is called with the
 # real board pin object once that arrives, returning (read_fn,
 # cleanup_fn); cleanup_fn releases the sensor's PulseIn claim on that
@@ -202,7 +202,7 @@ def _probe_distance(at_boot):
 # different pin (see firmata_server.py's _unsubscribe_grove_sensor).
 #
 # Hardware-verified end-to-end on the C6 unit (subscribe/pin-field/
-# readings all the way through the GroveSensor widget), wired to D7
+# readings all the way through the GroveIn widget), wired to D7
 # there - not yet re-confirmed on this board, ported unchanged since
 # none of this is chip-specific. Avoid D0-D5 on THIS board (all six are
 # analog-capable here, unlike the C6 where only D0-D2 are) - NTK's
@@ -247,10 +247,10 @@ except Exception:
 # NOT the adafruit_tsl2561 library's own default of 0x39, which is the
 # bare TSL2561 chip's floating-ADDR-pin address; the Grove breakout
 # hard-wires ADDR to GND instead, no address-select jumper exposed).
-# GroveSensor catalog entry 3 - single reading, same one-element-list
+# GroveIn catalog entry 3 - single reading, same one-element-list
 # shape as VL53L0X's entry 1, but the VALUE that one reading carries
 # depends on a "mode" the widget's own dropdown selects (see
-# sensorCatalog.js's `modes` and GroveSensor.js's needsMode handling) -
+# sensorCatalog.js's `modes` and GroveIn.js's needsMode handling) -
 # the sensor has two separate photodiodes (one full-spectrum, one
 # infrared-only) and Seeed's own docs for this module describe three
 # ways to read it: infrared only, full-spectrum only, or "human visible"
@@ -337,7 +337,7 @@ def _probe_light(at_boot):
 # doing double duty as trigger output AND echo input) - NOT I2C, same
 # "needs_pin" shape as DHT11 above: no shared bus to find it on, so it
 # needs to know which GPIO it's wired to, and can't be probed at boot.
-# GroveSensor catalog entry 4 - single reading (distance in mm), same
+# GroveIn catalog entry 4 - single reading (distance in mm), same
 # one-element-list shape as VL53L0X's entry 1.
 #
 # No Adafruit/CircuitPython driver exists for this specific 1-pin Grove
@@ -470,8 +470,8 @@ GROVE_SENSOR_CATALOG[4] = {
 # battery-backed clock chip on the Seeed XIAO expansion board (coin cell
 # on the back), which keeps time with the board unpowered. Not a Grove
 # module, but it sits on the same I2C bus and reads the same way, so it
-# is offered through the GroveSensor widget like the sensors above.
-# GroveSensor catalog entry 5 - three readings: hour (0-23), minute,
+# is offered through the GroveIn widget like the sensors above.
+# GroveIn catalog entry 5 - three readings: hour (0-23), minute,
 # second.
 #
 # READ ONLY. Nothing here sets the clock: run firmware/test/test_rtc.py
@@ -487,7 +487,7 @@ GROVE_SENSOR_CATALOG[4] = {
 # other I2C devices above (and the OLED) share this same bus.
 #
 # Hardware-verified 2026-10-09 on a XIAO ESP32-S3 Sense with the
-# expansion board, through to the GroveSensor widget's three outlets,
+# expansion board, through to the GroveIn widget's three outlets,
 # and the battery held the time across a few minutes unpowered. Not
 # tried on a C6.
 _PCF8563_ADDRESS = 0x51

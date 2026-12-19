@@ -27,7 +27,7 @@ They don't need the same answer, and aren't mutually exclusive:
   axes (accelerometer X/Y/Z) can cancel out real movement when values
   have opposite signs, and no mode computes a true magnitude/RMS.
   Extending Mix directly was considered and rejected - see Option A.
-- **GroveSensor** (`app/scripts/views/GroveSensor/GroveSensor.js`,
+- **GroveIn** (`app/scripts/views/GroveIn/GroveIn.js`,
   catalog in `sensorCatalog.js`) already exposes multi-axis sensors
   (the LIS3DHTR accelerometer) as **separate** per-axis outlets (x/y/z),
   each independently scaled via `inputFloor`/`inputCeiling` into NTK's

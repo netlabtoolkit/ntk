@@ -324,7 +324,7 @@ function(Backbone, rivets, WidgetView, Template, trackModeCatalog, MatchColor){
 
 		/**
 		 * populateTrackModeSelect - fill the mode <select> from the
-		 * shared catalog, same reasoning as GroveSensor's
+		 * shared catalog, same reasoning as GroveIn's
 		 * populateSensorSelect(): keeps the dropdown in sync with the
 		 * catalog automatically if a mode is ever added, rather than
 		 * hardcoding <option> tags in the template.

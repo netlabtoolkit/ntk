@@ -29,11 +29,11 @@ define([
     'views/CloudOut/CloudOut',
     'views/Splitter/Splitter',
     'views/item/RestrictiveOverlay',
-    'views/GroveSensor/GroveSensor',
+    'views/GroveIn/GroveIn',
     'utils/StandaloneCompatibility',
     'utils/MacroFlatten',
 ],
-function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveSensorView, StandaloneCompatibility, MacroFlatten){
+function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten){
 
 	var PatcherController = function(region) {
 		this.parentRegion = region;
@@ -2164,6 +2164,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			if((this.zoom || 1) < 1) { this.zoomIn(anchor); } else { this.zoomOut(); }
 		},
 		onExternalAddWidget: function(widgetType, addedFromLoader, wid) {
+			// GroveIn was GroveSensor until 2.0.0-alpha.5 (older patches, pastes).
+			if (widgetType === 'GroveSensor') { widgetType = 'GroveIn'; }
 			// Structural patch edits are blocked while monitoring (see
 			// MonitorController.js's blockAndWarn) - a patch loaded from
 			// disk/server still needs to go through here uninterrupted,
@@ -2471,8 +2473,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 					return newWidget;
                 }
-                else if(widgetType === 'GroveSensor') {
-					var newWidget = new GroveSensorView({
+                else if(widgetType === 'GroveIn') {
+					var newWidget = new GroveInView({
 						model: newModel,
 					});
 
@@ -2481,7 +2483,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					if(!addedFromLoader) {
 						// Same Settings > Device default stamping every other
 						// hardware widget above gets - a no-op when the
-						// default is still Serial (GroveSensor's own model
+						// default is still Serial (GroveIn's own model
 						// already defaults there via getDeviceModelType()).
 						this.applyDefaultDeviceToModel(newModel);
 
@@ -2509,7 +2511,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					return newWidget;
                 }
                 else if(widgetType === 'Encoder') {
-					// Same shape as GroveSensor above: the widget's own
+					// Same shape as GroveIn above: the widget's own
 					// remapEncoder() makes its hardware mappings.
 					var newWidget = new Widgets['Encoder']({
 						model: newModel,

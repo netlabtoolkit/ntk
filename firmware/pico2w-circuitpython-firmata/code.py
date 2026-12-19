@@ -15,7 +15,7 @@ supported on the Pico 2 W (RP2350) only. Notes below marked "Pico W"
 or "RP2040" are from that board and not yet re-checked on the Pico 2 W.
 
 This file is deliberately tiny - see ntk_firmata_main.py for the real
-logic (status LED, watchdog, the Firmata server itself, GroveSensor/
+logic (status LED, watchdog, the Firmata server itself, GroveIn/
 standalone-patch support, etc) and for setup/usage instructions. WiFi
 setup (station join or SoftAP) happens right here instead - see below.
 

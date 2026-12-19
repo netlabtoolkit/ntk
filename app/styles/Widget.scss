@@ -836,12 +836,12 @@ body.ntk-monitoring .monitorBlockOverlay {
     padding-top: 10px;
 }
 
-// GroveSensor widget (app/scripts/views/GroveSensor/) - its rules live
+// GroveIn widget (app/scripts/views/GroveIn/) - its rules live
 // here in the shared Widget.scss, same as .dialwrapperUI above. (A
 // per-widget styles.scss would also work: main.scss doesn't import
 // them, but buildScripts/buildSCSS.sh compiles each one and appends it
 // to main.css - this comment used to claim they were never built.)
-.groveSensor {
+.groveIn {
     // inv/smo/eas lit state - AnalogIn/DigitalIn/Process have this in
     // their own styles.scss; GroveIn had none, so a switched-on button
     // looked switched off (found 2026-12-03).
@@ -914,7 +914,7 @@ body.ntk-monitoring .monitorBlockOverlay {
         // outlet nub (top to bottom, in .widgetRight) is which reading -
         // with the live scaled value appended to each once data is
         // flowing ("X 512   Y 480   Z 600"). Built in
-        // GroveSensor.js's updateReadingReadout(). Allowed to wrap to a
+        // GroveIn.js's updateReadingReadout(). Allowed to wrap to a
         // second line so a 3-axis "label value" list still fits, but
         // capped so it can't run past the body.
         .outletLabels {
@@ -945,7 +945,7 @@ body.ntk-monitoring .monitorBlockOverlay {
 
         // No override here - inv/smo/eas use the same shared .options
         // styling AnalogIn's do (see the base .options/.options li rules
-        // above), rather than a GroveSensor-specific smaller version.
+        // above), rather than a GroveIn-specific smaller version.
     }
 
     // Serial mode has no real port picker for this widget (see
@@ -988,7 +988,7 @@ body.ntk-monitoring .monitorBlockOverlay {
 // PoseRecog widget (app/scripts/views/PoseRecog/) - note that per-widget
 // styles.scss files (e.g. Gesture's, FaceTrack's) are never actually
 // imported anywhere into the build (same already-confirmed fact
-// GroveSensor's block above was written around), so this lives here in
+// GroveIn's block above was written around), so this lives here in
 // the shared Widget.scss instead. Gesture's/FaceTrack's own record
 // button/camera preview markup currently renders unstyled for the same
 // reason - not fixed here, out of scope, but avoided for this widget.
@@ -1075,7 +1075,7 @@ body.ntk-monitoring .monitorBlockOverlay {
             // if their combined natural widths exceed .widgetBody's
             // declared 94px, the right float wraps below the left
             // instead of sitting beside it (not just visually overflowing
-            // past the edge, which floats do tolerate - see GroveSensor's
+            // past the edge, which floats do tolerate - see GroveIn's
             // width note elsewhere in this file for that distinction).
             // A narrow dot-per-slot column comfortably fits either way;
             // wire an outlet to a Text widget for the actual number.
@@ -1479,7 +1479,7 @@ body.ntk-monitoring .monitorBlockOverlay {
 
 // Gesture widget (app/scripts/views/Gesture/) - its own styles.scss was
 // never actually imported anywhere into the build (same already-confirmed
-// fact GroveSensor's/PoseRecog's own blocks above were written around),
+// fact GroveIn's/PoseRecog's own blocks above were written around),
 // so every gesture-specific class rendered completely unstyled the whole
 // time - no flashing record button, no matched/pending outlet coloring,
 // nothing. styles.scss has been deleted; its design intent (sizing,
@@ -1517,7 +1517,7 @@ body.ntk-monitoring .monitorBlockOverlay {
         // NOT wider than the default 94px total (60px left + room for the
         // right column's dots) - widening .widgetBody itself would push
         // the outlet nubs (.widgetRight) further right, the same reasoning
-        // already established for PoseRecog/GroveSensor elsewhere in this
+        // already established for PoseRecog/GroveIn elsewhere in this
         // file. Flex-centered (rather than left-aligned, PoseRecog's
         // approach) because a round dial reads better centered than
         // hugging one edge - .currentMatch/.statusMessage below inherit

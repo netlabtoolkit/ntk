@@ -17,7 +17,7 @@ hardware", so it skips the wire entirely for local pins.
 Portable widget set - MUST be kept in sync by hand with
 app/scripts/utils/StandaloneCompatibility.js's PORTABLE_TYPE_IDS; there's
 no shared source between JS and Python:
-    AnalogIn, AnalogOut, DigitalIn, DigitalOut, Servo, GroveSensor,
+    AnalogIn, AnalogOut, DigitalIn, DigitalOut, Servo, GroveIn,
     IfThen, Boolean, Gate, Mix, Splitter, Process, Count, Concat, Pulse,
     Sequence, Tween, Data, OSCIn, OSCOut, CloudIn, CloudOut, Display,
     NeoPixel, Encoder, DCCThrottle, DCCFunction
@@ -27,7 +27,7 @@ does - clearly, not silently.
 OSCIn/OSCOut (added 2026-09-23) use MicroOSC (lib/microosc.mpy, Tod
 Kurt/Adafruit, Unlicense - vendored, not written here) for the actual
 OSC wire format and UDP sockets, same reuse-not-reimplement approach as
-GroveSensor's catalog drivers. Unlike OSCOut.js's default target of
+GroveIn's catalog drivers. Unlike OSCOut.js's default target of
 127.0.0.1 (meaningful on a live connection, where that's the SAME
 computer running NTK), on a standalone board with no host computer that
 default just means "myself" - OSCOut needs to be pointed at a real
@@ -88,14 +88,14 @@ the station's own heartbeat stops them if the board just dies. Inlets
 act only when wired and only on a new value, as the live widgets act
 only on values arriving through a cable.
 
-GroveSensor reuses the SAME `GROVE_SENSOR_CATALOG` (from pins.py)
+GroveIn reuses the SAME `GROVE_SENSOR_CATALOG` (from pins.py)
 firmata_server.py's sysex handler reads from - subscribing calls a
 catalog entry's own `read`/`make_read` function directly, same
 skip-the-wire-protocol reasoning as every other hardware widget here.
 Each reading's raw value flows through the exact (scale, invert, easing,
 smoother) chain AnalogIn/DigitalIn use, but with per-reading state (each
 axis of e.g. the accelerometer needs its own smoother/easing history,
-not one shared between x/y/z - see GroveSensor.js's own `axisStates`) -
+not one shared between x/y/z - see GroveIn.js's own `axisStates`) -
 the only widget type that needs that, so it isn't a generic CHAIN_TYPES
 entry.
 
@@ -130,7 +130,7 @@ import neopixel_output
 
 
 PORTABLE_TYPE_IDS = frozenset([
-    'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveSensor',
+    'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveIn',
     'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count',
     'Concat', 'Watch', 'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut',
     'CloudIn', 'CloudOut', 'Display', 'NeoPixel', 'Encoder',
@@ -140,8 +140,8 @@ PORTABLE_TYPE_IDS = frozenset([
 # Driven by the board's WiThrottle session, see the module docstring.
 DCC_TYPES = frozenset(['DCCThrottle', 'DCCFunction'])
 
-# How often a GroveSensor whose sensor is missing is looked for again -
-# GroveSensor.js's RESUBSCRIBE_AFTER_MS.
+# How often a GroveIn whose sensor is missing is looked for again -
+# GroveIn.js's RESUBSCRIBE_AFTER_MS.
 GROVE_RETRY_S = 6.0
 
 HARDWARE_INPUT_TYPES = frozenset(['AnalogIn', 'DigitalIn'])
@@ -2142,7 +2142,7 @@ class StandaloneInterpreter:
         # sensors found later by a rescan never showed up here.
         self._grove_catalog = grove_sensor_catalog if grove_sensor_catalog is not None else {}
         self._grove_subscriptions = {}  # wid -> {read, cleanup, min_interval_ms, last_ms}
-        # GroveSensor widgets whose sensor the board doesn't have (yet) -
+        # GroveIn widgets whose sensor the board doesn't have (yet) -
         # tick() asks again every GROVE_RETRY_S, so one plugged in later
         # starts reading without a reset.
         self._grove_missing = set()
@@ -2190,6 +2190,11 @@ class StandaloneInterpreter:
     def load(self, patch):
         widgets = (patch or {}).get('widgets', [])
         mappings = (patch or {}).get('mappings', [])
+        # GroveIn's type was GroveSensor until 2.0.0-alpha.5: a patch
+        # pushed by an older NTK still names it that.
+        for w in widgets:
+            if w.get('typeID') == 'GroveSensor':
+                w['typeID'] = 'GroveIn'
 
         unsupported = [w for w in widgets if w.get('typeID') not in PORTABLE_TYPE_IDS]
         if unsupported:
@@ -2372,7 +2377,7 @@ class StandaloneInterpreter:
                                  # DOES have a real pin (its own 'pin'
                                  # value field, not destinationField -
                                  # see _build_neopixel_config())
-        grove_mappings = {}   # wid -> [mapping, ...] - GroveSensor has one per reading
+        grove_mappings = {}   # wid -> [mapping, ...] - GroveIn has one per reading
         osc_in_mappings = {}   # wid -> mapping (OSCIn) - just marks "actively mapped", see _claim_osc
         osc_out_mappings = {}  # wid -> mapping (OSCOut)
         cloud_in_mappings = {}   # wid -> mapping (CloudIn) - just marks "actively mapped", see _claim_cloud
@@ -2408,7 +2413,7 @@ class StandaloneInterpreter:
                     # pin comes from the widget's own 'pin' value
                     # field, resolved in _build_neopixel_config().
                     neopixel_mappings[view_wid] = m
-                elif type_id == 'GroveSensor':
+                elif type_id == 'GroveIn':
                     grove_mappings.setdefault(view_wid, []).append(m)
                 elif type_id == 'OSCIn':
                     osc_in_mappings[view_wid] = m
@@ -2455,7 +2460,7 @@ class StandaloneInterpreter:
             if wid in osc_in_mappings:
                 # No further config carried on the step itself - _claim_osc
                 # reads server/port/messageName straight from the widget's
-                # own values (same as GroveSensor's grove_in reading
+                # own values (same as GroveIn's grove_in reading
                 # values.get('sensor')/values.get('pin') below, rather
                 # than from the mapping).
                 steps.append(('osc_in', wid))
@@ -2472,7 +2477,7 @@ class StandaloneInterpreter:
                 steps.append(('enc_in', wid))
             if wid in grove_mappings:
                 # sourceField is "grove-<sensorId>-<readingIndex>" (see
-                # GroveSensor.js's remapSensor()) - the index is what
+                # GroveIn.js's remapSensor()) - the index is what
                 # aligns each mapping with the catalog read function's
                 # returned list, not mapping order in the saved JSON.
                 reading_map = {}
@@ -2743,7 +2748,7 @@ class StandaloneInterpreter:
         return handler
 
     def _subscribe_grove_sensor(self, wid):
-        """Subscribe a GroveSensor widget's sensor, calling its catalog
+        """Subscribe a GroveIn widget's sensor, calling its catalog
         entry's read()/make_read() directly - same reuse-not-reimplement
         approach as the pin methods above, just for
         firmata_server.py's OTHER hardware abstraction (GROVE_SENSOR_CATALOG,
@@ -2762,7 +2767,7 @@ class StandaloneInterpreter:
             # Asked again every GROVE_RETRY_S from tick() - see there.
             # Said once, not every retry.
             if wid not in self._grove_missing:
-                print("standalone_interpreter: GroveSensor", wid, "- sensor", sensor_id, "not on this board; connect it - it's looked for every few seconds")
+                print("standalone_interpreter: GroveIn", wid, "- sensor", sensor_id, "not on this board; connect it - it's looked for every few seconds")
             self._grove_missing.add(wid)
             return
         self._grove_missing.discard(wid)
@@ -2771,7 +2776,7 @@ class StandaloneInterpreter:
                 pin_str = values.get('pin', '')
                 idx = _pin_index_for_dpin(self._fs.pins, pin_str)
                 if idx is None or self._fs.pins[idx].board_pin is None:
-                    print("standalone_interpreter: GroveSensor", wid, "- no usable pin", pin_str)
+                    print("standalone_interpreter: GroveIn", wid, "- no usable pin", pin_str)
                     return
                 # Same reasoning as firmata_server.py's own
                 # _handle_grove_sensor_request: make_read() constructs the
@@ -2788,7 +2793,7 @@ class StandaloneInterpreter:
             else:
                 read_fn, cleanup_fn = entry['read'], None
         except Exception as e:
-            print("standalone_interpreter: GroveSensor", wid, "failed to start:", e)
+            print("standalone_interpreter: GroveIn", wid, "failed to start:", e)
             return
         self._grove_subscriptions[wid] = {
             'read': read_fn,
@@ -2798,7 +2803,7 @@ class StandaloneInterpreter:
         }
 
     def retry_grove_sensors(self):
-        """Subscribe every GroveSensor whose sensor was missing - after a
+        """Subscribe every GroveIn whose sensor was missing - after a
         rescan found it ('g' on the console, or tick()'s retry)."""
         for wid in list(self._grove_missing):
             self._subscribe_grove_sensor(wid)
@@ -3257,7 +3262,7 @@ class StandaloneInterpreter:
                     broken_keys.append(key)
             for key in broken_keys:
                 self._drop_cloud_client(key)
-        # A GroveSensor whose sensor wasn't there: look again now and then,
+        # A GroveIn whose sensor wasn't there: look again now and then,
         # the same pace as the live widget's own re-asking.
         if self._grove_missing and now - self._grove_retry_at >= GROVE_RETRY_S:
             self._grove_retry_at = now
@@ -3320,7 +3325,7 @@ class StandaloneInterpreter:
                             # matches firmata_server.py's update()'s own
                             # "report it, don't drop anything" handling for
                             # the exact same catalog read functions.
-                            print("standalone_interpreter: GroveSensor", wid, "read failed:", e)
+                            print("standalone_interpreter: GroveIn", wid, "read failed:", e)
                             readings = None
                         if readings is not None:
                             values = self.widgets[wid]['values']
@@ -3620,12 +3625,12 @@ class StandaloneInterpreter:
         if type_id in BESPOKE_EVAL:
             BESPOKE_EVAL[type_id](values, state, now)
 
-        if type_id == 'GroveSensor':
+        if type_id == 'GroveIn':
             # Multiple independent readings (e.g. accelerometer x/y/z)
             # share one scale/invert config but need SEPARATE smoother/
-            # easing state each - matches GroveSensor.js's own
+            # easing state each - matches GroveIn.js's own
             # per-axis axisStates. outs[] comes from the saved widget
-            # itself (set by GroveSensor.js's remapSensor(), a real
+            # itself (set by GroveIn.js's remapSensor(), a real
             # model attribute), not a hardcoded table - it already
             # describes exactly the {from,to} pairs for whichever sensor
             # is selected.

@@ -2,7 +2,7 @@ define([], function() {
     'use strict';
 
     /**
-     * Client-side catalog for the GroveSensor widget - hand-kept in sync
+     * Client-side catalog for the GroveIn widget - hand-kept in sync
      * with firmware/xiao-esp32-circuitpython-firmata/pins.py's
      * GROVE_SENSOR_CATALOG (same sensor ids, same reading order). Not
      * transmitted over the wire - see firmata_server.py's module
@@ -28,7 +28,7 @@ define([], function() {
                 {key: 'y', label: 'Y', unit: 'm/s²'},
                 {key: 'z', label: 'Z', unit: 'm/s²'},
             ],
-            // Used to seed inputFloor/inputCeiling (see GroveSensor.js's
+            // Used to seed inputFloor/inputCeiling (see GroveIn.js's
             // remapSensor()) so the widget's existing scale-to-0-1023
             // mechanism (the same one AnalogIn uses) has a sensible
             // starting point instead of passing raw, sometimes-negative
@@ -83,7 +83,7 @@ define([], function() {
             // Single-wire digital, not I2C - unlike every sensor above,
             // this one needs to know which GPIO pin it's wired to, since
             // there's no shared bus to find it on. needsPin shows a pin
-            // field in the widget's "more" panel (see GroveSensor.js's
+            // field in the widget's "more" panel (see GroveIn.js's
             // remapSensor()/template.js) and gets sent along with the
             // subscribe request (StandardFirmataModel.js's setIOMode).
             needsPin: true,
@@ -120,7 +120,7 @@ define([], function() {
             // three ways to read it: infrared only, full-spectrum only,
             // or "human visible" (both combined, calibrated to
             // approximate the eye's response). needsMode shows a mode
-            // dropdown in the "more" panel (see GroveSensor.js/
+            // dropdown in the "more" panel (see GroveIn.js/
             // template.js's modeField, mirroring needsPin's pinField)
             // instead of a fixed reading - changing it re-subscribes with
             // a different 4th sysex byte (see pins.py's needs_mode/

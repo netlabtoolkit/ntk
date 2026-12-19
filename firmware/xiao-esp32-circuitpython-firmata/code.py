@@ -13,7 +13,7 @@ run from this same directory - only pins.py differs between them;
 see its own docstring), running CircuitPython.
 
 This file is deliberately tiny - see ntk_firmata_main.py for the real
-logic (status LED, watchdog, the Firmata server itself, GroveSensor/
+logic (status LED, watchdog, the Firmata server itself, GroveIn/
 standalone-patch support, etc) and for setup/usage instructions. WiFi
 setup (station join or SoftAP) happens right here instead - see below.
 

@@ -40,7 +40,6 @@ function( app, Backbone, Template, Widgets ) {
 		// and Patcher.js's creation dispatch) - only the label shown in
 		// the panel changes, nothing else reads this map.
 		WIDGET_DISPLAY_NAMES: {
-			'GroveSensor': 'GroveIn',
 			// The widgets' own title bars say DCC Thrtl / DCC Func -
 			// "DCC Throttle" doesn't fit beside the ×.
 			'DCCThrottle': 'DCC Throttle',
@@ -181,13 +180,13 @@ function( app, Backbone, Template, Widgets ) {
 
 
 					var categoryWidgets = sortedWidgets[categoryName];
-					// Plain alphabetical, except GroveSensor is pinned to
+					// Plain alphabetical, except GroveIn is pinned to
 					// the end of whichever category list it's in (I/O) -
 					// it's new/experimental, not yet an established widget
 					// type like the others alongside it.
 					categoryWidgets.sort(function(a, b) {
-						if(a === 'GroveSensor') { return b === 'GroveSensor' ? 0 : 1; }
-						if(b === 'GroveSensor') { return -1; }
+						if(a === 'GroveIn') { return b === 'GroveIn' ? 0 : 1; }
+						if(b === 'GroveIn') { return -1; }
 						return a < b ? -1 : (a > b ? 1 : 0);
 					});
 
@@ -203,8 +202,8 @@ function( app, Backbone, Template, Widgets ) {
 							// for .data('widgetType', ...) above, and for
 							// everything downstream: Patcher.js's creation
 							// dispatch, saved-patch widgetType strings,
-							// the GroveSensor sort-pinning above) must stay
-							// the real internal type, e.g. 'GroveSensor',
+							// the GroveIn sort-pinning above) must stay
+							// the real internal type, e.g. 'GroveIn',
 							// so renaming what's shown here (its on-canvas
 							// title is 'GroveIn') doesn't touch any of that.
 							.text(this.WIDGET_DISPLAY_NAMES[widgetName] || widgetName)
@@ -323,7 +322,7 @@ function( app, Backbone, Template, Widgets ) {
 		// from the Device default when placed (see Patcher.js's
 		// applyDefaultDeviceToModel). OSC/Cloud widgets also have a
 		// server field, but it points somewhere else, so they're left out.
-		BOARD_WIDGET_TYPES: ['AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Display', 'Encoder', 'GroveSensor', 'NeoPixel', 'Servo'],
+		BOARD_WIDGET_TYPES: ['AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Display', 'Encoder', 'GroveIn', 'NeoPixel', 'Servo'],
 		/**
 		 * applyDeviceToWidgets - set every Network board widget already on
 		 * the canvas to the Device default's ip and port, for widgets

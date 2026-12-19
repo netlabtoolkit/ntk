@@ -6,7 +6,7 @@ servo output - matching exactly what NTK's AnalogIn/AnalogOut/DigitalIn/
 DigitalOut/Servo widgets use. Not implemented: generic I2C/one-wire
 passthrough, stepper, string data, serial-passthrough. Instead, one small
 custom sysex extension (GROVE_SENSOR_REQUEST/GROVE_SENSOR_REPLY, see
-below) lets a NTK GroveSensor widget subscribe to specific sensors that
+below) lets a NTK GroveIn widget subscribe to specific sensors that
 this firmware already knows how to read (see pins.py's
 GROVE_SENSOR_CATALOG) using their existing CircuitPython drivers -
 deliberately not a generic register-level passthrough, which would mean
@@ -87,7 +87,7 @@ ENCODER_DETACH = 0x05
 # Custom sysex extension (not part of the Firmata spec) - from the
 # range Firmata reserves for user-defined commands (0x01-0x0F), since
 # every other sysex ID above is a real standard Firmata code. Lets a
-# GroveSensor widget subscribe to one of pins.py's GROVE_SENSOR_CATALOG
+# GroveIn widget subscribe to one of pins.py's GROVE_SENSOR_CATALOG
 # entries and receive its readings, without a generic I2C passthrough -
 # see the module docstring for why.
 GROVE_SENSOR_REQUEST = 0x01  # host -> device

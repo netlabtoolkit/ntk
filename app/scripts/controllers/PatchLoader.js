@@ -71,6 +71,9 @@ function(app){
 			// building them backwards flipped which widget was on top at
 			// every save and load (and every undo).
 			for(var i=0; i<widgets.length; i++) {
+				// GroveIn's type was GroveSensor until 2.0.0-alpha.5; older
+				// patches load as GroveIn and save with the new name.
+				if(widgets[i].typeID === 'GroveSensor') { widgets[i].typeID = 'GroveIn'; }
 				var newWidget = this.addFunction(widgets[i].typeID, true, widgets[i].wid);
 				// after adding the widget, duplicate the settings by passing them to the widget's own method for doing that
 				newWidget.setFromModel(widgets[i]);

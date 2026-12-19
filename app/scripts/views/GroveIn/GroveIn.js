@@ -54,9 +54,9 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			// matters for the very first render, before remapSensor()
 			// runs once from initialize().
 		],
-		typeID: 'GroveSensor',
+		typeID: 'GroveIn',
 		deviceMode: 'INPUT',
-		className: 'groveSensor',
+		className: 'groveIn',
 		categories: ['I/O'],
 		template: _.template(Template),
 		sensorCatalog: sensorCatalog,
@@ -84,7 +84,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			this.model.set({
 				// Kept short (matching AnalogIn/DigitalIn's length) so it
 				// fits the fixed-width widgetTop title bar next to the
-				// remove (x) button - 'GroveSensor' is long enough to wrap
+				// remove (x) button - 'GroveIn' is long enough to wrap
 				// the title text onto a second line, pushing the remove
 				// button out of the visible title bar entirely.
 				title: 'GroveIn',
@@ -438,7 +438,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			};
 
 			// Shared with every other hardware widget's Device dropdown
-			// (AnalogIn etc.) - re-registered here too since GroveSensor
+			// (AnalogIn etc.) - re-registered here too since GroveIn
 			// may be the only hardware widget on the canvas, in which case
 			// nothing else would have defined it yet.
 			if(!app.server) {
@@ -722,7 +722,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 
 		/**
 		 * unMapAllHardwareInlets - like AnalogIn's unMapHardwareInlet, but
-		 * for every current source, not just sources[0] - a GroveSensor
+		 * for every current source, not just sources[0] - a GroveIn
 		 * widget can have one mapping per reading (3 for the accelerometer).
 		 *
 		 * @return {void}
@@ -859,7 +859,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 					// so it's correct on every render regardless of
 					// whether this 'change' handler happens to fire. No
 					// serial port list to request here - unlike AnalogIn
-					// etc., GroveSensor's serial mode shows a fixed
+					// etc., GroveIn's serial mode shows a fixed
 					// "doesn't support serial" message instead of a real
 					// port picker (see template.js's .serialPortPicker).
 
@@ -970,7 +970,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		 * whichever sensor the saved patch had selected.
 		 *
 		 * @param {object} model
-		 * @return {GroveSensorView} this view
+		 * @return {GroveInView} this view
 		 */
 		setFromModel: function(model) {
 			WidgetView.prototype.setFromModel.call(this, model);

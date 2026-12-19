@@ -43,7 +43,7 @@ module.
 hatch and, for AP mode, the SoftAP bring-up itself - the only things
 that run before any large function definitions exist) and
 `ntk_firmata_main.py` (everything else - LED, watchdog, reset-loop guard,
-`connect_wifi()`, `run_server()`, GroveSensor/standalone-patch loading -
+`connect_wifi()`, `run_server()`, GroveIn/standalone-patch loading -
 imported only *after* WiFi is already up). Verified on real hardware:
 several clean reboots in AP mode and one in station mode, all reset via
 `microcontroller.reset()`, no crashes. See the comment at the top of

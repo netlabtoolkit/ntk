@@ -6,7 +6,7 @@ user-verified. The on-device interpreter is built and hardware-verified
 for AnalogIn/AnalogOut/DigitalIn/DigitalOut/Servo plus all 12 logic/
 generator widgets, and is now wired into `code.py`'s main loop
 (load-at-boot + explicit handoff), hardware-verified in both directions.
-GroveSensor is still unimplemented. Build-order step 5, but a scoped v1
+GroveIn is still unimplemented. Build-order step 5, but a scoped v1
 is leading instead — see [Sequencing: can this go
 first?](#sequencing-can-this-go-first) below.
 
@@ -38,7 +38,7 @@ on the device once deployed, no host required.
   two additions (widgets that didn't exist yet when this was first
   scoped):
   - **Portable** (pure math / timers, no browser API): AnalogIn / Out,
-    DigitalIn / Out, Servo, GroveSensor, IfThen, Boolean, Gate, Mix,
+    DigitalIn / Out, Servo, GroveIn, IfThen, Boolean, Gate, Mix,
     Splitter, Process, Count, **Concat**, Pulse, Sequence, Tween, Data.
     **Concat was missing from the original list** — it's pure
     string-join logic (`categories: ['logic']`), no browser API.
@@ -144,7 +144,7 @@ on the `standalone-patch-export` branch. `StandaloneInterpreter.load()`
 takes the same `{widgets, mappings}` JSON `standalone_patch.json`
 contains, rejects any widget outside `PORTABLE_TYPE_IDS` (mirrors
 `StandaloneCompatibility.js`'s list by hand — both now list the same 18
-types, including GroveSensor, see below), builds a topologically-sorted
+types, including GroveIn, see below), builds a topologically-sorted
 evaluation order
 from the mapping graph (Kahn's algorithm; a cycle degrades to arbitrary
 order with a printed warning rather than crashing), and `tick()`
@@ -248,7 +248,7 @@ TCP connection from another machine on the network correctly triggered
 "paused (client connected)" → normal Firmata connection → disconnect →
 "resumed (client disconnected)", in that order, both directions.
 
-**GroveSensor — implemented and hardware-verified (2026-09-17), no
+**GroveIn — implemented and hardware-verified (2026-09-17), no
 longer deferred.** Subscribing calls a `pins.py` `GROVE_SENSOR_CATALOG`
 entry's own `read`/`make_read` function directly — same
 skip-the-wire-protocol reasoning as every other hardware widget, just
@@ -257,9 +257,9 @@ extension) instead of `_Pin`. `StandaloneInterpreter` now takes
 `grove_sensor_catalog` as a second constructor argument (`code.py` passes
 `GROVE_SENSOR_CATALOG`, same object `FirmataServer` already uses).
 Multiple readings (e.g. an accelerometer's x/y/z) get independent
-smoother/easing state each, matching `GroveSensor.js`'s own
+smoother/easing state each, matching `GroveIn.js`'s own
 per-axis `axisStates` — sourced from the widget's own saved `outs` field
-(a real model attribute GroveSensor.js sets), not a hardcoded table, so
+(a real model attribute GroveIn.js sets), not a hardcoded table, so
 it works for whichever sensor is selected without the interpreter
 needing its own copy of `sensorCatalog.js`. 5 unit tests pass (an
 accelerometer-style 3-reading sensor and a `needs_pin` single-reading
@@ -267,7 +267,7 @@ sensor, both against a fake catalog, including subscribe/cleanup
 lifecycle) under plain CPython3, plus real-hardware verification: this
 test board has no physical Grove sensor attached (`Grove sensors found:
 none` at boot, unchanged), so what got verified there specifically is
-graceful degradation — a patch with a GroveSensor widget loads and runs
+graceful degradation — a patch with a GroveIn widget loads and runs
 fine, prints one clear "sensor N not available on this board" message
 during `claim_hardware()` (not a crash, not repeated spam), and the rest
 of a mixed patch (AnalogIn→Servo alongside it) keeps working, including
@@ -276,7 +276,7 @@ against a real physically-attached sensor - that needs a Grove module
 actually wired to this board (nothing currently is).
 
 **Not done yet:** nothing widget-scope-related — the full portable set
-from the "Grounding facts" section (17 non-Gesture types, GroveSensor
+from the "Grounding facts" section (17 non-Gesture types, GroveIn
 included) is implemented. Remaining gaps are all sequencing/
 observability, not missing widgets (see "Feedback / monitoring" above
 for the monitoring ones):
@@ -336,7 +336,7 @@ it keeps running":**
   really means "reconnect, which stops standalone execution and resumes
   host-driven operation," not passive observation of the device doing
   its own thing.
-- **Only hardware *input* widgets (AnalogIn/DigitalIn/GroveSensor) are a
+- **Only hardware *input* widgets (AnalogIn/DigitalIn/GroveIn) are a
   genuine live readback.** Firmata's reporting protocol only reports
   input pins to a connected host - there's no mechanism for a device to
   report an *output* pin's value back. Every other widget you'd see on
@@ -357,7 +357,7 @@ it keeps running":**
   without ever taking over) would mean teaching NTK itself to suppress
   that write behavior in some new mode, on top of a device-side protocol
   addition to report output-pin values back (a Firmata sysex extension,
-  similar to how GroveSensor readings already work) - real new work on
+  similar to how GroveIn readings already work) - real new work on
   both sides, with a real footgun if the suppression isn't airtight
   (even one stray write at connect time reintroduces the exact
   dual-driving conflict explicit handoff exists to prevent).
@@ -508,7 +508,7 @@ receive patch JSON, run its own logic, and report status / logging back —
 none of which Firmata was designed to carry — it may make more sense to
 design a single NTK-native protocol covering both real-time I/O *and*
 patch-push / status / logging, rather than continuing to extend Firmata's
-sysex mechanism (the way the GroveSensor sysex extension already had to,
+sysex mechanism (the way the GroveIn sysex extension already had to,
 fixed-point ceiling and all).
 
 **Benefits of a native protocol:** far smaller / simpler device code;

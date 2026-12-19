@@ -9,7 +9,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 	'use strict';
 
 	// How long an attach may go unanswered before it is sent again -
-	// same reasoning and value as GroveSensor's RESUBSCRIBE_AFTER_MS (a
+	// same reasoning and value as GroveIn's RESUBSCRIBE_AFTER_MS (a
 	// one-shot request can land on a connection the server then
 	// discards while a patch is loading).
 	var REATTACH_AFTER_MS = 6000;
@@ -25,7 +25,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 	// The two mappings this widget makes onto its device. Anything else
 	// in this.sources is a cable from another widget into the "set"
 	// inlet, which the hardware bookkeeping below must leave alone -
-	// GroveSensor can treat every source as hardware, this widget can't.
+	// GroveIn can treat every source as hardware, this widget can't.
 	var HARDWARE_FIELDS = ['in', 'encoderError'];
 
 	// "D1" -> 1. NaN for anything that isn't a plain digital pin name.
@@ -330,7 +330,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 		/**
 		 * processSignalChain - out follows count, eased if easing is on.
 		 * Skipped while Monitor mode is feeding this widget the board's
-		 * own values (same guard as WidgetMulti/GroveSensor).
+		 * own values (same guard as WidgetMulti/GroveIn).
 		 *
 		 * @return {void}
 		 */
@@ -417,7 +417,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 		/**
 		 * remapEncoder - (re)create the two hardware mappings for the
 		 * current pin A and, if switched on, attach the encoder on the
-		 * device. Like GroveSensor's remapSensor: the mappings are made
+		 * device. Like GroveIn's remapSensor: the mappings are made
 		 * whether or not the widget is on (inactiveModelsExist() needs
 		 * them to notice a reconnect is due), only the attach is gated.
 		 *
@@ -484,7 +484,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 
 		/**
 		 * attachEncoder - ask the device to start counting on pin A/B.
-		 * Re-sent until a position comes back, same as GroveSensor's
+		 * Re-sent until a position comes back, same as GroveIn's
 		 * subscribeSensor (a repeat attach is harmless: the firmware
 		 * releases the old one first).
 		 *
@@ -571,7 +571,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 
 			if(changed.deviceType) {
 				this.model.set({deviceType: changed.deviceType, active: false});
-				// See GroveSensor's identical comment - give a Network
+				// See GroveIn's identical comment - give a Network
 				// device an address to show.
 				if(changed.deviceType === 'network' && !this.model.get('server')) {
 					this.model.set('server', '192.168.4.1');
@@ -604,7 +604,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 			}
 
 			// Switched on, or the device connection behind it needs
-			// re-establishing - see GroveSensor's onModelChange for why
+			// re-establishing - see GroveIn's onModelChange for why
 			// both cases.
 			//
 			// While the connection is down, this used to run on EVERY
@@ -643,7 +643,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 		/**
 		 * setFromModel - loading a saved patch. Re-run the mapping (and
 		 * attach, if the widget was saved switched on) with the saved
-		 * pins, same as GroveSensor does with its saved sensor.
+		 * pins, same as GroveIn does with its saved sensor.
 		 */
 		setFromModel: function(model) {
 			WidgetView.prototype.setFromModel.call(this, model);

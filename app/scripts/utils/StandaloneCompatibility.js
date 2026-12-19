@@ -12,7 +12,7 @@ function () {
 	// via CodeMirror), which no CircuitPython interpreter can run; it's
 	// deliberately left out despite the category match.
 	var PORTABLE_TYPE_IDS = [
-		'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveSensor',
+		'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveIn',
 		'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count', 'Concat', 'Watch',
 		'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut', 'CloudIn', 'CloudOut',
 		'Display', 'NeoPixel', 'Encoder', 'DCCThrottle', 'DCCFunction', 'Scene', 'Cases',
