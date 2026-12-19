@@ -292,12 +292,18 @@ def _use_existing_watchdog():
 
 def feed():
     """Pet the watchdog. Safe to call anywhere, any number of times;
-    does nothing if the watchdog isn't armed."""
+    does nothing if the watchdog isn't armed. Also the board clock's
+    internet sync (board_clock.tick(), cheap until a sync is due), since
+    every loop on the board calls this."""
     if _wdt is not None:
         try:
             _wdt.feed()
         except Exception:
             pass
+    try:
+        board_clock.tick()
+    except Exception as e:
+        print("Clock sync:", e)
 
 
 def clear_reset_loop_count():
@@ -400,6 +406,10 @@ import firmata_server
 # A Grove sensor plugged in after boot is found when something asks for
 # it - see firmata_server.grove_rescan.
 firmata_server.grove_rescan = scan_grove_sensors
+# The board's clock (plans/board-clock.md): from the clock chip now, if
+# fitted; NTK and the internet set it later.
+import board_clock
+board_clock.boot()
 # The board LED doubles as pin D11 for widgets - see
 # firmata_server.status_led_pin.
 try:
@@ -1794,6 +1804,8 @@ def run(ap_started, firmata_port, wifi_error=None):
     global FIRMATA_PORT, _ap_mode_active
     FIRMATA_PORT = firmata_port
     _ap_mode_active = ap_started
+    # SoftAP has no internet: no time server to ask.
+    board_clock.enabled = not ap_started
 
     _led_init()
     led_wake_blink()  # "the board woke up" - before anything that could hang

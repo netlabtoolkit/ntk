@@ -208,11 +208,11 @@ define([], function() {
         // 2026-10-09 (XIAO ESP32-S3 Sense).
         5: {
             label: 'Clock',
-            deviceId: 'PCF8563',
+            // The board's own clock since 2026-12-19 (board_clock.py):
+            // set by NTK on connect, the PCF8563 chip or the internet.
+            // Always there, so no "not found" hint.
+            deviceId: 'Board clock',
             tested: true,
-            // On the expansion board itself - no socket to plug into
-            // (GroveIn's "not found" hint).
-            onBoard: true,
             readings: [
                 {key: 'hour', label: 'Hour', unit: ''},
                 {key: 'minute', label: 'Minute', unit: ''},

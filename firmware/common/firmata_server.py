@@ -295,6 +295,14 @@ DEVICE_STATUS_STANDALONE = 2  # a standalone patch is loaded (running or paused)
 # 0x01-0x0F custom range.
 NEOPIXEL_REQUEST = 0x0E  # host -> device, JSON object
 
+# NTK sets the board's clock when it connects (board_clock.py,
+# plans/board-clock.md). Payload, 7-bit bytes: year (low, high), month,
+# day, hour, minute, second, weekday (0 = Monday), then the UTC offset in
+# minutes + 8192 (low, high). No reply. The last free ID in the custom
+# range - a later setting needs a sub-command scheme. Old firmware
+# ignores it.
+SET_TIME_REQUEST = 0x0F
+
 # Pin modes - matches board.MODES in firmata-io exactly (these values are
 # part of the wire protocol, not an internal implementation detail).
 INPUT = 0x00
@@ -777,6 +785,15 @@ class FirmataServer:
                 self.pending_neopixel_config = _decode_sysex_string(payload[1:])
             except Exception as e:
                 print("NEOPIXEL_REQUEST decode failed:", e)
+        elif cmd == SET_TIME_REQUEST:
+            d = payload[1:]
+            if len(d) >= 8:
+                try:
+                    import board_clock
+                    offset = ((d[8] | (d[9] << 7)) - 8192) if len(d) >= 10 else None
+                    board_clock.set_from_ntk(d[0] | (d[1] << 7), d[2], d[3], d[4], d[5], d[6], d[7], offset)
+                except Exception as e:
+                    print("SET_TIME_REQUEST failed:", e)
         # Anything else (generic I2C/string/one-wire/stepper) - out of scope, ignore.
 
     # ---------------- outgoing responses ----------------

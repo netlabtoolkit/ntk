@@ -374,11 +374,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				// see it there at all.
 				var entry = this.sensorCatalog[this.model.get('sensor')] || {},
 					pin = String(this.model.get('pin') || '').toUpperCase();
-				if(entry.onBoard) {
-					text = '<span class="groveHint">Not found: needs the expansion board</span>';
-					title = 'This sensor is built into the Seeed XIAO expansion board. Put the board on an expansion board, then reset it.';
-				}
-				else if(entry.needsPin) {
+				if(entry.needsPin) {
 					text = '<span class="groveHint">Not found: plug into ' + escapeHtml(pin || 'a digital socket') + '</span>';
 					title = 'This sensor plugs into a digital Grove socket, and the widget\'s pin (in the more panel) must name that socket' + (pin ? ' - now ' + pin : '') + '. Check the cable, and that the socket and the pin match.';
 				}

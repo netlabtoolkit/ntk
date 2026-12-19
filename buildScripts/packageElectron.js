@@ -63,7 +63,7 @@ const PICO2W_FIRMWARE_FILES = ['code.py', 'ntk_firmata_main.py', 'oled_display.p
 // boards can't drift apart (the Pico's copy had fallen two changes
 // behind by 2026-11-29).
 const COMPILED_FIRMWARE_FILES = ['standalone_interpreter.mpy', 'withrottle.mpy', 'scene_script.mpy'];
-const COMMON_FIRMWARE_FILES = ['boot.py', 'firmata_server.py', 'neopixel_output.py', 'settings-example.toml'];
+const COMMON_FIRMWARE_FILES = ['boot.py', 'board_clock.py', 'firmata_server.py', 'neopixel_output.py', 'settings-example.toml'];
 // Run-once utility scripts from firmware/test that a user of the
 // download needs, not just a developer with the repo - copied in beside
 // the firmware files. They are NOT part of the firmware: nothing imports

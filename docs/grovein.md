@@ -46,7 +46,7 @@ Two things differ from sensor to sensor and are worth checking in this table bef
 | **Temp & Humidity** | DHT11 | Single wire - set **pin** (default `D7`) | Temp, Humidity | Real values: °C and % | every 2 seconds |
 | **Light** | TSL2561 | I2C | Light | Real value, 0-10000 (lux in the default mode) | twice a second |
 | **Distance (Ultrasonic)** | Grove Ultrasonic Ranger | Single wire - set **pin** (default `D7`) | Distance | Real value: mm, 0-3500 | about 3 times a second |
-| **Clock** | PCF8563, on the Seeed XIAO expansion board | I2C (built into the expansion board) | Hour, Minute, Second | Real values: 0-23, 0-59, 0-59 | 4 times a second |
+| **Clock** | The board's own clock | Nothing to plug in | Hour, Minute, Second | Real values: 0-23, 0-59, 0-59 | 4 times a second |
 
 Notes on each sensor:
 
@@ -55,16 +55,19 @@ Notes on each sensor:
 - **Temp & Humidity.** Avoid pins the board uses for analog input: `D0`-`D5` on the XIAO ESP32-S3, `D0`-`D2` on the XIAO ESP32-C6. `D7` works on both. The two-second update rate is a limit of the sensor itself.
 - **Light.** A **mode** dropdown in the more panel chooses **Visible (lux)**, calibrated to how bright it looks to the eye, or **Full Spectrum** / **Infrared**, which are raw sensor counts, not lux. It reads `0` in very bright light as well as in darkness. Readings are capped at 10000.
 - **Distance (Ultrasonic).** Rated for roughly 2 cm to 350 cm. Same pin advice as Temp & Humidity. With nothing in range it reads maximum distance, not 0.
-- **Clock.** This is the battery-backed clock chip on the Seeed XIAO expansion board (the one with the OLED and the coin cell on the back), not a separate Grove module. It keeps time with the board unpowered. See "Using the clock" below.
+- **Clock.** The board's own clock - nothing to plug in. NTK sets it when it connects. See "Using the clock" below.
 
-Only sensors actually attached to the board respond. If the board can't find the one you picked, the widget says where to plug it in: **plug into I2C**, **plug into D7** (for a single-wire sensor, the pin set in the more panel), or **needs the expansion board** for the clock. The board keeps looking every few seconds, so plugging the sensor in is enough - no reset needed.
+Only sensors actually attached to the board respond. If the board can't find the one you picked, the widget says where to plug it in: **plug into I2C**, or **plug into D7** for a single-wire sensor (the pin set in the more panel). The board keeps looking every few seconds, so plugging the sensor in is enough - no reset needed.
 
 ## Using the clock
 
-**Set it once.** GroveIn only reads the clock. To set it, run the [`test_rtc.py`](https://github.com/netlabtoolkit/ntk/blob/master/firmware/test/test_rtc.py) script on the board (paste it into the REPL, or open it in Thonny and press Run). The script is in the `CircuitPython/` folder of the download (NTK 2026.10.4 and later), and in NTK's source on GitHub under `firmware/test/`. It fetches the time from an internet time server over WiFi and writes it to the chip, so the board needs a network with internet access for that one step - not SoftAP mode. After that the coin cell keeps it running.
+**Nothing to set up.** Every board keeps the time, and NTK sets it from your computer's clock each time it connects, time zone and daylight saving included. The board then keeps it right by itself:
 
-- The **time zone** is a constant at the top of that file (`UTC_OFFSET_HOURS`). The chip has no notion of time zones or daylight saving: it counts on from whatever local time it was given, so run the script again when the clocks change.
-- Until it has been set, or after the battery has been out, the outlets read **0, 0, 0**.
+- **Seeed XIAO expansion board.** Its clock chip (with the coin cell on the back) keeps the time while the board is unplugged. NTK sets the chip too, so after a power cut the board starts with the right time, with or without NTK.
+- **Internet.** When the board's WiFi network reaches the internet, the board checks the time with an internet time server when it starts and every 2 hours, so it stays right for weeks running on its own. It uses the time zone NTK last told it. For a board that has never met NTK, set `NTK_UTC_OFFSET` in its settings.toml (hours from UTC). Not in SoftAP mode, which has no internet.
+- **Neither.** The board's clock runs on from when NTK last set it, until the board loses power. After a power cut, with no clock chip and no internet, the outlets read **0, 0, 0** until NTK connects again.
+
+The board's serial console says where the time came from (`Clock set by NTK`, `Clock set from the clock chip`, `Clock set from the internet`), and each internet check prints how far the clock had drifted.
 
 **Show it as a time.** Wire Hour, Minute and Second into a **Display** widget's three inlets. In the Display's more panel:
 

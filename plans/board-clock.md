@@ -1,6 +1,6 @@
 # Board clock
 
-Status: plan only (2026-12-13), not started. Needs hardware testing on the XIAO S3, XIAO C6 and Pico 2 W.
+Status: BUILT 2026-12-19 (`firmware/common/board_clock.py`, SET_TIME_REQUEST 0x0F). Hardware-tested on a XIAO S3 without a clock chip: NTK sets the time on connect, the UTC offset is kept in nvm, the internet sync runs (first try after boot can miss; the retry a minute later worked). Not yet tested: the PCF8563 read/write, the C6, the Pico 2 W, a standalone board starting from the internet.
 
 ## Contents
 
