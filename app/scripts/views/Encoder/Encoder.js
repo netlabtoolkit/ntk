@@ -111,7 +111,9 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 				// encoder reports 1 per click, measured 2026-10-27), so
 				// default to 1: it can never skip clicks, and if one click
 				// moves several steps the fix is obvious - raise this.
-				edgesPerClick: this.model.get('edgesPerClick') === undefined ? 1 : this.model.get('edgesPerClick'),
+				// 4: the Grove encoder, the one most people have, sends four
+				// counts per click (Phil, 2026-12-19). Was 1.
+				edgesPerClick: this.model.get('edgesPerClick') === undefined ? 4 : this.model.get('edgesPerClick'),
 				invert: !!this.model.get('invert'),
 				wrap: !!this.model.get('wrap'),
 				easing: !!this.model.get('easing'),
@@ -312,7 +314,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 
 		getEdgesPerClick: function() {
 			var n = parseInt(this.model.get('edgesPerClick'), 10);
-			return n >= 1 ? n : 1;
+			return n >= 1 ? n : 4;
 		},
 
 		setStatus: function(status, detail) {

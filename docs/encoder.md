@@ -85,25 +85,25 @@ Under the dial:
 
 ## Setting edges
 
-Encoders don't all report the same number of counts per click. The **edges** setting in the "more" panel tells the widget how many counts make one click. If it's wrong, the value moves too far per click, or only moves every few clicks.
+Encoders don't all report the same number of counts per click. The **edges** setting in the "more" panel tells the widget how many counts make one click. A new Encoder starts at **4**, right for the Grove encoder. If it's wrong for yours, the value moves too far per click, or only moves every few clicks.
 
 To find the right number:
 
-1. Leave **edges** at **1** (the default) and **step** at **1**.
+1. Set **edges** to **1** and leave **step** at **1**.
 2. Turn the encoder **exactly one click**.
 3. See how far the value moved, and set **edges** to that number:
 
 | One click moves the value by | Set edges to |
 |---|---|
-| 1 | 1 (already right) |
+| 1 | 1 |
 | 2 | 2 |
 | 4 | 4 |
 
 For a more reliable answer, turn exactly 10 clicks and divide how far the value moved by 10.
 
-Starting from 1 is the safe choice. An **edges** setting that's too low makes each click move the value several steps, which is obvious and easy to fix. One that's too high makes the value move only every second or fourth click, which looks like clicks are being skipped.
+Setting 1 to measure is the safe choice. An **edges** setting that's too low makes each click move the value several steps, which is obvious and easy to fix. One that's too high makes the value move only every second or fourth click, which looks like clicks are being skipped.
 
-The right number depends on both the encoder and the board, so check again whenever you change either one. For example, a KY-040-style encoder on a Seeed XIAO ESP32-S3 needs **1**, and the Grove encoder on a Seeed XIAO ESP32-C6 needs **4**.
+The right number depends on both the encoder and the board, so check again whenever you change either one. For example, the Grove encoder needs **4** on the XIAO ESP32-S3 and ESP32-C6, and a KY-040-style encoder on a XIAO ESP32-S3 needs **1**.
 
 ## Settings in the more panel
 

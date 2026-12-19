@@ -1018,7 +1018,7 @@ def _eval_encoder(values, state, now):
         last = state.get('last_position')
         state['last_position'] = position
         if last is not None:
-            edges_per_click = int(_num(values.get('edgesPerClick'), 1.0))
+            edges_per_click = int(_num(values.get('edgesPerClick'), 4.0))
             if edges_per_click < 1:
                 edges_per_click = 1
             accum = state.get('edge_accum', 0) + (position - last)
