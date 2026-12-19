@@ -922,25 +922,52 @@ body.ntk-monitoring .monitorBlockOverlay {
             line-height: 1.25;
             font-variant-numeric: tabular-nums; // digits all one width - see formatReading()
 
-            // One column per reading: label left, number right-aligned,
-            // a gap between columns (see formatReading()).
-            .readings {
+            .groveHint { word-spacing: normal; }
+
+            // Two or three readings: a bar each, label and number above
+            // it (GroveIn.js's updateReadingReadout). Drag one to fake
+            // that reading.
+            .bars { display: block; }
+            .bar {
                 display: flex;
-                flex-wrap: wrap;   // long labels (Clock's Minute/Second) go onto the 2nd line
-                column-gap: 5px;
-            }
-            .reading {
-                flex: 1 0 auto;
-                display: flex;
+                flex-wrap: wrap;
                 justify-content: space-between;
+                cursor: ew-resize;
+                margin-bottom: 2px;
             }
-            .readingValue {
-                margin-left: 2px;
-                text-align: right;  // min-width (in digits) is set inline - see updateReadingReadout()
+            .barTrack {
+                flex: 0 0 100%;
+                height: 5px;
+                background: #ddd;
+                border-radius: 2px;
+                overflow: hidden;
             }
-            max-height: 2.6em;
-            overflow: hidden;
-            word-spacing: -1px;
+            .barFill {
+                display: block;
+                height: 100%;
+                background: #000;
+            }
+            &:has(.bars) { max-height: none; }
+        }
+
+        // One reading: AnalogIn's dial, the number in its middle.
+        .groveDial {
+            display: none;
+            position: relative;
+            width: 80px;
+            margin: 2px auto 0;
+            &.visible { display: block; }
+            .dialValue {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 20px;
+                text-align: center;
+                font-size: 1.5em;
+                font-variant-numeric: tabular-nums;
+                pointer-events: none;
+                z-index: 1;
+            }
         }
 
         // No override here - inv/smo/eas use the same shared .options

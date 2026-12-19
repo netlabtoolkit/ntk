@@ -18,15 +18,17 @@ GroveIn only works over **Network** (WiFi). It needs a board running NTK's Circu
 
 ## How it works
 
-<img src="images/grovein-body.png" width="152" alt="The GroveIn widget set to Temp & Humidity: the checkbox ticked, DHT11, a green status dot with Ok, Temp 23.5 and Humidity 41, and the inv, smo and eas buttons">
+<img src="images/grovein-body.png" width="164" alt="The GroveIn widget set to Temp & Humidity: a green status dot with Ok, a bar for Temp at 24 and one for Humidity at 41, and the inv, smo and eas buttons">
 
-- **Pick a sensor** from the dropdown in the widget body. The chip name (e.g. "LIS3DHTR") is shown underneath, and one outlet appears on the right for each reading that sensor provides.
+- **Pick a sensor** from the dropdown in the widget body. One outlet appears on the right for each reading that sensor provides. Hover over the dropdown to see the chip name (e.g. "LIS3DHTR").
 - **Tick the checkbox** on the left edge to start reading. The status dot and text below the dropdown show what's happening:
   - **idle** - not switched on.
   - **waiting** - switched on and asking the board, no reading back yet. The widget keeps asking every few seconds, so it recovers by itself if the board was still connecting.
   - **ok** - readings are arriving.
 - **Readings are scaled** from the sensor's own range (**input range**, in the more panel) to the range you want downstream (**output range**), the same way AnalogIn works. **inv** (invert), **smo** (smoothing) and **eas** (easing) are in the widget body.
-- **A line under the status** shows which outlet is which, top to bottom (e.g. "X, Y, Z" or "Temp, Humidity"). Once readings arrive it also shows each one's live value ("Distance 1234"), the same number that outlet is sending.
+- **A sensor with one reading** (Light, Distance) shows it on a dial, like AnalogIn's, with the number in the middle.
+- **A sensor with two or three readings** (Accelerometer, Temp & Humidity, Clock) shows a bar for each, top to bottom in the same order as the outlets, with its name and number above it.
+- **Try it without the sensor.** Turn the dial, or drag along a bar, to fake a reading: it goes through the same scaling, smoothing and easing, and out of the outlet, so you can build and test a patch before the sensor is plugged in. A real reading replaces it as soon as one arrives.
 
 GroveIn runs on the board in standalone patches, with all its settings.
 
@@ -55,7 +57,7 @@ Notes on each sensor:
 - **Distance (Ultrasonic).** Rated for roughly 2 cm to 350 cm. Same pin advice as Temp & Humidity. With nothing in range it reads maximum distance, not 0.
 - **Clock.** This is the battery-backed clock chip on the Seeed XIAO expansion board (the one with the OLED and the coin cell on the back), not a separate Grove module. It keeps time with the board unpowered. See "Using the clock" below.
 
-Only sensors actually attached to the board respond. I2C sensors are detected when the board starts (its serial console prints a "Grove sensors found: ..." line). Picking one that isn't attached leaves the status at "waiting"; it does not show an error.
+Only sensors actually attached to the board respond. If the board can't find the one you picked, the widget says where to plug it in: **plug into I2C**, **plug into D7** (for a single-wire sensor, the pin set in the more panel), or **needs the expansion board** for the clock. The board keeps looking every few seconds, so plugging the sensor in is enough - no reset needed.
 
 ## Using the clock
 

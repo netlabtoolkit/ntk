@@ -210,6 +210,9 @@ define([], function() {
             label: 'Clock',
             deviceId: 'PCF8563',
             tested: true,
+            // On the expansion board itself - no socket to plug into
+            // (GroveIn's "not found" hint).
+            onBoard: true,
             readings: [
                 {key: 'hour', label: 'Hour', unit: ''},
                 {key: 'minute', label: 'Minute', unit: ''},
