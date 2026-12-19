@@ -42,6 +42,7 @@ _ntk_set_at = None
 
 SYNC_INTERVAL_S = 2 * 60 * 60   # Phil, 2026-12-19
 _RETRY_S = 60                   # after a failed try
+_FIRST_RETRY_S = 10             # the first try after boot usually misses (network not ready)
 _REPLY_WAIT_S = 3
 _NTK_WINS_S = 2 * 60 * 60       # a sync doesn't overwrite NTK's time for this long
 _CHIP_TOLERANCE_S = 2
@@ -185,7 +186,7 @@ def _chip_write_if_needed(t):
 
 def set_from_ntk(year, month, day, hour, minute, second, weekday, offset_minutes):
     """SET_TIME_REQUEST from NTK: the Mac's local time and UTC offset."""
-    global _ntk_set_at
+    global _ntk_set_at, _next_sync, _no_offset_said
     t = time.struct_time((year, month, day, hour, minute, second, weekday, -1, -1))
     was = time.time() if is_set() else None
     if not _set(t, "ntk"):
@@ -193,6 +194,12 @@ def set_from_ntk(year, month, day, hour, minute, second, weekday, offset_minutes
     _ntk_set_at = time.monotonic()
     if offset_minutes is not None:
         _store_offset(offset_minutes)
+        # A board that had no time zone put its internet sync off for
+        # 2 hours; now it has one, check soon (found on the Pico,
+        # 2026-12-19).
+        if _no_offset_said and _last_sync is None:
+            _no_offset_said = False
+            _next_sync = time.monotonic() + _FIRST_RETRY_S
     drift = "" if was is None else " (was %s)" % _drift_text(time.mktime(t) - was)
     print("Clock set by NTK:", _text(t) + drift)
     _chip_write_if_needed(t)
@@ -218,6 +225,8 @@ def _drift_text(seconds):
 # ---------------- internet sync ----------------
 
 _next_sync = 0          # time.monotonic() of the next try; 0 = at the first tick
+_last_sync = None       # time.monotonic() of the last good sync
+_tries = 0              # failed tries since the last good sync
 _waiting = None         # (socket, packet, deadline) while a request is out
 _address = None
 _pool = None
@@ -274,7 +283,7 @@ def _send(now):
 
 
 def _poll(now):
-    global _waiting, _next_sync
+    global _waiting, _next_sync, _tries, _last_sync
     sock, packet, deadline = _waiting
     try:
         n = sock.recvfrom_into(packet)[0]
@@ -283,10 +292,18 @@ def _poll(now):
     if not n:
         if now < deadline:
             return
-        print("Clock: no answer from", NTP_SERVER, "- trying again in a minute")
+        _tries += 1
+        # The first try after boot usually misses: try again soon, and
+        # only mention it if that one misses too.
+        wait = _FIRST_RETRY_S if _tries == 1 else _RETRY_S
+        _next_sync = now + wait
+        if _tries > 1:
+            print("Clock: no answer from", NTP_SERVER, "- trying again in %d s" % wait)
     else:
         _apply(int.from_bytes(packet[40:44], "big") - _NTP_TO_UNIX)
         _next_sync = now + SYNC_INTERVAL_S
+        _last_sync = now
+        _tries = 0
     try:
         sock.close()
     except Exception:
