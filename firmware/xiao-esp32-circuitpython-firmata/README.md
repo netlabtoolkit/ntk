@@ -11,6 +11,7 @@ The easiest way to set up a board is the **board loader**, which does every step
 - [Easy setup with the board loader](#easy-setup-with-the-board-loader)
 - [Setup by hand on a XIAO ESP32-S3](#setup-by-hand-on-a-xiao-esp32-s3)
 - [Setup by hand on a XIAO ESP32-C6](#setup-by-hand-on-a-xiao-esp32-c6)
+- [Update the firmware](#update-the-firmware)
 - [Watch the board start](#watch-the-board-start)
 - [Connect from NTK](#connect-from-ntk)
 - [Network name](#network-name)
@@ -116,6 +117,17 @@ The C6 has no CIRCUITPY drive: its USB is a serial port only. The [board loader]
 4. Restart the board (Ctrl-D in Thonny's shell, or unplug and replug).
 
 Quit Thonny (or switch its interpreter away from the board) before using the serial console in Terminal: only one program can have the port open.
+
+## Update the firmware
+
+When NTK says a board has older firmware, or a release's notes say the board firmware changed, update the **whole** firmware, never single files:
+
+- **Easiest:** run the [board loader](#easy-setup-with-the-board-loader) again - it copies everything and keeps your WiFi settings.
+- **By hand:** copy everything in the `CircuitPython/XIAO` folder onto the board, including the `lib` folder, with **`code.py` last** - the same as a first setup, minus CircuitPython and `settings.toml`. The folder has `settings-example.toml`, not `settings.toml`, so your WiFi name and password are kept.
+- Delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on the board: a `.py` with the same name as an `.mpy` is used instead of it.
+- Wait, eject, then reset, as in [step 4](#4-wait-eject-then-reset).
+
+Why the whole folder: the board tells NTK its firmware version from the stamp in `code.py`, so a board with some files new and some old reports the wrong version - and a file missing from a partial copy stops the board with an `ImportError`.
 
 ## Watch the board start
 

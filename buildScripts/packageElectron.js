@@ -101,6 +101,11 @@ your WiFi, and can load a stack of boards for a class one after another.
 Start with \`python3 load_board.py --circuitpython\` in Terminal from
 this folder; each board's readme has the details, and
 \`python3 load_board.py --help\` lists everything.
+
+**Updating a board:** always install the whole firmware - run
+load_board.py again, or copy the board's whole folder with code.py last.
+Never copy single files: the board reports its version from code.py, and
+a missing file stops it. Your WiFi settings are kept.
 `;
 
 // Release zips carry the version and platform in their name
@@ -213,6 +218,7 @@ function bundleBoardFirmware(board, destDir) {
 	codePy = codePy.replace(/(# Firmware build: ).+?( - update this)/, `$1${buildStamp}$2`);
 	codePy = codePy.replace(/print\("Firmware build:", ".+?"\)/, `print("Firmware build:", ${JSON.stringify(buildStamp)})`);
 	codePy = codePy.replace(/oled_display\.set_version\(".+?"\)/, `oled_display.set_version(${JSON.stringify(buildStamp)})`);
+	codePy = codePy.replace(/firmata_server\.FIRMWARE_BUILD = ".+?"/, `firmata_server.FIRMWARE_BUILD = ${JSON.stringify(buildStamp)}`);
 	fs.writeFileSync(codePyPath, codePy);
 	// Third-party CircuitPython driver .mpy files (adafruit_dht,
 	// adafruit_lis3dh, and their own dependencies) - a real directory

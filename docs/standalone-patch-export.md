@@ -89,9 +89,11 @@ The board reports its values a few times a second, so a fifth-of-a-second next p
 
 ## Keeping the firmware up to date
 
-The board runs a patch with its own copy of NTK's widget code, in the firmware files on its `CIRCUITPY` drive. When a new NTK release changes it - a new widget that runs standalone, a fix - the release notes list the files to copy from the `CircuitPython` folder in the NTK download. Copy them to the board with Thonny, check each copied file's size matches the original before resetting (a copy cut short makes the board crash when it loads a patch), then Push your patch again.
+The board runs a patch with its own copy of NTK's widget code, in the firmware files on its `CIRCUITPY` drive. When a new NTK release changes it - a new widget that runs standalone, a fix - the release notes say the board firmware changed. Update the **whole** firmware, never single files: run `load_board.py` from the `CircuitPython` folder in the NTK download, or copy that board's whole folder onto the board, `lib` included and `code.py` last. Your WiFi settings are kept - the folder has `settings-example.toml`, not `settings.toml`. Delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on the board, since a `.py` is used instead of the `.mpy` of the same name. Wait a few seconds, eject the drive, reset the board, then Push your patch again. The board's readme has the details.
 
-The board prints its firmware version when it starts - `Firmware build: 2026.15.0` - so you can check it matches your NTK.
+NTK checks a board's firmware when it connects. If the board's firmware is older than your NTK, NTK says so once, with a link to these steps; if it's too old for your NTK to work with, NTK says so every time the board connects, until it's updated. Boards with firmware from before 2.0.0-alpha.5 can't report their version, so NTK suggests updating them.
+
+The board also prints its firmware version when it starts - `Firmware build: 2.0.0-alpha.5` - and shows it on the OLED display's bottom line, if it has one.
 
 ## Troubleshooting
 
