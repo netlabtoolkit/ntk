@@ -42,7 +42,13 @@ function($) {
 	}
 
 	function cleanDraw() {
-		var c = this.g, a = this.arc(this.cv), r = 1;
+		// Draw within min-max: a value past the end (AnalogOut's dial runs
+		// 0-255, its input can be 1778) drew the arc on round into a
+		// near-full circle, cut off by the canvas bottom, until something
+		// set the value again (Phil, 2026-12-19).
+		var lo = Math.min(this.o.min, this.o.max), hi = Math.max(this.o.min, this.o.max),
+			clamp = function(v) { return isNaN(v) ? v : Math.max(lo, Math.min(hi, v)); };
+		var c = this.g, a = this.arc(clamp(this.cv)), r = 1;
 		var shows = function(arc, cursor) { return cursor || Math.abs(arc.e - arc.s) > 0.0001; };
 
 		c.lineWidth = this.lineWidth;
@@ -56,7 +62,7 @@ function($) {
 		}
 
 		if(this.o.displayPrevious) {
-			var pa = this.arc(this.v);
+			var pa = this.arc(clamp(this.v));
 			if(shows(pa, this.o.cursor)) {
 				c.beginPath();
 				c.strokeStyle = this.pColor;
