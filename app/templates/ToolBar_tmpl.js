@@ -1,20 +1,26 @@
 <div class="settings open">
     <div class="logo"><img src="assets/images/ntk_logo.svg" alt="Netlab Toolkit"></div>
-	<div class="savePatch">Save</div>
-    <div class="downloadPatch">Export</div>
-	<div class="loadPatch">Import</div>
-    <div class="deviceButtonGroup">
+    <div class="toolGroup patchGroup">
+        <div class="groupLabel">Patch</div>
+        <div class="savePatch">Save</div>
+        <div class="downloadPatch">Export</div>
+        <div class="loadPatch">Import</div>
+        <div class="clearPatch">Clear</div>
+    </div>
+	<form method="post" enctype="multipart/form-data" action="loadPatch" class="inputForm">
+		<input type="file" name="images" id="patchFileUpload" style="display:none" />
+	</form>
+    <div class="toolGroup deviceButtonGroup">
         <div class="groupLabel">Device</div>
         <div class="pushPatchToDevice">Push</div>
         <div class="pullPatchFromDevice">Pull</div>
         <div class="monitorDevice">Monitor</div>
     </div>
-	<div class="clearPatch">Clear</div>
-	<form method="post" enctype="multipart/form-data" action="loadPatch" class="inputForm">
-		<input type="file" name="images" id="patchFileUpload" style="display:none" />
-	</form>
-	<div class="hideWidgets">Show/Hide Widgets</div>
-	<div class="fullScreen">Full Screen</div>
+    <div class="toolGroup viewGroup">
+        <div class="groupLabel">View</div>
+        <div class="hideWidgets">Show/Hide Widgets</div>
+        <div class="fullScreen">Full Screen</div>
+    </div>
 </div>
 
 <div class="addWidgets open">
