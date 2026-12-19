@@ -14,7 +14,6 @@ GroveIn only works over **Network** (WiFi). It needs a board running NTK's Circu
 - [Supported sensors](#Supported-sensors)
 - [Using the clock](#Using-the-clock)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches and Monitor mode](#Standalone-patches-and-Monitor-mode)
 - [Troubleshooting](#Troubleshooting)
 
 ## How it works
@@ -28,6 +27,8 @@ GroveIn only works over **Network** (WiFi). It needs a board running NTK's Circu
   - **ok** - readings are arriving.
 - **Readings are scaled** from the sensor's own range (**input range**, in the more panel) to the range you want downstream (**output range**), the same way AnalogIn works. **inv** (invert), **smo** (smoothing) and **eas** (easing) are in the widget body.
 - **A line under the status** shows which outlet is which, top to bottom (e.g. "X, Y, Z" or "Temp, Humidity"). Once readings arrive it also shows each one's live value ("Distance 1234"), the same number that outlet is sending.
+
+GroveIn runs on the board in standalone patches, with all its settings.
 
 ## Supported sensors
 
@@ -85,10 +86,6 @@ Line 1 then shows `14:05:09`.
 - **ease** / **smooth** - how much easing or smoothing is applied when those are switched on in the widget body. smooth is 500 by default; see AnalogIn's page for what it sets.
 
 A sensor with more than one reading (X/Y/Z, Temp and Humidity, Hour/Minute/Second) shares **one** input range and one output range across all of them.
-
-## Standalone patches and Monitor mode
-
-GroveIn works in a patch pushed to the board: the board reads the sensor itself, with the same scaling. In Monitor mode the widget shows the board's live values.
 
 ## Troubleshooting
 

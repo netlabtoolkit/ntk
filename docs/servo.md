@@ -14,7 +14,6 @@ Servo needs a board running NTK's CircuitPython Firmata firmware, which is inclu
 - [The 0 to 180 range](#The-0-to-180-range)
 - [Wiring a servo](#Wiring-a-servo)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -58,12 +57,9 @@ A servo has three wires:
 - **max speed** — the fastest the servo may turn, in degrees per second. Empty (the default) means no limit. With a speed set, a jump in the input becomes a smooth move at that speed: try `60` for a slow, steady sweep.
 - **pulse** — the control pulse for 0 and 180 degrees, in microseconds, 600 to 2400 by default. If the servo doesn't turn a full 180, widen it (e.g. `500` to `2500`); if it buzzes or strains at the ends, narrow it (e.g. `1000` to `2000`). It must be between 300 and 3000, lowest first; otherwise the fields turn red and the default is used.
 
-## Standalone patches
-
-Servo works in a patch pushed to the board: the board moves the servo itself, with the same angle limits, max speed and pulse range, whether or not NTK is connected.
-
 ## Notes
 
+- Servo runs on the board in standalone patches, with all its settings.
 - **The servo goes to the end and stays there.** The input is coming in as 0-1023. Set the source widget's output range to 0-180 (see **The 0 to 180 range**).
 - **Nothing happens on the board.** Check the checkbox is ticked, the pin field has a pin, and the board is reachable (the device status in the left panel). Check the signal wire is on that pin and the servo has power and ground.
 - **The servo buzzes or strains at one end.** It's being pushed past its end stop. Narrow **angle**, or narrow **pulse**.

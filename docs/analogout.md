@@ -15,7 +15,6 @@ AnalogOut needs a board running NTK's CircuitPython Firmata firmware, which is i
 - [LED gamma](#LED-gamma)
 - [The board LED](#The-board-LED)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -60,12 +59,9 @@ On a Raspberry Pi Pico 2 W, the board LED (pin **24**) can't be dimmed: an Analo
 - **LED gamma** — even-looking brightness for LEDs. On by default; see **LED gamma**.
 - **gamma value** — the strength of the correction, 2.8 by default. Shown while LED gamma is ticked.
 
-## Standalone patches
-
-AnalogOut works in a patch pushed to the board: the board sets the level itself, with the same gamma correction, whether or not NTK is connected.
-
 ## Notes
 
+- AnalogOut runs on the board in standalone patches, with all its settings, gamma correction included.
 - **The LED is at full brightness most of the way.** The input is coming in as 0-1023. Set the source widget's output range to 0-255 (see **The 0 to 255 range**).
 - **Nothing happens on the board.** Check the checkbox is ticked, the pin field has a pin, and the board is reachable (the device status in the left panel). Check the wiring: the LED's long leg to the pin through a resistor (220-1k ohm), the short leg to GND.
 - **"rejected for mode" in the board's console.** That pin can't do PWM on this board, or every PWM channel is in use. The ESP32-S3 has 8 PWM channels and the ESP32-C6 6, shared between all AnalogOut and Servo widgets; move one to another pin or remove one.

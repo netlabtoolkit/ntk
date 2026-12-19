@@ -15,7 +15,6 @@ Display needs a board running NTK's CircuitPython Firmata firmware, which is inc
 - [Formatting a line](#Formatting-a-line)
 - [The format field](#The-format-field)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -104,12 +103,9 @@ Line 2 then reads `Step  0`, and briefly `Step +1` or `Step -1` as the knob clic
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
 - **line 1 / line 2 / line 3** — the prepend, append, decimals, blank and format settings described above.
 
-## Standalone patches
-
-Display works in a patch pushed to the board. The board fills in the three lines itself, with the same formatting, and the status line reads `standalone`.
-
 ## Notes
 
+- Display runs on the board in standalone patches, with all its settings. Its status line then reads `standalone`.
 - **One display per board.** The widget has no pin or address setting because there is only the one screen.
 - **The screen is optional.** A board with no OLED attached simply ignores the Display widget; nothing else in the patch is affected.
 - **Nothing appears on the screen.** Check that the checkbox is ticked and that the board's own three status lines are showing. If those are blank too, the board isn't finding the OLED.

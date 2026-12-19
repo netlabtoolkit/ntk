@@ -16,7 +16,6 @@ NeoPixel needs a board running NTK's CircuitPython Firmata firmware, which is in
 - [Color as text](#Color-as-text)
 - [Settings in the more panel](#Settings-in-the-more-panel)
 - [The preview](#The-preview)
-- [Standalone patches](#Standalone-patches)
 - [Wiring and power](#Wiring-and-power)
 - [Troubleshooting](#Troubleshooting)
 - [Example patches](#Example-patches)
@@ -31,6 +30,8 @@ NeoPixel needs a board running NTK's CircuitPython Firmata firmware, which is in
 - **Tick the checkbox** on the right edge to send it to the board. After that, every change you make is sent as you make it.
 
 The pattern runs on the board itself. NTK only sends the settings when one of them changes, so chase, sparkle and rainbow stay smooth regardless of the WiFi connection.
+
+NeoPixel runs on the board in standalone patches, including anything wired into its inlets from the board's own sensors.
 
 ## Modes
 
@@ -106,10 +107,6 @@ The same names work in a standalone patch running on the board.
 The preview runs the same pattern as the board, but it is drawn separately, so the two are not locked together: the chase's bright pixel will be at a different position on screen than on the strip, and sparkle's random pixels will differ. The speed, color and overall look match.
 
 The preview's brightness is adjusted to look the way real LEDs do. An LED at 20% brightness still looks strongly lit, where a screen color at 20% would look nearly black, so the preview shows low brightness settings brighter than a plain percentage would.
-
-## Standalone patches
-
-NeoPixel works in a patch pushed to the board. The board runs the pattern itself, including anything wired into the inlets from the board's own sensors.
 
 ## Wiring and power
 

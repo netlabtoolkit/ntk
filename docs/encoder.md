@@ -16,7 +16,6 @@ Encoder needs a board running NTK's CircuitPython Firmata firmware, which is inc
 - [Buttons](#Buttons)
 - [Setting edges](#Setting-edges)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -107,7 +106,7 @@ The right number depends on both the encoder and the board, so check again whene
 
 ## Settings in the more panel
 
-<img src="images/encoder-more.png" width="198" alt="The Encoder more panel: Device set to Network, ip ntk-device.local, port 3030, status off, and the step, edges and ease fields">
+<img src="images/encoder-more.png" width="202" alt="The Encoder more panel: Device set to Network, ip ntk-device.local, port 3030, status off, step 1, edges 4 and ease 30">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
 - **Status** — what the connection is doing, including the reason if the board couldn't start the encoder.
@@ -117,12 +116,9 @@ The right number depends on both the encoder and the board, so check again whene
 
 The two pin fields on the left edge, under the **set** inlet, are pin A (top) and pin B (bottom). Changing pin A moves pin B to the next pin along. Change pin B afterwards if your wiring is different.
 
-## Standalone patches
-
-Encoder works in a patch pushed to the board. The board counts the clicks and applies step, edges, min, max, rev, wrap and easing itself, and a value wired into **set** still sets the count. The **step** outlet works the same way on the board. In Monitor mode the widget shows the board's count as it changes.
-
 ## Notes
 
+- Encoder runs on the board in standalone patches, with all its settings.
 - **The value doesn't change when I turn the knob.** Check that the checkbox is ticked and the dot is green. If the dot stays amber, the board isn't answering; check its address. If it turns red, hover over it for the reason, usually a pin that doesn't exist on the board.
 - **The value only changes every few clicks.** **edges** is set too high. See **Setting edges**.
 - **On a Seeed XIAO ESP32-C6, a very fast spin can drop a few clicks.** CircuitPython's encoder counter doesn't work on the C6, so the firmware reads the encoder's pins itself instead, and the console says "decoded in software" when it starts. Ordinary turning, slow or quick, is counted fully. The ESP32-S3 doesn't have this limit.
