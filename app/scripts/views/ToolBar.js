@@ -180,14 +180,13 @@ function( app, Backbone, Template, Widgets ) {
 
 
 					var categoryWidgets = sortedWidgets[categoryName];
-					// Plain alphabetical, except GroveIn is pinned to
-					// the end of whichever category list it's in (I/O) -
-					// it's new/experimental, not yet an established widget
-					// type like the others alongside it.
+					// Alphabetical by the label shown. GroveIn used to be
+					// pinned to the end as experimental; it isn't now
+					// (Phil, 2026-12-19).
+					var names = this.WIDGET_DISPLAY_NAMES,
+						label = function(w) { return (names[w] || w).toLowerCase(); };
 					categoryWidgets.sort(function(a, b) {
-						if(a === 'GroveIn') { return b === 'GroveIn' ? 0 : 1; }
-						if(b === 'GroveIn') { return -1; }
-						return a < b ? -1 : (a > b ? 1 : 0);
+						return label(a) < label(b) ? -1 : (label(a) > label(b) ? 1 : 0);
 					});
 
 					for(var j=0; j <= categoryWidgets.length-1; j++) {
@@ -201,8 +200,8 @@ function( app, Backbone, Template, Widgets ) {
 							// Display label only - widgetName itself (used
 							// for .data('widgetType', ...) above, and for
 							// everything downstream: Patcher.js's creation
-							// dispatch, saved-patch widgetType strings,
-							// the GroveIn sort-pinning above) must stay
+							// dispatch, saved-patch widgetType strings)
+							// must stay
 							// the real internal type, e.g. 'GroveIn',
 							// so renaming what's shown here (its on-canvas
 							// title is 'GroveIn') doesn't touch any of that.
