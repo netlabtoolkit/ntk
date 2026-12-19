@@ -209,7 +209,9 @@ On the XIAO Expansion Base:
 
 The base's built-in **OLED** shows the board's name, IP address and WiFi signal, and the **Display** widget can write to it. It's found when the board starts, so restart after attaching a separate OLED.
 
-**GroveIn** finds I2C sensors by itself when the board starts. Supported: 3-Axis Accelerometer (LIS3DHTR), Time of Flight distance (VL53L0X), Digital Light (TSL2561), and, on a digital pin you enter, Temperature & Humidity (DHT11) and Ultrasonic Ranger. See the [GroveIn help page](https://www.netlabtoolkit.org/documentation/widgets/grovein/).
+**GroveIn** finds I2C sensors by itself, when the board starts or when one is plugged in later. Supported: 3-Axis Accelerometer (LIS3DHTR), Time of Flight distance (VL53L0X), Digital Light (TSL2561), and, on a digital pin you enter, Temperature & Humidity (DHT11) and Ultrasonic Ranger. See the [GroveIn help page](https://www.netlabtoolkit.org/documentation/widgets/grovein/).
+
+**Clock.** The board keeps the time for GroveIn's Clock reading. NTK sets it whenever it connects, and the expansion base's clock chip (coin cell on the back) keeps it through a power cut. With internet on its WiFi network, the board also checks the time with an internet time server when it starts and every 2 hours, using the time zone NTK last told it. A board that never meets NTK needs `NTK_UTC_OFFSET` in settings.toml (hours from UTC; see settings-example.toml). `test_rtc.py` isn't needed any more.
 
 ## Run a patch on the board alone
 

@@ -358,7 +358,12 @@ and shipped. Its historical step-by-step plan is at
   USB drive (XIAO ESP32-C6) included: CircuitPython via an ESP flasher
   (esptool-js), files over the serial REPL - no Thonny. The bigger
   payoff; loading boards for a workshop is a natural first test.
-  Independent of the canvas and wiring work.
+  Independent of the canvas and wiring work. HIGH PRIORITY for Phil
+  (2026-12-19). First piece BUILT 2026-12-19: the firmware version
+  check (`utils/FirmwareCheck.js`; the board sends its build with its
+  Firmata name, NTK says when it's older than `MIN_FIRMWARE` or than
+  this NTK) - Set Up Board's "Update now" goes where its "How to
+  update" link is.
 
 ## Releases
 
@@ -481,7 +486,10 @@ and shipped. Its historical step-by-step plan is at
   NTK sets the chip's own clock from the Mac on connect (and writes the
   PCF8563 when fitted, replacing `test_rtc.py`); standalone falls back
   to the PCF8563, then an internet time server. GroveIn's Clock reading
-  then works on any board. Plan only (Phil, 2026-12-13):
+  then works on any board. BUILT 2026-12-19 (`board_clock.py`,
+  SET_TIME_REQUEST 0x0F, internet sync every 2 hours printing the
+  drift), hw-tested on the S3 and Pico 2 W without a clock chip; drift
+  measurement and the PCF8563 path still to test:
   [board-clock.md](board-clock.md).
 
 - **Give up on a WiFi network that isn't there** — after the workshop
@@ -533,7 +541,9 @@ and shipped. Its historical step-by-step plan is at
   sensor found at boot and then unplugged keeps "reading" with no
   error (stale values, GroveIn shows ok); the board should notice
   failed reads and report the sensor gone, then find it again via the
-  existing rescan. (3) Pico 2 W has no Grove sensors at all
+  existing rescan. (2) DONE 2026-12-19 (0c1bb3e): a failed read drops an
+  I2C sensor from the catalog so the next ask sets it up afresh, and the
+  TSL2561 is switched back on after a replug (it powers up off). (3) Pico 2 W has no Grove sensors at all
   (`scan_grove_sensors` returns []): port them, and say so in its
   readme meanwhile. Look on both of the Grove shield's I2C sockets,
   I2C0 (GP9/GP8) then I2C1 (GP7/GP6), like the OLED does since

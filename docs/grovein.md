@@ -2,7 +2,7 @@
 
 Read sensor value(s) from a Grove sensor connected to your device.
 
-<img src="images/display-patch.png" width="470" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the chip DHT11 is named, the status dot is green with Ok, and the readings are Temp 23.5 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
+<img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the status dot is green with Ok, and bars show Temp 24 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
 
 The GroveIn widget reads a [Grove](https://wiki.seeedstudio.com/Grove_System/) sensor plugged into a WiFi-connected board, scales the reading(s), and sends them out its outlet(s). Use it for acceleration/tilt, distance, temperature & humidity, light, or the time of day, without writing any firmware yourself.
 
@@ -26,7 +26,7 @@ GroveIn only works over **Network** (WiFi). It needs a board running NTK's Circu
   - **waiting** - switched on and asking the board, no reading back yet. The widget keeps asking every few seconds, so it recovers by itself if the board was still connecting.
   - **ok** - readings are arriving.
 - **Readings are scaled** from the sensor's own range (**input range**, in the more panel) to the range you want downstream (**output range**), the same way AnalogIn works. **inv** (invert), **smo** (smoothing) and **eas** (easing) are in the widget body.
-- **A sensor with one reading** (Light, Distance) shows it on a dial, like AnalogIn's, with the number in the middle.
+- **A sensor with one reading** (Light, Distance) shows it on a dial, like AnalogIn's: the reading as it arrives (small, on top) and the value going out (below), after scaling.
 - **A sensor with two or three readings** (Accelerometer, Temp & Humidity, Clock) shows a bar for each, top to bottom in the same order as the outlets, with its name and number above it.
 - **Try it without the sensor.** Turn the dial, or drag along a bar, to fake a reading: it goes through the same scaling, smoothing and easing, and out of the outlet, so you can build and test a patch before the sensor is plugged in. A real reading replaces it as soon as one arrives.
 
@@ -57,7 +57,7 @@ Notes on each sensor:
 - **Distance (Ultrasonic).** Rated for roughly 2 cm to 350 cm. Same pin advice as Temp & Humidity. With nothing in range it reads maximum distance, not 0.
 - **Clock.** The board's own clock - nothing to plug in. NTK sets it when it connects. See "Using the clock" below.
 
-Only sensors actually attached to the board respond. If the board can't find the one you picked, the widget says where to plug it in: **plug into I2C**, or **plug into D7** for a single-wire sensor (the pin set in the more panel). The board keeps looking every few seconds, so plugging the sensor in is enough - no reset needed.
+Only sensors actually attached to the board respond. If the board can't find the one you picked, the widget says where to plug it in: **plug into I2C**, or **plug into D7** for a single-wire sensor (the pin set in the more panel). The board keeps looking every few seconds, so plugging the sensor in is enough - no reset needed. The same goes for a sensor unplugged and plugged back in while the board runs: it picks up again within a few seconds.
 
 ## Using the clock
 

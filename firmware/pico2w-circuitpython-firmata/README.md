@@ -59,6 +59,10 @@ When NTK says a board has older firmware, or a release's notes say the board fir
 
 Why the whole folder: the board tells NTK its firmware version from the stamp in `code.py`, so a board with some files new and some old reports the wrong version - and a file missing from a partial copy stops the board with an `ImportError`.
 
+## Clock
+
+GroveIn's **Clock** reading works on the Pico too: it reads the board's own clock, which NTK sets whenever it connects. With internet on its WiFi network, the board also checks the time with an internet time server when it starts and every 2 hours, using the time zone NTK last told it (or `NTK_UTC_OFFSET` in settings.toml, for a board that never meets NTK). The Pico has no clock chip, so after a power cut with no NTK and no internet the clock reads 0, 0, 0 until one of them sets it. No other GroveIn sensors yet on the Pico.
+
 ## SoftAP mode (no router needed)
 
 Add `NTK_WIFI_MODE = "ap"` to `settings.toml` and the board runs its

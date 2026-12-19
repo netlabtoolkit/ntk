@@ -2,7 +2,7 @@
 
 Show up to three lines of text or numbers on a small OLED screen attached to your device.
 
-<img src="images/display-patch.png" width="470" alt="A GroveIn set to Temp & Humidity, reading 23.5 and 41, wired into a Display's first two inlets; the Display's preview shows Temp: 23.50 C and Humidity: 41 %">
+<img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the status dot is green with Ok, and bars show Temp 24 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
 
 The Display widget takes whatever is wired into its three inlets (a sensor reading, a count, a piece of text) and writes it to an OLED display on a WiFi-connected board. Each line can have a label in front of the value and a unit after it, so a bare `23.50` becomes `Temp: 23.50 C`. Use it to read out sensor values, show a clock, or give a standalone project a status screen.
 
