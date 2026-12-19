@@ -53,7 +53,7 @@ The output is spread evenly across the range: with `0` and `255`, a reading of 5
 
 The three buttons under the range change how the output behaves. Each one is grey when off and highlighted when on.
 
-- **inv** (invert) — reverses the output, so turning the knob up turns the output down. Use it for a light sensor that should do more as it gets darker.
+- **inv** (invert) — reverses the output, so turning the knob up turns the output down. Use it for a light sensor that should do more as it gets darker. The dial is mirrored too, so a knob wired backwards or mounted upside down turns the same way on screen as in your hand; the top number stays the raw reading.
 - **smo** (smoothing) — steadies a jittery sensor. With smoothing on, a reading that's sitting still stops flickering, while a real move still comes through quickly. How strong it is is set by **smooth** in the more panel.
 - **eas** (easing) — makes the output glide to each new value instead of jumping, fast at first and slowing as it arrives. Good for movement on the screen or a servo that shouldn't snap. How slow it is is set by **ease** in the more panel.
 
