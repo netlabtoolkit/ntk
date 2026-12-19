@@ -222,6 +222,10 @@ module.exports = function(attributes) {
 					self.connected = true;
 					self.addDefaultPins.call(self);
 					self.emit('connected', {host: networkHost, port: networkPort});
+					// What firmware the board runs ("CircuitPythonFirmata
+					// NTK 2.0.0-alpha.5 (...)"), for the client's firmware
+					// check (utils/FirmwareCheck.js, 2026-12-19).
+					self.emit('status', {firmware: {name: (io.firmware && io.firmware.name) || '', host: networkHost}});
 
 					// The socket this session was established on closing
 					// by itself means the board went away (reset, power,

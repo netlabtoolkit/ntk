@@ -133,6 +133,10 @@
 		bottom: 14px;
 		color: #fff;
 		font-size: smaller;
+		// Each line whole - "alpha.4" sits on its own line below
+		// (UpdateCheck), never split.
+		white-space: nowrap;
+		line-height: 1.25;
 
 		a {
 			color: #F25151;

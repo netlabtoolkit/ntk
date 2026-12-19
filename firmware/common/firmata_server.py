@@ -293,6 +293,12 @@ PULLUP = 0x0B
 IGNORE = 0x7F
 
 FIRMWARE_NAME = "CircuitPythonFirmata"
+# The firmware's build, e.g. "2.0.0-alpha.5 (packaged 2026-12-19)" - set
+# by code.py from its own "Firmware build" stamp before the server runs,
+# and sent after the name ("CircuitPythonFirmata NTK <build>") so NTK can
+# tell when a board's firmware is older than it needs (2026-12-19,
+# app/scripts/utils/FirmwareCheck.js). Empty: name only, as before.
+FIRMWARE_BUILD = ""
 FIRMATA_MAJOR_VERSION = 2
 FIRMATA_MINOR_VERSION = 6
 
@@ -766,7 +772,8 @@ class FirmataServer:
 
     def _send_query_firmware_response(self):
         data = [START_SYSEX, QUERY_FIRMWARE, FIRMATA_MAJOR_VERSION, FIRMATA_MINOR_VERSION]
-        for ch in FIRMWARE_NAME:
+        name = FIRMWARE_NAME + (" NTK " + FIRMWARE_BUILD if FIRMWARE_BUILD else "")
+        for ch in name:
             code = ord(ch)
             data.append(code & 0x7F)
             data.append((code >> 7) & 0x7F)

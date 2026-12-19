@@ -529,4 +529,9 @@ except ImportError as e:
     while True:
         time.sleep(1)
 
+# The build, for NTK's firmware check (firmata_server sends it with its
+# name). Already imported by ntk_firmata_main - no new code loads here.
+import firmata_server
+firmata_server.FIRMWARE_BUILD = "2.0.0-alpha.4 (packaged 2026-12-17)"  # stamped with the print() above
+
 ntk_firmata_main.run(ap_started, FIRMATA_PORT, wifi_error)

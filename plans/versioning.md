@@ -68,7 +68,7 @@ The point of a major version is that it's a promise: 2.x patches and boards keep
 
 - **socket.io / loopback removal and the new wiring** (plans/README.md build order 1-2): mostly internal, but check that the saved `mappings` don't change shape. If they do, before beta 1.
 - **Macros**: add a new kind of thing to the patch file - fine as long as format-1 patches still open (a new widget type is not a break).
-- **Firmata replacement / serial removal** ([drop serial](drop-serial.md)): changes the board protocol - before 2.0, or after it as 3.0.
+- **Firmata replacement / serial removal** ([drop serial](drop-serial.md)): changes the board protocol. **Decided (Phil, 2026-12-19): serial stays through 2.x and is removed in 3.0.** After 2.0.0 ships, serial is declared deprecated: the release notes and docs say so, and NTK warns when a widget is set to Serial that USB serial will be removed in NTK 3 (connect boards over WiFi instead). Branch `serial-2.x` from the `v2.0.0` tag for fixes to the serial line; the release without serial is 3.0.0 (with the Firmata replacement, if it's ready).
 - **CircuitPython 11**: wait for 11.0.1 (decision 2026-12-14). Moving firmware to CP 11 is a minimum-firmware change; it can be a 2.x minor if NTK still works with the older firmware, otherwise put it before 2.0.
 
 ## Open questions

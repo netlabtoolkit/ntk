@@ -6,9 +6,10 @@ define([
 	'modules/ToolBar',
 	'buildConfig',
 	'utils/UpdateCheck',
+	'utils/FirmwareCheck',
 ],
 
-function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig, UpdateCheck) {
+function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig, UpdateCheck, FirmwareCheck) {
     'use strict';
 
 
@@ -66,6 +67,8 @@ function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buil
 
 	// Initializers
 	App.addInitializer( function () {
+		// Boards with older NTK firmware than this NTK (utils/FirmwareCheck).
+		FirmwareCheck.start();
 		Communicator.mediator.trigger("APP:START");
 		App.mainRouter = new MainRouter();
 		Backbone.history.start();
@@ -79,6 +82,7 @@ function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buil
 		App.version = localData.version;
 		UpdateCheck.check(localData.version);
 	});
+
 	App.UpdateCheck = UpdateCheck;
 
 	return App;
