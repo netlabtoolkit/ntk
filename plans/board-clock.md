@@ -35,7 +35,7 @@ Phil, 2026-12-13, after the Concat format field made clock readouts easy (`<1.0:
 
 One clock on the board, the chip's own, that everything reads. Sources set it, best first:
 
-1. **NTK, on connect** — the Mac's local time. Also writes the time to the PCF8563 when one is fitted, which replaces `test_rtc.py`.
+1. **NTK, on connect** — the Mac's local time, set when NTK first connects after the board starts (a reconnect needn't set it again). Also writes the PCF8563 when one is fitted, but only if needed: its time is invalid ("voltage low" flag set) or more than a few seconds off. That replaces `test_rtc.py`. (Phil, 2026-12-19, asking for this again as a to-do.)
 2. **The PCF8563 at boot** — when fitted and its time is valid (its "voltage low" flag clear).
 3. **An internet time server at boot** — when WiFi has internet access (not SoftAP). Needs the time zone: see [Open questions](#Open-questions).
 4. **Nothing** — the clock is "not set": readings are 0, 0, 0, as the PCF8563 reading is today when it has lost its time.
