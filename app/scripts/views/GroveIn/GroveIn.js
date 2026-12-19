@@ -108,8 +108,11 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				// 'dial' (one reading), 'bars' (two or three) or 'hint'
 				// (sensor not found) - see updateReadingReadout().
 				displayMode: '',
-				// The number in the dial's middle.
+				// The numbers in the dial's middle: the reading as it
+				// arrives (small, on top) and as it goes out - AnalogIn's
+				// in/out pair.
 				dialText: '',
+				dialInText: '',
 				easing: false,
 				easingAmount: 30,
 				smoothingAmount: 500,
@@ -349,6 +352,8 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				var v = this.model.get(outs[0].to);
 				this.setDial(fraction(v));
 				if(formatReading(v) !== this.model.get('dialText')) { this.model.set('dialText', formatReading(v)); }
+				var raw = formatReading(this.model.get(outs[0].from));
+				if(raw !== this.model.get('dialInText')) { this.model.set('dialInText', raw); }
 			}
 			else {
 				text = '<span class="bars">' + _.map(outs, function(out, i) {

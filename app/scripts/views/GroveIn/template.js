@@ -21,6 +21,7 @@
         <!-- One reading: a dial; two or three: bars (in readingReadout).
              Turn or drag them to fake a reading. -->
         <div class="groveDial" rv-class-visible="widget:displayMode | isGroveStatus dial" title="Turn to try a reading without the sensor">
+            <div class="dialValue dialIn" rv-text="widget:dialInText"></div>
             <div class="dialValue" rv-text="widget:dialText"></div>
             <input type="text" class="groveKnob" value="0"/>
         </div>

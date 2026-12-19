@@ -962,12 +962,18 @@ body.ntk-monitoring .monitorBlockOverlay {
                 position: absolute;
                 left: 0;
                 right: 0;
-                top: 16px;
+                top: 27px;
                 text-align: center;
                 font-size: 1.35em;
                 font-variant-numeric: tabular-nums;
                 pointer-events: none;
                 z-index: 1;
+            }
+            // The reading as it arrives, above the one going out (as
+            // AnalogIn's dial).
+            .dialIn {
+                top: 15px;
+                font-size: 1em;
             }
         }
 
