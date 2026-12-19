@@ -888,7 +888,7 @@ body.ntk-monitoring .monitorBlockOverlay {
         }
 
         .groveStatus {
-            margin-top: 4px;
+            margin-top: 2px;
             display: flex;
             align-items: center;
         }
@@ -933,7 +933,8 @@ body.ntk-monitoring .monitorBlockOverlay {
                 flex-wrap: wrap;
                 justify-content: space-between;
                 cursor: ew-resize;
-                margin-bottom: 2px;
+                margin-bottom: 1px;
+                line-height: 1.1;
             }
             .barTrack {
                 flex: 0 0 100%;
@@ -954,21 +955,26 @@ body.ntk-monitoring .monitorBlockOverlay {
         .groveDial {
             display: none;
             position: relative;
-            width: 80px;
-            margin: 2px auto 0;
+            width: 66px;
+            margin: 1px auto 0;
             &.visible { display: block; }
             .dialValue {
                 position: absolute;
                 left: 0;
                 right: 0;
-                top: 20px;
+                top: 16px;
                 text-align: center;
-                font-size: 1.5em;
+                font-size: 1.35em;
                 font-variant-numeric: tabular-nums;
                 pointer-events: none;
                 z-index: 1;
             }
         }
+
+        // The shared .options box is 30px for a 20px row - the 10px
+        // left empty under it made GroveIn look too tall (Phil,
+        // 2026-12-19).
+        .options { height: auto; margin-top: 2px; }
 
         // No override here - inv/smo/eas use the same shared .options
         // styling AnalogIn's do (see the base .options/.options li rules

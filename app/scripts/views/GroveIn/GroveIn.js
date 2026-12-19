@@ -547,8 +547,10 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				'bgColor': '#ffffff',
 				'angleOffset': -125,
 				'angleArc': 250,
-				'width': 80,
-				'height': 62,
+				// Smaller than AnalogIn's 80x62, to fit the body's 110px
+				// with the menu and status above it.
+				'width': 66,
+				'height': 52,
 				'displayInput': false,
 				'min': 0,
 				'max': 1000,
