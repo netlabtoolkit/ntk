@@ -8,6 +8,10 @@ Every board now keeps the time, NTK tells you when a board's firmware is out of 
 - **[GroveIn](https://www.netlabtoolkit.org/documentation/widgets/grovein/)**: a sensor with one reading shows a dial, like AnalogIn's, with the incoming and outgoing numbers; two or three readings get a bar each. Turn the dial or drag a bar to fake a reading, so you can build and test a patch before the sensor is plugged in
 
 ## Improved
+- **[Display](https://www.netlabtoolkit.org/documentation/widgets/display/)**: a 4th line. While it has text, the four lines take the bottom four lines of the screen and the board's signal and mode line gives way; it comes back when line 4 is empty. Older firmware shows the first three. Its preview now shows the whole screen as the board lays it out, the board's own status lines dimmed
+- **Pico 2 W**: the screen shows the WiFi signal, read at start-up and then once a minute while no NTK is connected and no standalone patch runs
+- **[AnalogIn](https://www.netlabtoolkit.org/documentation/widgets/analogin/)**: **inv** mirrors the dial too, so a knob wired backwards or upside down turns the same way on screen as in your hand
+- **Toolbar**: the left toolbar is in three labeled sections, Patch, Device and View. Clear moved up into Patch
 - **[GroveIn](https://www.netlabtoolkit.org/documentation/widgets/grovein/)**: when the board can't find the sensor, the widget says where to plug it in ("plug into I2C", or the pin's socket). A sensor unplugged and plugged back in picks up again within a few seconds
 - **[Encoder](https://www.netlabtoolkit.org/documentation/widgets/encoder/)**: **edges** starts at 4, right for the Grove encoder, so one click moves one step
 - **[AnalogOut](https://www.netlabtoolkit.org/documentation/widgets/analogout/)** and **[DigitalOut](https://www.netlabtoolkit.org/documentation/widgets/digitalout/)**: new ones start on pin D11, the board's own LED
@@ -16,6 +20,7 @@ Every board now keeps the time, NTK tells you when a board's firmware is out of 
 - **Version**: the version in the lower left shows alpha or beta on a second line
 
 ## Fixes
+- A patch saved before a widget gained an input (Display's line 4) now shows the new input when it opens
 - A dial whose value was past its range (an AnalogOut receiving more than 255) drew as a cut-off circle when a patch opened
 - **Security**: NTK's built-in server only answers NTK's own window, and links open only web addresses
 

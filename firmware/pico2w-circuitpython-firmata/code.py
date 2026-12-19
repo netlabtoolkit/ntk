@@ -406,11 +406,25 @@ def _connect_station():
         ip=str(wifi.radio.ipv4_address),
         hostname=(mdns_hostname + ".local") if mdns_suffix else "",
     )
+    # wifi.radio.ap_info isn't implemented on the Pico 2 W
+    # (NotImplementedError, CircuitPython 10.3.1); a scan finds our
+    # network's signal instead - 0.7 s, connection kept (2026-12-19).
     try:
-        print("Signal strength: RSSI", wifi.radio.ap_info.rssi, "channel", wifi.radio.ap_info.channel)
-        oled_display.set_status(rssi=wifi.radio.ap_info.rssi)
-    except Exception:
-        pass
+        _me = os.getenv("NTK_WIFI_SSID")
+        _rssi = None
+        for _n in wifi.radio.start_scanning_networks():
+            if _n.ssid == _me and (_rssi is None or _n.rssi > _rssi):
+                _rssi = _n.rssi
+        wifi.radio.stop_scanning_networks()
+        if _rssi is not None:
+            print("Signal strength: RSSI", _rssi)
+            oled_display.set_status(rssi=_rssi)
+    except Exception as e:
+        print("(WiFi signal check failed:", e, ")")
+        try:
+            wifi.radio.stop_scanning_networks()
+        except Exception:
+            pass
 
 
 ap_started = False
