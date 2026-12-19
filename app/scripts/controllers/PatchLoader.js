@@ -90,6 +90,18 @@ function(app){
 					}));
 				}
 
+				// A patch saved before a widget gained inputs saved the
+				// shorter list, which setFromModel just put back - Display
+				// kept three inlets after it got a fourth (2026-12-19).
+				// When the saved list is the start of the widget's own,
+				// use the widget's own. A list that differs otherwise
+				// (inputs a widget makes itself) is left alone.
+				var ownIns = newWidget.ins, nowIns = newWidget.model.get('ins');
+				if(_.isArray(ownIns) && _.isArray(nowIns) && nowIns.length < ownIns.length &&
+				   _.every(nowIns, function(inlet, k) { return inlet && ownIns[k] && inlet.to === ownIns[k].to; })) {
+					newWidget.model.set('ins', ownIns.slice());
+				}
+
 				widgetViews.push(newWidget);
 			}
 
