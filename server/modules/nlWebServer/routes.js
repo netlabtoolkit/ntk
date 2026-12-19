@@ -17,6 +17,27 @@ var createRouter = (server) => {
 		next();
 	});
 
+	// Only NTK's own window may use this server (2026-12-19). It listens
+	// on 127.0.0.1, which keeps other computers out but not web pages
+	// open in a browser on this Mac: any page could POST a patch to
+	// /loadPatch (a plain form upload needs no permission), and DNS
+	// rebinding - a page whose own name is made to point at 127.0.0.1 -
+	// could read /localImage and the rest. A request from NTK's window
+	// is addressed to localhost or 127.0.0.1 on NTK's port, and carries
+	// no Origin or NTK's own; anything else is refused.
+	var allowedHosts = ['localhost:' + server.port, '127.0.0.1:' + server.port];
+	router.use(function(req, res, next) {
+		var host = String(req.headers.host || '').toLowerCase(),
+			origin = req.headers.origin;
+		var hostOk = allowedHosts.indexOf(host) >= 0,
+			originOk = !origin || origin === 'null' && req.method === 'GET' || allowedHosts.some(function(h) { return origin.toLowerCase() === 'http://' + h; });
+		if(!hostOk || !originOk) {
+			console.log('Refused %s %s (host %s, origin %s)', req.method, req.url, host, origin);
+			return res.status(403).send('Forbidden');
+		}
+		next();
+	});
+
 	var assetDir = "../../assets";
 
 	router.use(express.static( path.join( __dirname, '../../dist') ));

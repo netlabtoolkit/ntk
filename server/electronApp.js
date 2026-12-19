@@ -28,6 +28,20 @@ if (sharedLocation) {
 // NTK_PORT: a test launch (NTK_SCRATCH_PATCH, see CLAUDE.md) can use
 // its own port, so it runs beside the user's NTK instead of quitting.
 const NTK_URL = 'http://localhost:' + (parseInt(process.env.NTK_PORT, 10) || 9001);
+
+// Open a link from the page in the user's browser - only web and mail
+// links (2026-12-19). shell.openExternal hands any URL to macOS, so a
+// shared patch's link to file://, smb:// or an app's own scheme
+// (vscode://, ...) could open local files or start apps.
+function openLinkExternally(url) {
+	var scheme = String(url || '').split(':')[0].toLowerCase();
+	if(scheme === 'http' || scheme === 'https' || scheme === 'mailto') {
+		shell.openExternal(url);
+	}
+	else {
+		console.log('Not opening a ' + scheme + ': link from the page');
+	}
+}
 const ntk = require('./netlabServer.js')();
 const WiThrottleModel = require('./modules/nlHardware/WiThrottleModel.js');
 
@@ -589,8 +603,16 @@ app.on('ready', function() {
   // browser, not get silently denied (Electron's default for
   // window.open/target=_blank) or load inside a chromeless BrowserWindow.
   mainWindow.webContents.setWindowOpenHandler(function(details) {
-	  shell.openExternal(details.url);
+	  openLinkExternally(details.url);
 	  return {action: 'deny'};
+  });
+  // A link without target=_blank (an HTML or Text widget's) would load
+  // in NTK's own window and replace the patch - open it in the browser
+  // instead, and stay on NTK.
+  mainWindow.webContents.on('will-navigate', function(event, url) {
+	  if(url.indexOf(NTK_URL) === 0) { return; }
+	  event.preventDefault();
+	  openLinkExternally(url);
   });
 
   // "Save changes?" when the window closes (Cmd+Q or the close button)
