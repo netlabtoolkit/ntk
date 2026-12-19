@@ -188,6 +188,20 @@ class _ActiveLowPWM:
         self._io.deinit()
 
 
+def forget_grove_sensor(catalog, sensor_id):
+    """A sensor whose read failed: if a rescan can find it again (pins.py
+    marks those "rescan"), drop it from the catalog, so the next ask -
+    GroveIn's every 6 s, or the interpreter's retry - finds it and sets
+    it up afresh. Without this a sensor unplugged and plugged back in
+    kept its old driver object, set up for a chip that had since lost
+    power (2026-12-19). Returns True if it was dropped."""
+    entry = catalog.get(sensor_id)
+    if entry is None or not entry.get("rescan"):
+        return False
+    del catalog[sensor_id]
+    return True
+
+
 def rescan_grove_sensors():
     """Run grove_rescan, if there is one, and say what it found."""
     if grove_rescan is None:
@@ -1564,6 +1578,9 @@ class FirmataServer:
                 # _apply_pin_mode's except clause).
                 print("Grove sensor", sensor_id, "read failed:", e)
                 self._send_grove_status(sensor_id, GROVE_STATUS_ERROR)
+                if forget_grove_sensor(self.grove_sensor_catalog, sensor_id):
+                    self._unsubscribe_grove_sensor(sensor_id)
+                    continue
             subscription["last_ms"] = now_ms
 
         if self._encoder_auto_report:

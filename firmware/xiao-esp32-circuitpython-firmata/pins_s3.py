@@ -296,11 +296,19 @@ def _probe_light(at_boot):
     _light_i2c = board.I2C()
     _light_sensor = adafruit_tsl2561.TSL2561(_light_i2c, address=0x29)
 
+    # The TSL2561 starts switched off whenever it gets power, so a sensor
+    # unplugged and plugged back in between two reads reads 0 for good
+    # (Phil, 2026-12-19). One register read per reading to check.
+    def _awake():
+        if not _light_sensor.enabled:
+            _light_sensor.enabled = True
+        return _light_sensor
+
     def _make_tsl2561_read(mode):
         if mode == _TSL2561_MODE_INFRARED:
-            read = lambda: [min(_TSL2561_WIRE_MAX, _light_sensor.infrared)]
+            read = lambda: [min(_TSL2561_WIRE_MAX, _awake().infrared)]
         elif mode == _TSL2561_MODE_FULL_SPECTRUM:
-            read = lambda: [min(_TSL2561_WIRE_MAX, _light_sensor.broadband)]
+            read = lambda: [min(_TSL2561_WIRE_MAX, _awake().broadband)]
         else:
             # Visible/lux is the default (see firmata_server.py's
             # needs_mode handling for what happens with no mode byte at
@@ -319,7 +327,7 @@ def _probe_light(at_boot):
             # case actually comes up in practice; a bright-light test
             # that reads 0 would confirm it's hitting the saturation
             # case, not genuine darkness.
-            read = lambda: [min(_TSL2561_WIRE_MAX, _light_sensor.lux or 0)]
+            read = lambda: [min(_TSL2561_WIRE_MAX, _awake().lux or 0)]
         return read, None
 
     GROVE_SENSOR_CATALOG[3] = {
@@ -556,7 +564,13 @@ def scan_grove_sensors(at_boot=False):
         try:
             found.append(probe(at_boot))
         except Exception:
-            pass
+            continue
+        # Found by a probe, so a rescan can find it again: if its reads
+        # start failing (unplugged), firmata_server.forget_grove_sensor
+        # drops it, and the next ask sets it up afresh - a replugged
+        # sensor has lost the setup its probe gave it.
+        if sensor_id in GROVE_SENSOR_CATALOG:
+            GROVE_SENSOR_CATALOG[sensor_id]["rescan"] = True
     return found
 
 

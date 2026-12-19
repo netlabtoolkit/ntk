@@ -3327,6 +3327,18 @@ class StandaloneInterpreter:
                             # the exact same catalog read functions.
                             print("standalone_interpreter: GroveIn", wid, "read failed:", e)
                             readings = None
+                            # Unplugged? Start it afresh once it answers
+                            # (firmata_server.forget_grove_sensor) - the
+                            # retry in tick() subscribes it again.
+                            if firmata_server.forget_grove_sensor(self._grove_catalog, int(_num(self.widgets[wid]['values'].get('sensor'), -1))):
+                                cleanup_fn = sub.get('cleanup')
+                                if cleanup_fn is not None:
+                                    try:
+                                        cleanup_fn()
+                                    except Exception:
+                                        pass
+                                self._grove_subscriptions.pop(wid, None)
+                                self._grove_missing.add(wid)
                         if readings is not None:
                             values = self.widgets[wid]['values']
                             for index, dst_field in reading_map.items():
