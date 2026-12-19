@@ -2757,11 +2757,18 @@ body.ntk-monitoring .monitorBlockOverlay {
         box-sizing: border-box;
         overflow: hidden;
 
+        // Six lines, as on the board's OLED (Display.js buildScreen);
+        // the board's own three status lines dimmed. 7px fits the
+        // OLED's 21 characters across (with the tighter spacing).
+        padding: 4px 2px;
         .oledLine {
             font-family: monospace;
-            font-size: 9px;
+            font-size: 7px;
+            letter-spacing: -0.5px;
             line-height: 14px;
+            height: 14px;
             color: #7CFC7C;
+            &.oledstatus { color: #3f8a3f; }
             // pre, not nowrap: keeps leading/repeated spaces as the OLED
             // shows them - e.g. the space <1+> puts in front of a zero,
             // which nowrap collapsed, so the preview line still shifted.

@@ -1,10 +1,10 @@
 # Display
 
-Show up to three lines of text or numbers on a small OLED screen attached to your device.
+Show up to four lines of text or numbers on a small OLED screen attached to your device.
 
 <img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the status dot is green with Ok, and bars show Temp 24 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
 
-The Display widget takes whatever is wired into its three inlets (a sensor reading, a count, a piece of text) and writes it to an OLED display on a WiFi-connected board. Each line can have a label in front of the value and a unit after it, so a bare `23.50` becomes `Temp: 23.50 C`. Use it to read out sensor values, show a clock, or give a standalone project a status screen.
+The Display widget takes whatever is wired into its four inlets (a sensor reading, a count, a piece of text) and writes it to an OLED display on a WiFi-connected board. Each line can have a label in front of the value and a unit after it, so a bare `23.50` becomes `Temp: 23.50 C`. Use it to read out sensor values, show a clock, or give a standalone project a status screen.
 
 Display needs a board running NTK's CircuitPython Firmata firmware, which is included with your NTK download (the `CircuitPython/` folder, with a folder and setup readme for each board), connected over **Network** (WiFi). The screen is a 128x64 SSD1306 OLED on the board's I2C connection, such as the one built into the Seeed XIAO expansion board, or a separate OLED module on a Grove cable. A board running standard Arduino Firmata does not understand the Display widget.
 
@@ -20,8 +20,8 @@ Display needs a board running NTK's CircuitPython Firmata firmware, which is inc
 
 ## How it works
 
-- **Wire something into an inlet.** There are three, top to bottom: **line 1**, **line 2**, **line 3**. Each takes a number or text.
-- **The widget body is a preview.** It shows the three lines exactly as they will be sent, so you can build and check the whole readout with no board connected.
+- **Wire something into an inlet.** There are four, top to bottom: **line 1** to **line 4**. Each takes a number or text.
+- **The widget body is a preview of the screen.** It shows all six lines as the board lays them out: the board's own status on top, dimmed (its name or IP, and whether the widget is on), then your lines, exactly as they will be sent. So you can build and check the whole readout with no board connected.
 - **Tick the checkbox** on the right edge to send the lines to the board. From then on the screen follows the widget as the values change.
 - **Numbers are shown with a fixed number of decimal places** (2 by default), so a line doesn't change width as its value changes. Text is shown as it arrives.
 
@@ -38,9 +38,11 @@ The OLED has six lines. The board uses the top three for its own status, and the
 | 5 | Display widget **line 2** |
 | 6 | Display widget **line 3** |
 
+**Line 4 borrows a status line.** While the widget's line 4 has something to show, its four lines fill screen lines 3 to 6, and the WiFi signal and mode line gives way. It comes back as soon as line 4 is empty again. Leave line 4 unused when you want to see what the board is doing.
+
 A line holds roughly 21 characters. Anything longer runs off the right edge, so keep labels short.
 
-The widget's three lines stay blank until a patch with an active Display widget is running.
+The widget's lines stay blank until a patch with an active Display widget is running.
 
 ## Formatting a line
 
@@ -55,9 +57,9 @@ Between the prepend and append fields the panel shows the line's current value, 
 
 ## The format field
 
-Each line also has an optional **format** field. When it is filled in, it replaces that line's prepend, value and append, and it can use any of the widget's three inputs, not only its own.
+Each line also has an optional **format** field. When it is filled in, it replaces that line's prepend, value and append, and it can use any of the widget's four inputs, not only its own.
 
-**The number in a placeholder is the input, not the line.** `<2>` always means "whatever is wired into the second inlet", whichever line's format field it is typed into. So line 1 can show input 3, and one line can show all three inputs.
+**The number in a placeholder is the input, not the line.** `<2>` always means "whatever is wired into the second inlet", whichever line's format field it is typed into. So line 1 can show input 3, and one line can show all four inputs.
 
 | Placeholder | Shows | Input 5 | Input -5 | Input 0 |
 |---|---|---|---|---|
@@ -101,7 +103,7 @@ Line 2 then reads `Step  0`, and briefly `Step +1` or `Step -1` as the knob clic
 <img src="images/display-more.png" width="198" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; line 3 empty; each line with a blank checkbox and a format field">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
-- **line 1 / line 2 / line 3** — the prepend, append, decimals, blank and format settings described above.
+- **line 1 to line 4** — the prepend, append, decimals, blank and format settings described above.
 
 ## Notes
 
@@ -111,7 +113,7 @@ Line 2 then reads `Step  0`, and briefly `Step +1` or `Step -1` as the knob clic
 - **Nothing appears on the screen.** Check that the checkbox is ticked and that the board's own three status lines are showing. If those are blank too, the board isn't finding the OLED.
 - **A number shows too many or too few digits.** Change **decimals** for that line.
 - **A value appears twice.** It is on its own line and also inside another line's format. Tick **blank** on its own line.
-- **A format shows nothing, or the wrong value.** The number in `<1>`, `<2>`, `<3>` picks the inlet, not the line. Check which inlet the value is wired into.
+- **A format shows nothing, or the wrong value.** The number in `<1>` to `<4>` picks the inlet, not the line. Check which inlet the value is wired into.
 - **A line jumps sideways when its value goes negative.** Use `<1+>` (with that inlet's number) so the value always has a sign or a space in front of it.
 - **WiFi gets worse with the XIAO expansion board attached.** An OLED board stacked directly on the XIAO sits close to its antenna and can shorten its range. If the connection drops, move the board closer to the access point, or use a XIAO with an external antenna.
 

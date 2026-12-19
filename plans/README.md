@@ -506,6 +506,13 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
+- **Bigger displays** — the Display widget works with any screen a
+  board can drive (128x128 OLED, color TFTs on the ESP32 family): the
+  board says what screen it has, the preview draws it, lines fill what
+  fits. Plan (Phil, 2026-12-19); first step BUILT - the preview is
+  drawn from a screen profile, OLED only:
+  [bigger-displays.md](bigger-displays.md).
+
 - **DONE (#135, d778ee6)** ~~Saving shouldn't reload the patch~~ — after the workshop (found
   2026-12-10): a save (`saveCurrentPatch` -> nlMultiClientSync's
   `loadPatch` -> `setMaster`) sends the whole patch back to every

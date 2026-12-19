@@ -1108,7 +1108,7 @@ def _eval_concat(values, state, now):
 
 
 def _display_value_text(values, n, places=None):
-    """Input n (1-3) as Display shows it: (text, is_number). A number is
+    """Input n (1-4) as Display shows it: (text, is_number). A number is
     given a fixed count of decimal places, set per line in the widget
     (line<n>Decimals; 2 if missing or unusable, capped at 4), matching
     Display.js's formatValue() on the live-connection side - see that
@@ -1158,8 +1158,8 @@ def _display_with_sign(text):
 
 
 def _display_format(fmt, values):
-    """A Display line's format: <1> <2> <3> are its three inputs."""
-    return _fill_format(fmt, '123', lambda n, places: _display_value_text(values, n, places))
+    """A Display line's format: <1> to <4> are its four inputs."""
+    return _fill_format(fmt, '1234', lambda n, places: _display_value_text(values, n, places))
 
 
 def _fill_format(fmt, digits, value_text):
@@ -1209,11 +1209,9 @@ def _fill_format(fmt, digits, value_text):
 def _eval_display(values, state, now):
     # Ported from Display.js's own per-line compose (prepend + value +
     # append, or the line's format string if it has one) - see that file
-    # for the live-connection equivalent. Three lines only (in1-in3),
-    # matching the widget's three inlets and the OLED's own line 3-5
-    # budget (see oled_display.py's module docstring) - lines 1-2 are
-    # reserved for system status.
-    for i in (1, 2, 3):
+    # for the live-connection equivalent. Four lines (in1-in4); see
+    # oled_display.set_lines() for where a 4th line goes on the screen.
+    for i in (1, 2, 3, 4):
         # The widget's per-line "blank" checkbox - nothing on this line,
         # whatever is wired into its inlet (an inlet that only feeds
         # another line's format).
@@ -2507,7 +2505,7 @@ class StandaloneInterpreter:
         # value is just whatever was last wired in. Nothing can change
         # an unwired input on the board, so emptying it once here is
         # enough.
-        unwired_inputs = {'Display': ('in1', 'in2', 'in3'),
+        unwired_inputs = {'Display': ('in1', 'in2', 'in3', 'in4'),
                           'Concat': ('in1', 'in2', 'in3', 'in4')}
         for wid, w in self.widgets.items():
             fields = unwired_inputs.get(w['typeID'])
@@ -3395,7 +3393,7 @@ class StandaloneInterpreter:
                 _, wid = step
                 w = self.widgets[wid]
                 values = w['values']
-                lines = [values.get('line1Text', ''), values.get('line2Text', ''), values.get('line3Text', '')]
+                lines = [values.get('line1Text', ''), values.get('line2Text', ''), values.get('line3Text', ''), values.get('line4Text', '')]
                 state = w['state']
                 if lines != state.get('display_last_lines') and (now - state.get('display_last_sent', 0.0)) >= _DISPLAY_MIN_INTERVAL_S:
                     state['display_last_lines'] = list(lines)
