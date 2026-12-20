@@ -492,9 +492,11 @@ and shipped. Its historical step-by-step plan is at
   16 MB flash and 8 MB PSRAM) in the classic Nano pinout, so most of the
   XIAO firmware carries over. Needs its own pin table (`pins_nano.py`),
   detected by `board.board_id` first: `pins.py`'s D3 analog probe would
-  wrongly pick the XIAO S3 table on a Nano. Decide the board LED: the
-  single LED is D13, shared with SPI SCK, and the RGB LED is active-low;
-  D11 is MOSI here, so the XIAO default can't carry over. Also to settle:
+  wrongly pick the XIAO S3 table on a Nano. NTK's status light is the
+  **RGB LED** (Phil, 2026-12-20; active-low, and CircuitPython's own
+  status LED), not the single D13 LED, which is shared with SPI SCK.
+  Still to decide: which pin a new output widget defaults to (D11 is
+  MOSI here, so the XIAO default can't carry over). Also to settle:
   CircuitPython has two builds (`arduino_nano_esp32s3` and
   `_inverted_statusled`), it ships with Arduino's bootloader rather than
   a UF2 drive (installing goes into `load_board.py` and Set Up Board),
