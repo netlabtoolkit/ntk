@@ -487,6 +487,20 @@ and shipped. Its historical step-by-step plan is at
   lock fix. The watchdog's new timeout check doesn't affect us (both
   `code.py` files set `timeout` before `mode`).
 
+- **Arduino Nano ESP32** — support it as an NTK board (Phil,
+  2026-12-20); issue #167. Same chip as the XIAO S3 (ESP32-S3, with
+  16 MB flash and 8 MB PSRAM) in the classic Nano pinout, so most of the
+  XIAO firmware carries over. Needs its own pin table (`pins_nano.py`),
+  detected by `board.board_id` first: `pins.py`'s D3 analog probe would
+  wrongly pick the XIAO S3 table on a Nano. Decide the board LED: the
+  single LED is D13, shared with SPI SCK, and the RGB LED is active-low;
+  D11 is MOSI here, so the XIAO default can't carry over. Also to settle:
+  CircuitPython has two builds (`arduino_nano_esp32s3` and
+  `_inverted_statusled`), it ships with Arduino's bootloader rather than
+  a UF2 drive (installing goes into `load_board.py` and Set Up Board),
+  OLED and Grove move to A4/A5, and whether it shares the XIAO firmware
+  folder or gets its own.
+
 - **Board clock** — every board keeps the time with no clock chip:
   NTK sets the chip's own clock from the Mac on connect (and writes the
   PCF8563 when fitted, replacing `test_rtc.py`); standalone falls back
