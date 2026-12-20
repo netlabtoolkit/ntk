@@ -657,3 +657,16 @@ and shipped. Its historical step-by-step plan is at
   (not the advertised 0.1 s), better than small LLMs on judgements;
   commands with free values ("blink 12 times") suit LLM tool calling
   instead. Plan only.
+- **Tone** — play a pitch on a passive buzzer or piezo on a board pin
+  (Phil, 2026-12-13); issue #164. Unlike AnalogOut, which sets the duty
+  cycle at a fixed 1000 Hz, Tone sets the frequency, with the duty at
+  50% while playing: a pitch inlet (0-1023 mapped to a Hz range in the
+  more panel), a play inlet, a beep length, and trigger / next so a
+  Sequence can play a tune. Plays the same square wave through the
+  computer's speakers with no board connected. Board side: a new NTK
+  message (Network only) and `PWMOut(..., variable_frequency=True)`,
+  in standalone patches too; each Tone takes a whole PWM timer on the
+  ESP32, and on the Pico the paired pin can't do other PWM. Still to
+  decide: melodies (note names / MIDI numbers) or feedback sounds,
+  whether the computer stays silent once a board is connected, and
+  volume (likely none: loudness is left to the hardware). Plan only.
