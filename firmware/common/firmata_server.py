@@ -1077,6 +1077,12 @@ class FirmataServer:
         # next write.
         if mode == SERVO and pin.mode == SERVO and pin.io is not None:
             return
+        # Same for OUTPUT on the board LED: rebuilding it for every value
+        # (an NTK that re-sends the mode with each write) floods the Pico
+        # W's WiFi chip, where that LED lives, until WiFi stalls
+        # (2026-12-21).
+        if mode == OUTPUT and pin.status_led and pin.mode == OUTPUT and pin.io is not None:
+            return
         # A pin an encoder is using: ANALOG/IGNORE are what NTK sends
         # for every analog-capable pin at connect whether the patch uses
         # it or not, so those must not take the pin away. Any other mode

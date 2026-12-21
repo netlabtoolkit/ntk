@@ -679,6 +679,9 @@ module.exports = function(five) {
 					self.set(field, value, modeRequested);
 				}, 500);
 			}
+			else {
+				field = this.resolvePin(field);
+			}
 			if(this.inputs[field] != undefined) {
 
 				if(parseInt(this.inputs[field].value, 10) !== parseInt( value, 10 )) {
@@ -699,6 +702,17 @@ module.exports = function(five) {
 			return this;
 		},
 		/**
+		 * resolvePin - the pin name "LED" means the board's own LED, so
+		 * one patch blinks on any board (Phil, 2026-12-21): the pin the
+		 * firmware names ("[led D24]" after its name, NetworkModel.js),
+		 * else D11 for a network board (the XIAO's) or D13 over Serial.
+		 */
+		resolvePin: function(field) {
+			var up = String(field).toUpperCase();
+			if(up !== 'LED') { return up; }
+			return this.ledPin || this.defaultLedPin || 'D13';
+		},
+		/**
 		 * canDim - does the board say this output pin can do PWM? False
 		 * for a pin it reports without PWM (the Pico W's LED, on the
 		 * WiFi chip - firmata_server.py's status_led_dimmable). True
@@ -717,7 +731,9 @@ module.exports = function(five) {
 		// these on and off (utils/BoardLed.js in the app).
 		onOffPins: function() {
 			var self = this;
-			return Object.keys(this.outputs).filter(function(field) { return !self.canDim(field); });
+			var pins = Object.keys(this.outputs).filter(function(field) { return !self.canDim(field); });
+			if(pins.indexOf(this.resolvePin('LED')) !== -1) { pins.push('LED'); }
+			return pins;
 		},
 		setHardwarePin: function(field, value, modeRequested) {
 			field = field.toUpperCase();
@@ -810,7 +826,6 @@ module.exports = function(five) {
 		},
 		setIOMode: function setPinMode(pin, mode, extraOptions) {
 			pin = pin.toUpperCase();
-			if(mode === 'PWM' && !this.canDim(pin)) { mode = 'OUTPUT'; }
 
 			// The device connection (and the Firmata handshake after it)
 			// can take several seconds - a request to switch a pin's mode
@@ -861,6 +876,11 @@ module.exports = function(five) {
 				setTimeout(retry, 500);
 				return;
 			}
+
+			// "LED" -> this board's LED pin, now that it's connected and
+			// has said which one (resolvePin).
+			pin = this.resolvePin(pin);
+			if(mode === 'PWM' && !this.canDim(pin)) { mode = 'OUTPUT'; }
 
 			if(mode === 'GROVE_SENSOR') {
 				// Not a real pin - "pin" here is a GroveIn catalog id
@@ -1032,6 +1052,15 @@ module.exports = function(five) {
 				}
 				else if(mode === 'OUTPUT') {
 					var pinExists = this.outputs[pin] !== undefined;
+					// Only when the pin isn't an output already, like the
+					// PWM and SERVO branches: setHardwarePin() calls this on
+					// every write. Re-sending the mode for every value of an
+					// AnalogOut on the Pico W's LED (on/off only, on the
+					// WiFi chip) rebuilt that pin each time and choked the
+					// board's WiFi until it dropped NTK (2026-12-21).
+					if(pinExists && this.outputs[pin].pin && this.outputs[pin].pin.mode === this.PINMODES.OUTPUT && this.outputs[pin].pin.on) {
+						return;
+					}
 					if(pinExists) {
 						var hardwarePin = parseInt(pin.substr(1),10);
 						var boardIO = this.board.io;

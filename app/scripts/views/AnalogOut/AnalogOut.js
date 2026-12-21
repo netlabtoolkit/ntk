@@ -341,13 +341,11 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, BoardLed){
         // "in" value looks like it jumps straight to bright and then
         // barely changes for the rest of the dial's range unless
         // compressed like this.
-        // The board pin this widget is cabled to, e.g. "D24".
+        // The board pin this widget writes to, e.g. "D24". Not from
+        // this.sources: a cable into this widget is in there too, as
+        // out -> in, and was taken for the pin (2026-12-21).
         hardwarePin: function() {
-            for (var i = 0; i < this.sources.length; i++) {
-                var map = this.sources[i].map;
-                if (map && map.sourceField === 'out' && map.destinationField) { return String(map.destinationField); }
-            }
-            return this.model.get('outputMapping') || '';
+            return String(this.model.get('outputMapping') || '');
         },
         // Sets onOffPin (the body's "on/off" tag, the more panel's note)
         // and returns it.
