@@ -2415,6 +2415,11 @@ class StandaloneInterpreter:
                 if type_id in HARDWARE_INPUT_TYPES:
                     hw_in_mappings[view_wid] = m
                 elif type_id in HARDWARE_OUTPUT_TYPES:
+                    # The pin name "LED" is this board's own LED (D11 on
+                    # the XIAO, D24 on the Pico), as NTK resolves it live.
+                    dest = m['map'].get('destinationField')
+                    if str(dest).upper() == 'LED':
+                        m['map']['destinationField'] = firmata_server.status_led_name or 'D11'
                     hw_out_mappings[view_wid] = m
                 elif type_id == 'Display':
                     # Marks "actively mapped to a device" same as

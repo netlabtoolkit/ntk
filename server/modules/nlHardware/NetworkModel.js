@@ -219,6 +219,12 @@ module.exports = function(attributes) {
 				});
 
 				self.board.on("ready", function() {
+					// The board's LED pin, for the "LED" pin name
+					// (StandardFirmataModel.resolvePin). Firmware before
+					// 2.0.0-alpha.5 doesn't say: those are XIAOs, D11.
+					var ledMatch = /\[led\s+(D?\d+)\]/i.exec((io.firmware && io.firmware.name) || '');
+					self.ledPin = ledMatch ? ledMatch[1].toUpperCase() : null;
+					self.defaultLedPin = 'D11';
 					self.connected = true;
 					self.addDefaultPins.call(self);
 					self.emit('connected', {host: networkHost, port: networkPort});

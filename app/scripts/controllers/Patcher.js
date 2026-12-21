@@ -33,9 +33,8 @@ define([
     'utils/StandaloneCompatibility',
     'utils/MacroFlatten',
     'utils/PatchFormat',
-    'utils/BoardLed',
 ],
-function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat, BoardLed){
+function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat){
 
 	var PatcherController = function(region) {
 		this.parentRegion = region;
@@ -2226,11 +2225,12 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				}
 				else if(widgetType === 'AnalogOut') {
 					// The board's own LED, so a new AnalogOut shows something
-					// with nothing wired to the board (Phil, 2026-12-18): D11
-					// on the XIAO, D24 on the Pico 2 W, as the board said
-					// (utils/BoardLed, 2026-12-21). Taken already? The field
-					// starts empty.
-					var defaultMapping = BoardLed.pinFor(window.app.defaultDevice);
+					// with nothing wired to the board (Phil, 2026-12-18). The
+					// pin name "LED" is whichever pin that is on the board it
+					// connects to - D11 on the XIAO, D24 on the Pico 2 W, D13
+					// over Serial (StandardFirmataModel.resolvePin,
+					// 2026-12-21). Taken already? The field starts empty.
+					var defaultMapping = 'LED';
 
 					var existingMapping = this.existingMappingExists(defaultMapping, "ArduinoUno" );
 
@@ -2306,8 +2306,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					return newWidget;
 				}
 				else if(widgetType === 'DigitalOut') {
-					// The board's own LED, as AnalogOut (utils/BoardLed).
-					var defaultMapping = BoardLed.pinFor(window.app.defaultDevice);
+					// The board's own LED ("LED"), as AnalogOut.
+					var defaultMapping = 'LED';
 
 					var existingMapping = this.existingMappingExists(defaultMapping, "ArduinoUno" );
 
