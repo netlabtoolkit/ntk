@@ -32,8 +32,9 @@ define([
     'views/GroveIn/GroveIn',
     'utils/StandaloneCompatibility',
     'utils/MacroFlatten',
+    'utils/PatchFormat',
 ],
-function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten){
+function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat){
 
 	var PatcherController = function(region) {
 		this.parentRegion = region;
@@ -740,6 +741,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			var snapshot = this.copyOf([macro]),
 				name = macro.model.get('title') || 'Macro';
 			snapshot.ntkMacro = 1;
+			PatchFormat.stamp(snapshot);
 			snapshot.name = name;
 			window.ntkElectron.saveMacroFile({
 				defaultName: name.replace(/[\\/:*?"<>|]/g, '-') + '.ntkmacro',
@@ -769,6 +771,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			try { snapshot = JSON.parse(text); } catch(e) { snapshot = null; }
 			if(!snapshot || snapshot.ntkSelection !== 1) {
 				this.showToast((name || 'That file') + " isn't an NTK macro");
+				return;
+			}
+			var tooNew = PatchFormat.tooNew(snapshot);
+			if(tooNew) {
+				window.alert(tooNew.replace('This patch', 'This macro'));
 				return;
 			}
 			this.pasteWidgets(snapshot);
@@ -3282,6 +3289,18 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 
 		loadPatch: function(JSONString, save) {
+			// A patch from a newer NTK (PatchFormat): say so and leave the
+			// canvas as it is. Saving stays off until another patch loads,
+			// so the newer patch's file isn't overwritten by this NTK.
+			var parsed;
+			try { parsed = JSON.parse(JSONString); } catch(e) { parsed = null; }
+			var tooNew = PatchFormat.tooNew(parsed && parsed.ntkPatch ? parsed.ntkPatch : parsed);
+			if(tooNew) {
+				window.app.patchTooNew = tooNew;
+				window.alert(tooNew + ' Saving is off until you open or clear another patch, so the file is kept as it is.');
+				return;
+			}
+			window.app.patchTooNew = null;
 			// No mapping syncs while the patch is half torn down / half
 			// built - each would hand the server a partial list, and it
 			// closes any device connection the list doesn't mention. One
@@ -3450,8 +3469,9 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
       // kept under ntkPatch (PatchLoader.loadJSON).
       var flat = MacroFlatten.flatten(patch);
       if(flat.flattened || flat.widgets.length !== patch.widgets.length) {
-        patch = {widgets: flat.widgets, mappings: flat.mappings, ntkPatch: JSON.parse(JSON.stringify(patch))};
+        patch = {widgets: flat.widgets, mappings: flat.mappings, ntkPatch: PatchFormat.stamp(JSON.parse(JSON.stringify(patch)))};
       }
+      PatchFormat.stamp(patch);
 
 			this.downloadPatchAsFile(patch, 'standalone_patch.json');
     },
@@ -3517,7 +3537,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					widgets: this.widgetModels.toJSON(),
 					mappings: this.widgetMappings,
 				}),
-				patch = {widgets: flat.widgets, mappings: flat.mappings};
+				patch = PatchFormat.stamp({widgets: flat.widgets, mappings: flat.mappings});
 
 			// An empty canvas is a deliberate way to ERASE the device's
 			// standalone patch entirely, added 2026-09-23 - reuses this

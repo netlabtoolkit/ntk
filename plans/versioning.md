@@ -57,7 +57,7 @@ Yes, before a major launch. Proposed:
   - It ignores pre-releases (`!r.prerelease`). Keep that for full releases; a beta install (its own version has a `-`) also counts pre-releases newer than itself.
 - **Packaging** (`buildScripts/packageElectron.js`): zip and DMG names already carry the version (`NTK-2.0.0-beta.1-mac-arm64.zip`). Check what `CFBundleShortVersionString` gets for a pre-release version - Apple expects three integers there - and pass `appVersion: 2.0.0` with the full `2.0.0-beta.1` as `buildVersion` if a suffix causes trouble.
 - **Firmware stamp**: `packageElectron.js` writes the app version into `code.py` for the OLED; add the firmware's own version beside it.
-- **Patch format**: write `"format": 1` on save (`SocketAdapter.js`), check it on load (`PatchLoader`).
+- **Patch format**: BUILT 2026-12-21 - `utils/PatchFormat.js` (FORMAT 1) stamps `format` and `ntkVersion` on Save, Export (and its `ntkPatch`), Push, Import and macro files; `Patcher.loadPatch` and Import Macro refuse a higher format, and Save stays off while such a patch is open; the board's `standalone_interpreter.py` (`PATCH_FORMAT`) refuses one too.
 - **Release workflow**: tags `v2.0.0-beta.1`, `--prerelease` for betas; release notes per version as now (`plans/release-notes-*.md`).
 - **Website**: the Download page and `[ntk_release_notes]` show the latest full release only; betas only on the beta page.
 - **About / version line**: show "NTK 2.0.0" (and the board firmware version when connected).

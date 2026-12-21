@@ -98,6 +98,6 @@ The board also prints its firmware version when it starts - `Firmware build: 2.0
 ## Troubleshooting
 
 - **Push says a widget is unsupported** - that widget needs NTK running (see [Which widgets work](#Which-widgets-work)). Remove it, or keep the patch on the computer.
-- **The board doesn't run the patch** - look at its serial console in Thonny. It prints `Standalone patch present but rejected:` and the reason - usually a widget it doesn't know, which means its firmware is older than your NTK (see [Keeping the firmware up to date](#Keeping-the-firmware-up-to-date)). A patch copied by hand must be named exactly `standalone_patch.json`, next to `code.py`.
+- **The board doesn't run the patch** - look at its serial console in Thonny. It prints `Standalone patch present but rejected:` and the reason - usually a widget it doesn't know, or `Patch from a newer NTK`, which both mean its firmware is older than your NTK (see [Keeping the firmware up to date](#Keeping-the-firmware-up-to-date)). A patch copied by hand must be named exactly `standalone_patch.json`, next to `code.py`.
 - **Push, Pull or Monitor can't reach the board** - check the Add Widgets panel's Device is **Network** with the board's address, and that the computer and the board are on the same WiFi network.
 - **Monitor connects but nothing updates** - the canvas doesn't match the patch on the board. Pull it, then Monitor again.

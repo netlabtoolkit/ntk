@@ -146,6 +146,9 @@ GROVE_RETRY_S = 6.0
 
 HARDWARE_INPUT_TYPES = frozenset(['AnalogIn', 'DigitalIn'])
 HARDWARE_OUTPUT_TYPES = frozenset(['AnalogOut', 'DigitalOut', 'Servo'])
+# The patch-file format this interpreter reads - see load().
+PATCH_FORMAT = 1
+
 # Display is deliberately NOT in HARDWARE_OUTPUT_TYPES above - it has no
 # pin (its mapping's destinationField is meaningless, see DISPLAY_TEXT_
 # REQUEST in firmata_server.py), so it needs its own 'display_out' step
@@ -2186,6 +2189,19 @@ class StandaloneInterpreter:
         self._dcc_connections = {}  # (host, port) -> withrottle.Connection
 
     def load(self, patch):
+        # The patch-file format (plans/versioning.md): a patch from a
+        # newer NTK may mean something this interpreter would get wrong,
+        # so it isn't run. No format means 1. Keep PATCH_FORMAT in step
+        # with FORMAT in NTK's utils/PatchFormat.js.
+        try:
+            fmt = int((patch or {}).get('format', 1))
+        except (TypeError, ValueError):
+            fmt = 1
+        if fmt > PATCH_FORMAT:
+            self.error = "Patch from a newer NTK (%s, patch format %d; this firmware reads %d) - update the board's firmware" % (
+                (patch or {}).get('ntkVersion', '?'), fmt, PATCH_FORMAT)
+            self.loaded = False
+            return False
         widgets = (patch or {}).get('widgets', [])
         mappings = (patch or {}).get('mappings', [])
         # GroveIn's type was GroveSensor until 2.0.0-alpha.5: a patch

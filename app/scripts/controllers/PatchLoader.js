@@ -1,7 +1,8 @@
 define([
 	'application',
+	'utils/PatchFormat',
 ],
-function(app){
+function(app, PatchFormat){
 
 	var PatchLoader = function(options) {
 		this.serverAddress = options.serverAddress,
@@ -36,7 +37,7 @@ function(app){
 				window.app.vent.trigger('savePatchToServer', {collection: widgets, mappings: mappings});
 			}
 			else {
-				window.app.vent.trigger('loadPatchFileToServer', {widgets: widgets, mappings: mappings});
+				window.app.vent.trigger('loadPatchFileToServer', PatchFormat.stamp({widgets: widgets, mappings: mappings}));
 			}
 
 			this.addToPatch(widgets, mappings);

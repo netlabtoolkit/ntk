@@ -1,7 +1,8 @@
 define([
 	'IpcSocket',
+	'utils/PatchFormat',
 ],
-function( IpcSocket ) {
+function( IpcSocket, PatchFormat ) {
 	'use strict';
 
 	var SocketAdapter = function() {
@@ -93,6 +94,9 @@ function( IpcSocket ) {
 					socket.once("server:patchSaved", function(result) {
 						finish(!!(result && result.ok));
 					});
+					// Nothing is written while a newer NTK's patch is open
+					// (savePatchToServer) - quitting goes ahead.
+					if(window.app.patchTooNew) { finish(true); return; }
 					setTimeout(function() { finish(false); }, 5000);
 					window.app.vent.trigger('ToolBar:savePatch');
 				});
@@ -330,10 +334,18 @@ function( IpcSocket ) {
 				var collection = options.collection,
 				mappings = options.mappings;
 
-				var saveConfig = {
+				// A patch from a newer NTK is open (Patcher.loadPatch): don't
+				// write over it. Answer as saved, so quitting isn't held up.
+				if(window.app.patchTooNew) {
+					if(window.app.Patcher && window.app.Patcher.Controller && window.app.Patcher.Controller.showToast) {
+						window.app.Patcher.Controller.showToast('Not saved: this patch is from a newer NTK');
+					}
+					return;
+				}
+				var saveConfig = PatchFormat.stamp({
 					widgets: collection.toJSON(),
 					mappings: mappings,
-				};
+				});
 				// Where the canvas is panned, so the patch opens there
 				// again (Patcher.restoreView).
 				var patcher = window.app.Patcher && window.app.Patcher.Controller;
