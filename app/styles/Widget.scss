@@ -927,14 +927,17 @@ body.ntk-monitoring .monitorBlockOverlay {
             // Two or three readings: a bar each, label and number above
             // it (GroveIn.js's updateReadingReadout). Drag one to fake
             // that reading.
-            .bars { display: block; }
+            // Room on the right for the numbers and a gap above
+            // inv/smo/eas (Phil, 2026-12-21: "the rest seems off").
+            .bars { display: block; padding: 0 3px 0 2px; margin-bottom: 4px; }
             .bar {
                 display: flex;
                 flex-wrap: wrap;
                 justify-content: space-between;
                 cursor: ew-resize;
-                margin-bottom: 1px;
-                line-height: 1.1;
+                margin-bottom: 2px;
+                line-height: 1;
+                &:last-child { margin-bottom: 0; }
             }
             .barTrack {
                 flex: 0 0 100%;
