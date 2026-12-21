@@ -1126,31 +1126,9 @@ def send_all(conn, data, on_wait=None):
         sent_total += n
 
 
-_RSSI_EVERY_S = 60   # idle only: a scan holds the board for about 0.7 s
-
-
-def _scan_rssi():
-    """Our network's signal from a WiFi scan, or None. wifi.radio.ap_info
-    raises NotImplementedError on the Pico 2 W (CircuitPython 10.3.1);
-    a scan took 0.7 s and kept the connection (2026-12-19)."""
-    me = os.getenv("NTK_WIFI_SSID")
-    best = None
-    try:
-        for n in wifi.radio.start_scanning_networks():
-            if n.ssid == me and (best is None or n.rssi > best):
-                best = n.rssi
-    except Exception as e:
-        print("(WiFi signal check failed:", e, ")")
-    try:
-        wifi.radio.stop_scanning_networks()
-    except Exception:
-        pass
-    return best
-
-
 def _print_rssi():
     if not _ap_mode_active:
-        print("(WiFi RSSI:", _scan_rssi(), ")")
+        print("(WiFi RSSI isn't available on the Pico 2 W)")
         return
     # Old note: wifi.radio.ap_info is disabled entirely on this board - hardware-
     # verified 2026-09-30 (Pico W/RP2040): not just the empty-message
@@ -1457,7 +1435,6 @@ def run_server():
     server_started_at = time.monotonic()
     reset_count_cleared = False
     last_wifi_check = time.monotonic()
-    last_rssi_scan = time.monotonic() - 50  # first scan 10 s after the server starts
     # A background device-status poll (see _serve_status_connection)
     # connects, gets one reply, and disconnects almost instantly -
     # without this, each one cycles this outer loop back around to
@@ -1535,16 +1512,6 @@ def run_server():
             if time.monotonic() - last_wifi_check > 5.0:
                 last_wifi_check = time.monotonic()
                 _check_wifi_still_connected()  # resets the board if the radio dropped - see its own docstring
-                # wifi.radio.ap_info isn't available here (see
-                # _scan_rssi); a scan stands in, once a minute, only
-                # with no NTK connected and no standalone patch running,
-                # since it holds the board for about 0.7 s.
-                if (not _ap_mode_active and _standalone is None and
-                        time.monotonic() - last_rssi_scan > _RSSI_EVERY_S):
-                    last_rssi_scan = time.monotonic()
-                    _rssi = _scan_rssi()
-                    if _rssi is not None:
-                        oled_display.set_status(rssi=_rssi)
             try:
                 conn, addr = server_socket.accept()
             except OSError:
