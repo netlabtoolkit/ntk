@@ -123,6 +123,16 @@ grove_rescan = None
 # when HIGH (status_led_active_low False). All None on a board without
 # a status LED in its pin table.
 status_led_pin = None
+# That pin's name in NTK's pin field ("D11" on the XIAO, "D24" on the
+# Pico 2 W). Sent to NTK with the firmware name and the status reply,
+# so a new AnalogOut or DigitalOut starts on this board's own LED
+# (Phil, 2026-12-20).
+status_led_name = None
+# False when the board LED can't be dimmed (the Pico W's, on the WiFi
+# chip). The capability report then leaves PWM and SERVO off that pin,
+# so NTK's AnalogOut switches it on at the middle of its range instead
+# of dimming it, without gamma (Phil, 2026-12-21).
+status_led_dimmable = True
 status_led_release = None
 status_led_reclaim = None
 status_led_active_low = True
@@ -280,7 +290,7 @@ DISPLAY_TEXT_REQUEST = 0x0B  # host -> device, JSON array of strings
 # widget state already covers those cases when NTK itself is that
 # other connection).
 DEVICE_STATUS_REQUEST = 0x0C  # host -> device, sent right after connecting, empty payload
-DEVICE_STATUS_REPLY = 0x0D  # device -> host, one byte: DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE
+DEVICE_STATUS_REPLY = 0x0D  # device -> host, status byte (DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE), then the board LED's pin name
 
 DEVICE_STATUS_WAITING = 1  # no standalone patch loaded
 DEVICE_STATUS_STANDALONE = 2  # a standalone patch is loaded (running or paused)
@@ -411,9 +421,11 @@ def encode_standalone_monitor_reply(wid, fields):
 
 def encode_device_status_reply(status):
     """One sysex message answering DEVICE_STATUS_REQUEST - status is
-    DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE. Single-byte
-    payload, no string encoding needed."""
-    return bytes([START_SYSEX, DEVICE_STATUS_REPLY, status & 0x7F, END_SYSEX])
+    DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE, then the board
+    LED's pin name in 7-bit ASCII (status_led_name; none if unset).
+    Older NTKs read only the status byte."""
+    name = (status_led_name or "").encode("ascii", "ignore")
+    return bytes([START_SYSEX, DEVICE_STATUS_REPLY, status & 0x7F] + [b & 0x7F for b in name] + [END_SYSEX])
 
 
 class _Pin:
@@ -804,6 +816,8 @@ class FirmataServer:
     def _send_query_firmware_response(self):
         data = [START_SYSEX, QUERY_FIRMWARE, FIRMATA_MAJOR_VERSION, FIRMATA_MINOR_VERSION]
         name = FIRMWARE_NAME + (" NTK " + FIRMWARE_BUILD if FIRMWARE_BUILD else "")
+        if status_led_name:
+            name += " [led %s]" % status_led_name
         for ch in name:
             code = ord(ch)
             data.append(code & 0x7F)
@@ -811,19 +825,28 @@ class FirmataServer:
         data.append(END_SYSEX)
         self._send(bytes(data))
 
+    def can_dim(self, index):
+        """Can this pin be dimmed (PWM)? Not the board LED where
+        status_led_dimmable is False."""
+        if index is None or index < 0 or index >= len(self.pins):
+            return False
+        pin = self.pins[index]
+        return not (pin.status_led and not status_led_dimmable)
+
     def _send_capability_response(self):
         data = [START_SYSEX, CAPABILITY_RESPONSE]
-        for pin in self.pins:
+        for i, pin in enumerate(self.pins):
             data.append(INPUT)
             data.append(1)
             data.append(OUTPUT)
             data.append(1)
             data.append(PULLUP)
             data.append(1)
-            data.append(PWM)
-            data.append(PWM_RESOLUTION_BITS)
-            data.append(SERVO)
-            data.append(14)
+            if self.can_dim(i):
+                data.append(PWM)
+                data.append(PWM_RESOLUTION_BITS)
+                data.append(SERVO)
+                data.append(14)
             if pin.analog_channel is not None:
                 data.append(ANALOG)
                 data.append(ADC_RESOLUTION_BITS)
@@ -1113,7 +1136,10 @@ class FirmataServer:
                             pin.io = _ActiveLowPWM(pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=65535))
                         else:
                             pin.io = pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=0)
-                    except (ValueError, RuntimeError):
+                    # The Pico W's LED is on the WiFi chip: PWMOut raises
+                    # TypeError ("not CywPin"), which crashed the board
+                    # before it was caught here (2026-12-21).
+                    except (ValueError, RuntimeError, TypeError):
                         pin.io = _OnOffPWM(self._board_led_out())
                         print("Board LED can't be dimmed on this board - it lights at half and above")
                 else:
@@ -1127,7 +1153,7 @@ class FirmataServer:
             # mode == ANALOG is deliberately not handled here - see
             # _handle_report_analog for why.
             # mode == IGNORE (0x7F) or anything else: leave the pin unclaimed.
-        except (ValueError, RuntimeError) as e:
+        except (ValueError, RuntimeError, TypeError) as e:
             # A pin can legitimately be unusable in a given mode on real
             # hardware (no PWM/LEDC channel free, not a valid pin for
             # this peripheral, etc.) - keep the connection alive instead
