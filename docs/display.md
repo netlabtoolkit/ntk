@@ -2,7 +2,7 @@
 
 Show up to four lines of text or numbers on a small OLED screen attached to your device.
 
-<img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the status dot is green with Ok, and bars show Temp 24 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
+<img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity, ticked, status Ok, with bars for Temp 24 and Humidity 41; its two outlets are wired into a ticked Display whose preview shows the board's status dimmed (ntk-device.local and controlled) and below it Temp: 23.50 C and Humidity: 41 %">
 
 The Display widget takes whatever is wired into its four inlets (a sensor reading, a count, a piece of text) and writes it to an OLED display on a WiFi-connected board. Each line can have a label in front of the value and a unit after it, so a bare `23.50` becomes `Temp: 23.50 C`. Use it to read out sensor values, show a clock, or give a standalone project a status screen.
 
@@ -39,6 +39,8 @@ The OLED has six lines. The board uses the top three for its own status, and the
 | 6 | Display widget **line 3** |
 
 **Line 4 borrows a status line.** While the widget's line 4 has something to show, its four lines fill screen lines 3 to 6, and the WiFi signal and mode line gives way. It comes back as soon as line 4 is empty again. Leave line 4 unused when you want to see what the board is doing.
+
+<img src="images/display-line4.png" width="248" alt="A Display with all four lines in use: the preview shows ntk-device.local and a blank IP line, dimmed, then Temp: 23.50 C, Humidity: 41 %, Window open and Fan on - the mode line has given way to line 1">
 
 A line holds roughly 21 characters. Anything longer runs off the right edge, so keep labels short.
 
@@ -100,7 +102,7 @@ Line 2 then reads `Step  0`, and briefly `Step +1` or `Step -1` as the knob clic
 
 ## Settings in the more panel
 
-<img src="images/display-more.png" width="198" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; line 3 empty; each line with a blank checkbox and a format field">
+<img src="images/display-more.png" width="270" alt="The Display more panel: Device Network, ip ntk-device.local, port 3030; line 1 with decimals 2, prepend Temp:, the value 23.50 and append C; line 2 with decimals 0, prepend Humidity:, the value 41 and append %; lines 3 and 4 with their format fields set to Window open and Fan on; each line with a blank checkbox">
 
 - **Device** — set this to **Network**, with the board's address and port (or use the left panel's default Device, which is applied to new hardware widgets automatically). Changing the device, address or port unticks the checkbox; tick it again to reconnect.
 - **line 1 to line 4** — the prepend, append, decimals, blank and format settings described above.

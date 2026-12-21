@@ -2,7 +2,7 @@
 
 Read sensor value(s) from a Grove sensor connected to your device.
 
-<img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the status dot is green with Ok, and bars show Temp 24 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
+<img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity, ticked, status Ok, with bars for Temp 24 and Humidity 41; its two outlets are wired into a ticked Display whose preview shows the board's status dimmed (ntk-device.local and controlled) and below it Temp: 23.50 C and Humidity: 41 %">
 
 The GroveIn widget reads a [Grove](https://wiki.seeedstudio.com/Grove_System/) sensor plugged into a WiFi-connected board, scales the reading(s), and sends them out its outlet(s). Use it for acceleration/tilt, distance, temperature & humidity, light, or the time of day, without writing any firmware yourself.
 
