@@ -698,8 +698,34 @@ module.exports = function(five) {
 
 			return this;
 		},
+		/**
+		 * canDim - does the board say this output pin can do PWM? False
+		 * for a pin it reports without PWM (the Pico W's LED, on the
+		 * WiFi chip - firmata_server.py's status_led_dimmable). True
+		 * while the capabilities aren't known yet.
+		 */
+		canDim: function(field) {
+			var output = this.outputs[String(field).toUpperCase()];
+			if(!output || !output.supportedModes) { return true; }
+			var pwm = this.PINMODES ? this.PINMODES.PWM : 3;
+			for(var i = 0; i < output.supportedModes.length; i++) {
+				if(output.supportedModes[i] == pwm) { return true; }
+			}
+			return false;
+		},
+		// Output pins the board reports without PWM: AnalogOut switches
+		// these on and off (utils/BoardLed.js in the app).
+		onOffPins: function() {
+			var self = this;
+			return Object.keys(this.outputs).filter(function(field) { return !self.canDim(field); });
+		},
 		setHardwarePin: function(field, value, modeRequested) {
 			field = field.toUpperCase();
+			// AnalogOut on a pin that can't dim: switch it instead. The
+			// app sends 0 or 255 for such a pin (AnalogOut.js).
+			if(this.PINMODES && modeRequested == this.PINMODES.PWM && !this.canDim(field)) {
+				modeRequested = this.PINMODES.OUTPUT;
+			}
 
 			var outputField = this.outputs[field],
 				modeSupported = false;
@@ -784,6 +810,7 @@ module.exports = function(five) {
 		},
 		setIOMode: function setPinMode(pin, mode, extraOptions) {
 			pin = pin.toUpperCase();
+			if(mode === 'PWM' && !this.canDim(pin)) { mode = 'OUTPUT'; }
 
 			// The device connection (and the Firmata handshake after it)
 			// can take several seconds - a request to switch a pin's mode

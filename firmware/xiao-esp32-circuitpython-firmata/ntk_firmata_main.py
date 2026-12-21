@@ -415,6 +415,7 @@ board_clock.boot()
 try:
     import board as _board
     firmata_server.status_led_pin = _board.LED
+    firmata_server.status_led_name = "D11"
     firmata_server.status_led_release = led_release
     firmata_server.status_led_reclaim = led_reclaim
 except AttributeError:

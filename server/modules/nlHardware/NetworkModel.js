@@ -225,7 +225,7 @@ module.exports = function(attributes) {
 					// What firmware the board runs ("CircuitPythonFirmata
 					// NTK 2.0.0-alpha.5 (...)"), for the client's firmware
 					// check (utils/FirmwareCheck.js, 2026-12-19).
-					self.emit('status', {firmware: {name: (io.firmware && io.firmware.name) || '', host: networkHost}});
+					self.emit('status', {firmware: {name: (io.firmware && io.firmware.name) || '', host: networkHost}, onOffPins: self.onOffPins ? self.onOffPins() : []});
 
 					// Set the board's clock from the Mac's local time, with
 					// the UTC offset for its internet sync (board_clock.py,

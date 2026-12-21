@@ -437,6 +437,8 @@ board_clock.boot()
 try:
     import board as _board
     firmata_server.status_led_pin = _board.LED
+    firmata_server.status_led_name = "D24"
+    firmata_server.status_led_dimmable = False
     firmata_server.status_led_release = led_release
     firmata_server.status_led_reclaim = led_reclaim
     firmata_server.status_led_active_low = False

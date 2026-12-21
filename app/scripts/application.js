@@ -7,9 +7,10 @@ define([
 	'buildConfig',
 	'utils/UpdateCheck',
 	'utils/FirmwareCheck',
+	'utils/BoardLed',
 ],
 
-function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig, UpdateCheck, FirmwareCheck) {
+function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig, UpdateCheck, FirmwareCheck, BoardLed) {
     'use strict';
 
 
@@ -69,6 +70,8 @@ function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buil
 	App.addInitializer( function () {
 		// Boards with older NTK firmware than this NTK (utils/FirmwareCheck).
 		FirmwareCheck.start();
+		// Each board's own LED pin, for new output widgets (utils/BoardLed).
+		BoardLed.start();
 		Communicator.mediator.trigger("APP:START");
 		App.mainRouter = new MainRouter();
 		Backbone.history.start();

@@ -41,7 +41,8 @@ define(['jquery', 'utils/UpdateCheck'], function($, UpdateCheck) {
 	 *   {version: null} for NTK firmware too old to say, null for other firmware
 	 */
 	function parseName(name) {
-		name = String(name || '');
+		// "[led D11]" at the end is the board's LED pin (utils/BoardLed).
+		name = String(name || '').replace(/\s*\[led [^\]]*\]\s*$/, '');
 		if(name.indexOf('CircuitPythonFirmata') !== 0) { return null; }
 		var m = name.match(/ NTK (\S+)(.*)$/);
 		return m ? {version: m[1], build: (m[1] + m[2]).trim()} : {version: null, build: ''};

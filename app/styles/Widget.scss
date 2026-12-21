@@ -2923,6 +2923,24 @@ body.ntk-monitoring .monitorBlockOverlay {
         box-shadow: 0 0 6px 2px #ff0000;
         pointer-events: none;
     }
+    // AnalogOut on a pin that can only switch on and off (the Pico W's
+    // LED, AnalogOut.js refreshOnOff).
+    .onOffTag {
+        position: absolute;
+        top: 1px;
+        left: 2px;
+        z-index: 5;
+        font-size: 9px;
+        color: #888;
+        pointer-events: none;
+    }
+    .onOffNote {
+        font-size: 0.8em;
+        color: #888;
+        margin-top: 4px;
+        white-space: normal;
+        width: 150px;
+    }
 }
 
 // NeoPixel's "more" panel has longer labels ("brightness", "format",

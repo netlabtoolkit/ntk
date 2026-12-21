@@ -1010,7 +1010,7 @@ module.exports = function(options) {
 					return;
 				}
 
-				checkDeviceStatus(host, port, function(status, error) {
+				checkDeviceStatus(host, port, function(status, error, ledPin) {
 					// A device serving another client (NTK on another
 					// computer - it serves one at a time) doesn't answer
 					// the probe either: it times out, same as a device
@@ -1024,7 +1024,7 @@ module.exports = function(options) {
 						});
 						return;
 					}
-					socket.emit('server:deviceStatusResult', {host: host, port: port, status: status, error: error});
+					socket.emit('server:deviceStatusResult', {host: host, port: port, status: status, error: error, ledPin: ledPin});
 				});
 				});
 			});

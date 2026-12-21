@@ -559,6 +559,11 @@ def _sc_gamma_correct(value, values):
     # existed, never re-saved since) - matches AnalogOut.js's own
     # on-by-default initialize() logic; an explicit False in the saved
     # patch (the widget's own checkbox unchecked) is still honored.
+    # A pin that can only switch on and off (the Pico W's LED): on from
+    # the middle of the range, no gamma - as AnalogOut.js does when the
+    # board says the pin can't dim (onOffPin, set in _build_steps).
+    if values.get('onOffPin'):
+        return 255.0 if value >= 127.5 else 0.0
     if not values.get('gammaCorrect', True):
         return value
     gamma = _num(values.get('gammaValue'), 2.8)
@@ -2508,7 +2513,11 @@ class StandaloneInterpreter:
                 # values, so its WiThrottle mapping isn't needed here.
                 steps.append(('dcc', wid))
             if wid in hw_out_mappings:
-                steps.append(('hw_out', wid, hw_out_mappings[wid]['map']['destinationField']))
+                dest = hw_out_mappings[wid]['map']['destinationField']
+                steps.append(('hw_out', wid, dest))
+                if self.widgets[wid]['typeID'] == 'AnalogOut':
+                    idx = _pin_index_for_dpin(None, dest) if str(dest).upper().startswith('D') else None
+                    self.widgets[wid]['values']['onOffPin'] = idx is not None and not self._fs.can_dim(idx)
             if wid in display_mappings:
                 steps.append(('display_out', wid))
             if wid in neopixel_mappings:
