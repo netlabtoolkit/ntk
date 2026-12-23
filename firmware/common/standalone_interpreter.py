@@ -1238,6 +1238,8 @@ def _eval_display(values, state, now):
 
 # Pulse.js's DONE_MS.
 PULSE_DONE_HOLD_S = 0.2
+# Pulse.js's MIN_TIME_MS: the shortest cycle, wherever the time comes from.
+PULSE_MIN_TIME_MS = 50.0
 
 
 def _eval_pulse(values, state, now):
@@ -1308,7 +1310,7 @@ def _eval_pulse(values, state, now):
         return
 
     if firing and free:
-        timer_length = _num(values.get('timerLength'), 1000.0)
+        timer_length = _pulse_cycle_ms(values)
         high_pct = _num(values.get('timerHighPercentage'), 50.0)
         elapsed_ms = (now - state.get('timer_start', now)) * 1000.0
         if (not values.get('randOut')) or values.get('randOutPulse'):
@@ -1317,6 +1319,13 @@ def _eval_pulse(values, state, now):
         if elapsed_ms > timer_length:
             values['output'] = _num(values.get('pulseHigh'), 1023.0)
             _pulse_init_timer(values, state, now)
+
+
+def _pulse_cycle_ms(values):
+    """Pulse.js's cycleLength(): the time, never under PULSE_MIN_TIME_MS
+    (a sensor can report 0), or 1000 if it isn't a number."""
+    length = _num(values.get('timerLength'), 1000.0)
+    return 1000.0 if _is_nan(length) else max(PULSE_MIN_TIME_MS, length)
 
 
 def _pulse_low(values):
@@ -1331,9 +1340,7 @@ def _pulse_burst_cycle(values, state, now):
 
 
 def _pulse_burst_tick(values, state, now):
-    length = _num(values.get('timerLength'), 1000.0)
-    if _is_nan(length) or length < 1:
-        length = 1000.0
+    length = _pulse_cycle_ms(values)
     elapsed_ms = (now - state['burst_start']) * 1000.0
     if elapsed_ms > length * (_num(values.get('timerHighPercentage'), 50.0) / 100.0):
         _pulse_low(values)

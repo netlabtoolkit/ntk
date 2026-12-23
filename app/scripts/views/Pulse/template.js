@@ -17,7 +17,7 @@
         <div class="widgetBodyLeft">
             <div class="inletValue" title="in: pulses while this is above the threshold (-- when nothing is wired). Drag up or down to change it (Shift: faster)"><span class="propScrub" data-input="0" rv-text="widget:in | rounded">0</span></div>
                 
-            <div class="inletValueInput"><input class="propScrub" data-input="1" type="text" pattern="[0-9]*" rv-value="widget:timerLength | rounded" title="time: the length of one pulse cycle, in milliseconds. Drag up or down to change it (Shift: faster), or click to type"></div>
+            <div class="inletValueInput"><input class="propScrub pulseTime" data-input="1" type="text" pattern="[0-9]*" rv-value="widget:timerLength | rounded" title="time: the length of one pulse cycle, in milliseconds. The shortest it runs is 50. Drag up or down to change it (Shift: faster), or click to type"></div>
             <div class="pulseCountdown" rv-text="widget:countdown" title="time left until next, while triggered pulses play"></div>
         </div>
         <div class="widgetBodyRight">

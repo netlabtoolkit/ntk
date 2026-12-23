@@ -12,12 +12,20 @@ define([
 function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses, PropertyInputs){
     'use strict';
 
+    // The shortest cycle Pulse runs, wherever the time comes from: any
+    // shorter and a pulse is too few screen frames to show, and a sensor
+    // reporting 0 into pulseLength would flood the board. Dragged and
+    // typed times stop here; a wired-in or random one is shown as it is
+    // but runs at this (cycleLength). Same in standalone_interpreter.py.
+    var MIN_TIME_MS = 50;
+    var DEFAULT_TIME_MS = 1000;
+
     // Drag in or the time up or down to try them with nothing wired in
     // (Phil, 2026-12-16; utils/PropertyInputs.js). in reaches the
     // threshold, so dragging it past 512 starts the pulses.
     var SCRUB_INPUTS = [
         {field: 'in', scrub: {scrubStep: 4, scrubMin: 0, scrubMax: 1023}},
-        {field: 'timerLength', scrub: {scrubStep: 10, scrubMin: 10}},
+        {field: 'timerLength', scrub: {scrubStep: 10, scrubMin: MIN_TIME_MS}},
     ];
 
     // next stays at 1023 this long - long enough to see, like Tween's.
@@ -47,6 +55,9 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Pulse',
 		className: 'pulse',
         categories: ['animation'],
+        widgetEvents: {
+            'change .pulseTime': 'limitTypedTime',
+        },
 		template: _.template(Template),
 
 		initialize: function(options) {
@@ -77,7 +88,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 timerFiring: true,
                 timerState: 'off',
                 timerStart: Date.now(),
-                timerLength: 1000,
+                timerLength: DEFAULT_TIME_MS,
                 timerHighPercentage: 50,
                 randOut: false,
                 randOutPulse: true,
@@ -119,6 +130,21 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             
 		},
         
+        /**
+         * limitTypedTime - a time typed below MIN_TIME_MS becomes
+         * MIN_TIME_MS; blank or not a number goes back to the default.
+         * Runs when the field is left or Enter is pressed, after rivets
+         * has put what was typed in the model.
+         *
+         * @return {void}
+         */
+        limitTypedTime: function(e) {
+            // From the model: by now rivets shows a blank field as 0.
+            var time = this.cycleLength();
+            this.model.set('timerLength', time);
+            e.target.value = Math.round(time);
+        },
+
         onRemove: function() {
 			window.app.timingController.removeFrameCallback(this.localTimeKeeperFunc, this);
 			clearTimeout(this.doneTimer);
@@ -239,6 +265,17 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
         },
 
         /**
+         * cycleLength - the length one cycle runs, in ms: the time, but
+         * never under MIN_TIME_MS; the default if it isn't a number.
+         *
+         * @return {number}
+         */
+        cycleLength: function() {
+            var length = parseFloat(this.model.get('timerLength'));
+            return isNaN(length) ? DEFAULT_TIME_MS : Math.max(MIN_TIME_MS, length);
+        },
+
+        /**
          * burstTick - one frame of a trigger's burst: low after the on
          * part of each cycle, the next cycle (or, after the last, next
          * and back to free-running if allowed) at the end of one.
@@ -246,8 +283,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
          * @return {void}
          */
         burstTick: function() {
-            var length = parseFloat(this.model.get('timerLength'));
-            if (isNaN(length) || length < 1) { length = 1000; }
+            var length = this.cycleLength();
             var elapsed = Date.now() - this.burstStart;
             // Time left: the rest of this cycle plus the cycles still to
             // come (at today's length - rand time may change them).
@@ -293,11 +329,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             if (this.wasFree && !free) { this.setLow(); }   // trigger just wired
             this.wasFree = free;
             if (this.domReady && this.model.get('timerFiring') && free) {
-                var timerDiff = Date.now() - this.model.get('timerStart');
+                var length = this.cycleLength();
 
                 if (!this.model.get('randOut') || this.model.get('randOutPulse')) {
                     // check for timerHighPercentage to turn off high output
-                    var timerHighLength = Math.round(this.model.get('timerLength') * (this.model.get('timerHighPercentage')/100));
+                    var timerHighLength = Math.round(length * (this.model.get('timerHighPercentage')/100));
                     if (Date.now() - this.model.get('timerStart') > timerHighLength) {
                         this.model.set('output',parseFloat(this.model.get('pulseLow'),10));
                         if (!app.server) {
@@ -307,7 +343,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                     }
                 }
 
-                if (Date.now() - this.model.get('timerStart') > this.model.get('timerLength')) {
+                if (Date.now() - this.model.get('timerStart') > length) {
                     // next pulse
                     this.model.set('output',parseFloat(this.model.get('pulseHigh'),10));
                     if (!app.server) {

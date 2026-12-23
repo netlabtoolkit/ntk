@@ -46,7 +46,7 @@ To blink an LED three times and then carry on, set **pulses** to 3, wire out1 to
 
 - **trigger** - on the title bar (see above).
 - **in** - pulses while held above the threshold.
-- **pulseLength** - sets **time** from another widget.
+- **pulseLength** - sets **time** from another widget. A value under 50, such as a sensor reporting 0, shows in the box but runs as 50.
 - **out1** - the low or high value.
 - **next** - on the title bar (see above).
 
@@ -57,10 +57,10 @@ To blink an LED three times and then carry on, set **pulses** to 3, wire out1 to
 In the body:
 
 - **low** and **high** (the two boxes on the right) - the two values the output switches between. The one the output is at is highlighted.
-- **time** (the box on the left) - the length of one pulse cycle in milliseconds. Drag it up or down to change it (hold Shift to change it faster), or click it to type. Under it, while triggered pulses play, the seconds left until next.
+- **time** (the box on the left) - the length of one pulse cycle in milliseconds. Drag it up or down to change it (hold Shift to change it faster), or click it to type. The shortest is 50. Under it, while triggered pulses play, the seconds left until next.
 - **in** (the number above time) - drag it up or down to try Pulse with nothing wired in: past the threshold (512) it starts pulsing, below it it stops.
 - **rand out** - each pulse goes to a random value in **out range** instead of the high value.
-- **rand time** - each cycle is a random length in **time range** instead of **time**.
+- **rand time** - each cycle is a random length in **time range** instead of **time**, never shorter than 50.
 
 In the more panel:
 
@@ -72,6 +72,7 @@ In the more panel:
 
 ## Notes
 
+- **Flashing lights can trigger seizures** in people with photosensitive epilepsy, most often between about 3 and 30 flashes a second. For a light that others will see, keep **time** (and the low end of **time range**) at 350 or more, which is under 3 flashes a second. A sensor reporting 0 into pulseLength makes Pulse flash at its fastest, up to 20 times a second.
 - Running on its own or from in, the first pulse comes at the end of the first cycle; from trigger, it comes at once.
 - Pulse runs on the board in standalone patches, including trigger, next and pulses.
 - To try a trigger without hardware, wire a [Button](https://www.netlabtoolkit.org/documentation/widgets/button/)'s next into it.
