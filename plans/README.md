@@ -607,6 +607,10 @@ and shipped. Its historical step-by-step plan is at
   fixed job, as the HTML widget now has; Text, Image, Video and Audio
   next, through one shared module.
 
+- **[Warn before running code from someone else's patch](patch-code-warning.md)**
+  — a patch's Code and HTML widgets run as soon as it opens. Agreed that
+  NTK should warn (Phil, 2026-12-23); three ways to do it, not decided.
+
 ## Other planned widgets
 
 - **[LLM widget](llm-widget.md)** — text prompt → LLM → text response,
