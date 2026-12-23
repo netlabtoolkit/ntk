@@ -98,13 +98,8 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				// grove-<id>-status field (see remapSensor): 2 = it doesn't
 				// have this sensor, or couldn't start it. 0 until then.
 				boardStatus: 0,
-				// Tooltip for readingReadout - the full "not on board" story.
+				// Tooltip for the readout - the full "not on board" story.
 				readingTitle: '',
-				// Body line under the status dot - the reading labels
-				// ("X, Y, Z" / "Distance"), with the live scaled value
-				// appended to each once data is flowing (see
-				// updateReadingReadout()).
-				readingReadout: '',
 				// 'dial' (one reading), 'bars' (two or three) or 'hint'
 				// (sensor not found) - see updateReadingReadout().
 				displayMode: '',
@@ -386,8 +381,12 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			if(title !== this.model.get('readingTitle')) {
 				this.model.set('readingTitle', title);
 			}
-			if(text !== this.model.get('readingReadout')) {
-				this.model.set('readingReadout', text);
+			// Straight into the page, never through the model: it's HTML,
+			// and a model field can be set by a patch file or a cable, so
+			// a doctored patch could have run a script here (2026-12-23).
+			if(text !== this.readoutHtml) {
+				this.readoutHtml = text;
+				this.$('.outletLabels').html(text);
 			}
 			if(mode !== this.model.get('displayMode')) {
 				this.model.set('displayMode', mode);
@@ -538,6 +537,8 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 
 			this.populateSensorSelect();
 			this.populateModeSelect();
+			// A new, empty element after every render.
+			this.readoutHtml = undefined;
 
 			// One-reading sensors' dial (see updateReadingReadout) -
 			// AnalogIn's look. It runs 0-1000 (a position in the output
@@ -1082,6 +1083,8 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		 */
 		setFromModel: function(model) {
 			WidgetView.prototype.setFromModel.call(this, model);
+			// Patches saved before 2026-12-23 hold the readout's HTML.
+			this.model.unset('readingReadout');
 			this.remapSensor(this.model.get('sensor'), true);
 			return this;
 		},

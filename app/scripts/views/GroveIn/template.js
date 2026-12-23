@@ -18,14 +18,14 @@
                 rv-class-groveerror="widget:sensorStatus | isGroveStatus error"></div>
             <span class="statusText" rv-text="widget:sensorStatus"></span>
         </div>
-        <!-- One reading: a dial; two or three: bars (in readingReadout).
+        <!-- One reading: a dial; two or three: bars (updateReadingReadout).
              Turn or drag them to fake a reading. -->
         <div class="groveDial" rv-class-visible="widget:displayMode | isGroveStatus dial" title="Turn to try a reading without the sensor">
             <div class="dialValue dialIn" rv-text="widget:dialInText"></div>
             <div class="dialValue" rv-text="widget:dialText"></div>
             <input type="text" class="groveKnob" value="0"/>
         </div>
-        <div class="outletLabels" rv-html="widget:readingReadout" rv-title="widget:readingTitle"></div>
+        <div class="outletLabels" rv-title="widget:readingTitle"></div>
 
         <div class="options">
               <ul>
