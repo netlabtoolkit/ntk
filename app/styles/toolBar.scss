@@ -683,6 +683,8 @@
 	}
 	.ntkUpdateLink { color: #1565c0; }
 	.ntkUpdateHow { margin: 8px 0 0; color: #666; font-size: 12px; }
+	// A second one (Push anyway, Cancel) sits beside the first.
+	.ntkUpdateLater + .ntkUpdateLater { margin-left: 0; }
 	.ntkUpdateLater {
 		margin-left: auto;
 		padding: 5px 12px;
@@ -697,5 +699,7 @@
 // The brief notice at launch.
 .ntkUpdatePanel.ntkUpdateBrief {
 	width: min(340px, calc(100vw - 32px));
+	// Room for its three buttons on one line.
+	&.ntkPushWarning { width: min(390px, calc(100vw - 32px)); }
 	.ntkUpdateHave { margin-bottom: 0; }
 }

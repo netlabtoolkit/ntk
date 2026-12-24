@@ -35,7 +35,7 @@ NTK finds the board from the **Device**, **ip** and **port** fields at the top o
 **Push** sends the patch on the canvas to the board:
 
 1. Build the patch with the widgets above.
-2. Click **Push** and confirm. If a widget can't run on the board, Push says which one and sends nothing.
+2. Click **Push** and confirm. If a widget can't run on the board, Push says which one and sends nothing. If the board has older firmware than NTK, Push says so first: update the board, or choose **Push anyway**.
 3. The board saves the patch, restarts and starts running it. NTK loses the connection for a moment while the board restarts, then reconnects.
 
 **Pull** does the reverse: it fetches the patch saved on the board and replaces the canvas with it, after asking you to confirm - the sure way to see exactly what the board is running. If the board has no standalone patch, Pull says so.

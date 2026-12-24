@@ -16,6 +16,11 @@
  *   CircuitPython folder), or too old to say which build it is. Shown
  *   once per board for each NTK version, until dismissed.
  *
+ * Push asks beforePush() first: a board with older firmware gets the
+ * same notice, with Push anyway / Cancel. It goes by what the board said
+ * when it last connected in this session. A board not seen yet gets the
+ * connect notice when Push connects to it.
+ *
  * Boards that aren't NTK's CircuitPython firmware (an Arduino running
  * StandardFirmata) are left alone.
  */
@@ -25,9 +30,12 @@ define(['jquery', 'utils/UpdateCheck'], function($, UpdateCheck) {
 	// TODO alpha.5 release: raise to '2.0.0-alpha.5' - older firmware
 	// doesn't know the GroveIn type (GroveSensor before).
 	var MIN_FIRMWARE = '2.0.0-alpha.4';
+	// The first firmware that says which build it is.
+	var FIRST_REPORTED = '2.0.0-alpha.5';
 	var HOW_TO_URL = 'https://www.netlabtoolkit.org/standalone-patches/#Keeping-the-firmware-up-to-date';
 	var DISMISSED_KEY = 'ntkFirmwareDismissed';
 	var shownThisSession = {};
+	var pushedAnyway = {};
 
 	function esc(s) {
 		return String(s).replace(/[&<>"']/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; });
@@ -56,9 +64,10 @@ define(['jquery', 'utils/UpdateCheck'], function($, UpdateCheck) {
 	 * @return {string} 'needed', 'available' or 'ok'
 	 */
 	function level(boardVersion, ntkVersion) {
-		// Too old to report its build: from before 2.0.0-alpha.5, so
-		// behind this NTK, but it may still work - not 'needed'.
-		if(!boardVersion) { return 'available'; }
+		// Too old to report its build, so older than FIRST_REPORTED:
+		// 'needed' once this NTK needs that or later, until then it may
+		// still work.
+		if(!boardVersion) { return UpdateCheck.compare(MIN_FIRMWARE, FIRST_REPORTED) >= 0 ? 'needed' : 'available'; }
 		if(UpdateCheck.compare(boardVersion, MIN_FIRMWARE) < 0) { return 'needed'; }
 		if(ntkVersion && UpdateCheck.compare(boardVersion, ntkVersion) < 0) { return 'available'; }
 		return 'ok';
@@ -98,6 +107,43 @@ define(['jquery', 'utils/UpdateCheck'], function($, UpdateCheck) {
 	}
 
 	/**
+	 * beforePush - warns when the board a patch is about to be pushed to
+	 * has older firmware, then goes on. Firmware this NTK can't work with
+	 * warns at every push; firmware that's only older, once per session.
+	 *
+	 * @param {string} host - the board's address
+	 * @param {function} go - pushes; called at once when there's nothing
+	 *   to warn about, on Push anyway otherwise, and not at all on Cancel
+	 */
+	function beforePush(host, go) {
+		var board = (window.app.boardFirmware || {})[host],
+			ntkVersion = window.app.version;
+		if(!board || board.level === 'ok' || (board.level === 'available' && pushedAnyway[host])) {
+			go();
+			return;
+		}
+		close();
+		var have = board.version ? 'firmware ' + esc(board.version) : 'older NTK firmware, from before boards reported their version';
+		$('body').append('<div class="ntkUpdateShade ntkFirmwareShade"></div>' +
+			'<div class="ntkUpdatePanel ntkUpdateBrief ntkFirmwarePanel ntkPushWarning" role="dialog" aria-label="Board firmware">' +
+			'<h2>' + esc(host) + ' has older firmware</h2>' +
+			'<p class="ntkUpdateHave">When NTK last connected to it, it had ' + have + '. This NTK comes with ' + esc(ntkVersion) + '. ' +
+			'The patch may not run on the board the way it does in NTK: update the board first, then push.</p>' +
+			'<div class="ntkUpdateButtons">' +
+			'<a class="ntkUpdateDownload" href="' + esc(HOW_TO_URL) + '" target="_blank">How to update</a>' +
+			'<button type="button" class="ntkUpdateLater ntkPushAnyway">Push anyway</button>' +
+			'<button type="button" class="ntkUpdateLater ntkPushCancel">Cancel</button>' +
+			'</div>' +
+			'</div>');
+		$('.ntkFirmwareShade, .ntkFirmwarePanel .ntkUpdateDownload, .ntkFirmwarePanel .ntkPushCancel').on('click', close);
+		$('.ntkFirmwarePanel .ntkPushAnyway').on('click', function() {
+			pushedAnyway[host] = true;
+			close();
+			go();
+		});
+	}
+
+	/**
 	 * onStatus - a board's hardwareStatus; checks it if it carries the
 	 * board's firmware.
 	 *
@@ -121,6 +167,7 @@ define(['jquery', 'utils/UpdateCheck'], function($, UpdateCheck) {
 
 	return {
 		start: function() { window.app.vent.on('hardwareStatus', onStatus); },
+		beforePush: beforePush,
 		parseName: parseName,
 		level: level,
 		MIN_FIRMWARE: MIN_FIRMWARE,

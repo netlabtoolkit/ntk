@@ -33,8 +33,9 @@ define([
     'utils/StandaloneCompatibility',
     'utils/MacroFlatten',
     'utils/PatchFormat',
+    'utils/FirmwareCheck',
 ],
-function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat){
+function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat, FirmwareCheck){
 
 	var PatcherController = function(region) {
 		this.parentRegion = region;
@@ -3602,20 +3603,26 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// "is a patch currently running", which the explicit-handoff
 			// design makes impossible to ask meaningfully while Push is
 			// even available in the first place).
-			var confirmed = confirm(
-				'Push this patch to the device at ' + hardwareKey.replace('network:', '') + '?\n\n' +
-				'It will replace any standalone patch currently saved on the device ' +
-				'and run automatically once NTK disconnects (no restart needed) - ' +
-				'NTK will then switch to Monitor mode to watch it run.'
-			);
-			if(!confirmed) return;
+			var self = this;
+			var push = function() {
+				var confirmed = confirm(
+					'Push this patch to the device at ' + hardwareKey.replace('network:', '') + '?\n\n' +
+					'It will replace any standalone patch currently saved on the device ' +
+					'and run automatically once NTK disconnects (no restart needed) - ' +
+					'NTK will then switch to Monitor mode to watch it run.'
+				);
+				if(!confirmed) return;
 
-			this._lastPushHardwareKey = hardwareKey;
-			this._lastErasedHardwareKey = null;
-			window.app.vent.trigger('Widget:pushPatchToDevice', {
-				hardwareKey: hardwareKey,
-				patch: JSON.stringify(patch),
-			});
+				self._lastPushHardwareKey = hardwareKey;
+				self._lastErasedHardwareKey = null;
+				window.app.vent.trigger('Widget:pushPatchToDevice', {
+					hardwareKey: hardwareKey,
+					patch: JSON.stringify(patch),
+				});
+			};
+
+			// Older firmware on the board: say so first (utils/FirmwareCheck).
+			FirmwareCheck.beforePush(hardwareKey.split(':')[1], push);
 		},
 		/**
 		 * pullPatchFromDevice - fetches whatever standalone patch is
