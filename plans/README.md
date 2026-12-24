@@ -367,10 +367,10 @@ and shipped. Its historical step-by-step plan is at
 
 ## Releases
 
-- **Next: 2.0.0-alpha.5** waits for the Monday list (Phil, 2026-12-19):
-  [monday-2026-12-21.md](monday-2026-12-21.md) - patch format number,
-  firmware warning on Push, Grove sensors on the Pico, GroveIn spacing, Display pictures, clock
-  drift, untested clock paths.
+- **Next: 2.0.0-alpha.5** is mostly bugs and testing (Phil, 2026-12-24):
+  what's left is at the top of
+  [monday-2026-12-21.md](monday-2026-12-21.md). Grove sensors on the Pico,
+  the Pico's WiFi bugs and the clock drift test moved to a later release.
 
 - **Old downloads: preserve, then tidy the folder** — after the
   workshop (Phil, 2026-12-10). netlabtoolkit.org/downloads/ holds 17
