@@ -6,16 +6,24 @@ exploration in September 2026 and are scoped via discussion, not code.
 
 ## Project context
 
-NTK currently has no users other than Phil. It was built 2014–2017 with a
+NTK has active users besides Phil (Phil, 2026-12-24); until then these
+plans assumed it had none, and some older ones still say so. It was built
+2014–2017 with a
 hired developer (Scott Cazan, the original architect), and development
-stalled in 2017 when funding ran out. There is no installed base, no
-other deployments, and nothing depending on backward compatibility with
-the 2014–2017 architecture. `npm start` / headless server mode and
-remote / multi-client access are not used by anyone in practice — it's
-just Phil using the Electron app.
+stalled in 2017 when funding ran out. Nothing depends on backward
+compatibility with the 2014–2017 architecture. `npm start` / headless server mode and
+remote / multi-client access are not used by anyone as far as we know —
+people use the Electron app.
 
-**Why this matters:** there is total freedom to make architectural
-changes without weighing "will this break an existing user's setup." When
+**Protect people's patches** (Phil, 2026-12-24): a patch or macro someone
+saved must still open and behave the same in a new version, or the release
+notes must say what changed, under **Will this change my patches?** That
+section comes first in the notes of every release, before what's new, even
+when the answer is "No". It covers saved patches, patches pushed to a
+board, firmware that has to be updated, and going back to an older NTK. (The
+idea comes from CircuitPython's "Incompatibility warnings".)
+
+**Inside NTK, stay free to simplify.** When
 weighing an architecture simplification (cutting legacy protocol /
 dependency weight, removing infrastructure built for use cases nobody
 exercises) against preserving flexibility for hypothetical future users,
