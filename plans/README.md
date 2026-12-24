@@ -527,6 +527,10 @@ and shipped. Its historical step-by-step plan is at
 
 ## Widget improvements
 
+- **[Servo simulator](servo-simulator.md)** — a servo on screen that
+  turns as the real one would, with the student's own attachment: drawn
+  paper or wire, or a picture (Phil, 2026-12-24). Plan only.
+
 - **Bigger displays** — the Display widget works with any screen a
   board can drive (128x128 OLED, color TFTs on the ESP32 family): the
   board says what screen it has, the preview draws it, lines fill what
