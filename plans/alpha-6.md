@@ -1,6 +1,6 @@
 # 2.0.0-alpha.6: the list
 
-**Status:** agreed with Phil, 2026-12-24, except where marked. Nothing started.
+**Status:** agreed with Phil, 2026-12-24, except where marked. Nothing started, except a fix for the Pico on CircuitPython 11.
 
 ## Contents
 
@@ -31,7 +31,7 @@
 Issues #149 and #156, and "Move to CircuitPython 11" in [README.md](README.md). Boards run 10.3.1 now.
 
 - **Pico 2 W:** does WiFi rejoin after a soft restart? Does it accept connections faster? Does `wifi.radio.ap_info` give the signal?
-- **Pico screen:** expected to stay blank on 11, from reading the code. `oled_display.py` tries `board.I2C()` before the Grove shield's sockets; 10.3.1 doesn't have it on the Pico, 11 does. `board_clock.py` would also open those pins.
+- **Pico screen and clock:** fixed ahead of the testing (2026-12-24), not yet run on a board. `oled_display.py` tried `board.I2C()` before the Grove shield's sockets; 10.3.1 doesn't have it on the Pico, 11 does, on other pins, so the screen would have stayed blank. `board_clock.py` would have opened those pins too. Check on a Pico, on 10.3.1 and on 11: the screen in either I2C socket, and GroveIn's Clock.
 - **XIAO S3 and C6:** live, Push, standalone, the screen.
 - **C6:** `rotaryio` for the Encoder again; D6 as an output.
 - **All:** how soon a board notices NTK has gone; `displayio.release_displays()` is deprecated in 11.
