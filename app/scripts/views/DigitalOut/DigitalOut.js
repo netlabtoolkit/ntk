@@ -14,6 +14,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 		deviceMode: 'OUTPUT',
 		pinMode: 3,
 		categories: ['I/O'],
+		description: 'Turn a pin on a board on or off: an LED, a relay, a buzzer.',
 		className: 'digitalOut',
 		template: _.template(Template),
 		widgetEvents: {

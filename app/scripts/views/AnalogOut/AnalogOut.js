@@ -15,6 +15,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, BoardLed){
 		deviceMode: 'PWM',
 		pinMode: 3,
 		categories: ['I/O'],
+		description: 'Set how bright an LED is, or how fast a motor runs.',
 		className: 'analogOut',
 		template: _.template(Template),
 		widgetEvents: {

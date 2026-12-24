@@ -28,6 +28,7 @@ function(Backbone, WidgetView, Template, CodeMirror){
 		typeID: 'Code',
 		className: 'code',
         categories: ['logic'],
+        description: 'Write your own JavaScript to work out what comes out.',
 		template: _.template(Template),
 
 		initialize: function(options) {

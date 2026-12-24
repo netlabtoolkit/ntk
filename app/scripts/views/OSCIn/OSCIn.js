@@ -26,6 +26,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		lastChanged: {in: 99},
 		className: 'oscIn',
 		categories: ['network'],
+		description: 'Receive values from other software or devices on your network, using OSC.',
 		template: _.template(Template),
 
 		initialize: function(options) {

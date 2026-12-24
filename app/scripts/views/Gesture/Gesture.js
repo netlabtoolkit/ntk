@@ -99,6 +99,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, MatchColor){
 	return WidgetView.extend({
 		typeID: 'Gesture',
 		categories: ['AI'],
+		description: 'Teach a sensor to recognize movements: a wave, a tap, a lift.',
 		className: 'gesture',
 		template: _.template(Template),
 

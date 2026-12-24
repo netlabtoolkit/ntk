@@ -42,6 +42,7 @@ define([
 			],
 			typeID: 'Audio',
 			categories: ['media'],
+			description: 'Play a sound file, started by a sensor, a button or another widget.',
 			className: 'audio',
 			template: _.template(Template),
 			sources: [],

@@ -45,6 +45,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		className: 'digitalIn',
 		pinMode: 3,
 		categories: ['I/O'],
+		description: 'Read a button, switch or other on/off sensor on a board.',
 		template: _.template(Template),
 		initialize: function(options) {
 			// Call the superclass constructor

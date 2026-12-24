@@ -52,6 +52,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, DccLoco){
 		stopOnRelease: true,
 		className: 'dccThrottle dccWidget',
 		categories: ['dcc'],
+		description: 'Set the speed and direction of a model train.',
 		template: _.template(Template),
 
 		initialize: function(options) {

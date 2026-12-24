@@ -24,6 +24,7 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 	return WidgetView.extend({
 		typeID: 'HTML',
         categories: ['UI'],
+        description: 'Put your own HTML and CSS on the screen, and let values change parts of it.',
 		className: 'htmlWidget',
 		template: _.template(Template),
 		sources: [],

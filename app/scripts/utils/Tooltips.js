@@ -71,6 +71,13 @@ define([], function() {
 		var x = pointer.x + OFFSET, y = pointer.y + OFFSET + 4;
 		if(x + w > vw - 4) { x = Math.max(4, vw - w - 4); }
 		if(y + h > vh - 4) { y = Math.max(4, pointer.y - h - OFFSET); }
+		// data-tip-side="left": beside the element instead, for a list
+		// whose next rows the box would cover.
+		if(target && target.getAttribute('data-tip-side') === 'left') {
+			var r = target.getBoundingClientRect();
+			x = Math.max(4, r.left - w - 8);
+			y = Math.max(4, Math.min(r.top + (r.height - h) / 2, vh - h - 4));
+		}
 		box.style.left = x + 'px';
 		box.style.top = y + 'px';
 	}

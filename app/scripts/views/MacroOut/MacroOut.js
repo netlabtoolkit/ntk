@@ -14,6 +14,7 @@ function(Backbone, rivets, WidgetView, Template){
 		typeID: 'MacroOut',
 		className: 'macroout',
 		categories: ['logic'],
+		description: 'Add an outlet to a macro. Use it inside the macro.',
 		template: _.template(Template),
 		sources: [],
 

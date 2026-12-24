@@ -65,6 +65,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 		deviceMode: 'INPUT',
 		className: 'encoder',
 		categories: ['I/O'],
+		description: 'Count the clicks of a rotary encoder knob, up or down.',
 		template: _.template(Template),
 
 		initialize: function(options) {

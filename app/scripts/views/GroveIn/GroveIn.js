@@ -61,6 +61,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		deviceMode: 'INPUT',
 		className: 'groveIn',
 		categories: ['I/O'],
+		description: 'Read a Grove sensor, such as distance, movement, light or temperature.',
 		template: _.template(Template),
 		sensorCatalog: sensorCatalog,
 

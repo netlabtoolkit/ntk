@@ -28,6 +28,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		typeID: 'Process',
 		className: 'process',
         categories: ['logic'],
+        description: 'Change a value on its way: smooth it, ease it, reverse it, change its range or do math.',
 		template: _.template(Template),
 		initialize: function(options) {
 			// Call the superclass constructor

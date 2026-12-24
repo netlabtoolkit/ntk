@@ -31,6 +31,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		// typeID us the unique ID for this widget. It must be a unique name as these are global.
 		typeID: 'IfThen',
 		categories: ['logic'],
+		description: 'Send one value when something is true, and another when it isn\'t. For more than two outcomes, use Cases.',
 		className: 'ifThen',
 		template: _.template(Template),
 

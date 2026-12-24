@@ -206,6 +206,9 @@ function( app, Backbone, Template, Widgets ) {
 							// so renaming what's shown here (its on-canvas
 							// title is 'GroveIn') doesn't touch any of that.
 							.text(this.WIDGET_DISPLAY_NAMES[widgetName] || widgetName)
+							// What it's for, beside the panel (Tooltips.js) so
+							// it doesn't cover the names below.
+							.attr({title: Widgets[widgetName].prototype.description || null, 'data-tip-side': 'left'})
 							.on('click', function(e) {
 								e.preventDefault();
 								e.stopPropagation();

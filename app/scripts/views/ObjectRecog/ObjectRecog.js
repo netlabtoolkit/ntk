@@ -74,6 +74,7 @@ function(Backbone, rivets, WidgetView, Template, MatchColor){
 	return WidgetView.extend({
 		typeID: 'ObjectRecog',
 		categories: ['AI'],
+		description: 'Recognize objects with the camera: everyday things, or your own once trained.',
 		className: 'objectrecog',
 		template: _.template(Template),
 

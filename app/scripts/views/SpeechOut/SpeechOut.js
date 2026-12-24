@@ -56,6 +56,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'SpeechOut',
 		className: 'speechout',
 		categories: ['AI'],
+		description: 'Say text out loud through the computer\'s speakers.',
 		template: _.template(Template),
 
 		initialize: function(options) {

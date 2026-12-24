@@ -43,6 +43,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Count',
 		className: 'count',
         categories: ['logic'],
+        description: 'Count things that happen, such as button presses, and act when the count is reached.',
 		template: _.template(Template),
 
 		initialize: function(options) {

@@ -55,6 +55,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Pulse',
 		className: 'pulse',
         categories: ['animation'],
+        description: 'Switch between low and high on a steady beat, like a blinking LED. Or wait a set time between two steps.',
         widgetEvents: {
             'change .pulseTime': 'limitTypedTime',
         },

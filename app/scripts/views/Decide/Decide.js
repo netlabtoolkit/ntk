@@ -109,6 +109,7 @@ function(Backbone, rivets, WidgetView, Template, DecideScript){
 		typeID: 'Decide',
 		className: 'decide',
 		categories: ['AI'],
+		description: 'Ask set questions about a piece of text, such as what someone just said, and get yes/no, choices or scores.',
 		template: _.template(Template),
 
 		initialize: function(options) {

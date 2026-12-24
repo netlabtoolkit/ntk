@@ -34,6 +34,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		className: 'analogIn',
 		pinMode: 3,
 		categories: ['I/O'],
+		description: 'Read a sensor, knob or slider on an analog pin.',
 		template: _.template(Template),
 		initialize: function(options) {
 			// Call the superclass constructor

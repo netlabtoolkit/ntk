@@ -99,6 +99,7 @@ function(Backbone, rivets, WidgetView, Template, trackModeCatalog, MatchColor){
 	return WidgetView.extend({
 		typeID: 'PoseRecog',
 		categories: ['AI'],
+		description: 'Teach the camera to recognize hand shapes or body poses.',
 		className: 'poserecog',
 		template: _.template(Template),
 		trackModeCatalog: trackModeCatalog,

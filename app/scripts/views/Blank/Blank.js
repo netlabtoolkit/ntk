@@ -58,6 +58,8 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		// though it'll have no special swatch color until you add one in
 		// toolBar.scss (search for .catAI/.widgetAI there for the pattern).
 		//categories: ['other'],
+		// What it's for, in a sentence: the tooltip in the Add Widgets panel.
+		//description: 'Say what someone would use it for.',
 		template: _.template(Template),
 
 		initialize: function(options) {

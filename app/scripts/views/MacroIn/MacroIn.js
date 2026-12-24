@@ -22,6 +22,7 @@ function(Backbone, rivets, WidgetView, Template){
 		typeID: 'MacroIn',
 		className: 'macroin',
 		categories: ['logic'],
+		description: 'Add an inlet to a macro. Use it inside the macro.',
 		template: _.template(Template),
 		sources: [],
 

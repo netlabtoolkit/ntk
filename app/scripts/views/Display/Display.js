@@ -24,6 +24,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 		typeID: 'Display',
 		deviceMode: 'out',
 		categories: ['I/O'],
+		description: 'Show text or numbers on a small OLED screen on your board.',
 		className: 'displayWidget',
 		template: _.template(Template),
 		widgetEvents: {

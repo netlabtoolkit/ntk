@@ -32,6 +32,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		lastChanged: {in: 99},
 		className: 'cloudIn',
 		categories: ['network'],
+		description: 'Receive values over the internet from another device or service, using MQTT.',
 		template: _.template(Template),
 
 		initialize: function(options) {

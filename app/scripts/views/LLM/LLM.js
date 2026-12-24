@@ -231,6 +231,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'LLM',
 		className: 'llm',
 		categories: ['AI'],
+		description: 'Ask an AI language model, and use its answer in your patch.',
 		template: _.template(Template),
 
 		initialize: function(options) {
