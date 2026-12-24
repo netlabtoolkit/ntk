@@ -11,6 +11,13 @@
        border-radius: 2px;
     }
     
+    // The on text in place of the on number (more panel's on text):
+    // the number box's size, text cut off with an ellipsis.
+    input.buttonOnText {
+        text-overflow: ellipsis;
+        cursor: default;
+    }
+
     input.buttonLabel {
         width: 85px;
         margin-left: 4px;
