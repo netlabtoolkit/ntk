@@ -36,6 +36,14 @@
 		color: #f0f0f0 !important;
 		border: 1px solid #4a4d55 !important;
 	}
+	// The orange "this one is being sent" highlight (stateHighlight
+	// #f8c885, set inline by IfThen, Button, Gate, Boolean, Pulse and
+	// Tween) lost to the dark fill above, so nothing lit up in dark
+	// mode (Phil, 2026-12-24). Chromium writes the inline color as rgb().
+	.widget input[style*="rgb(248, 200, 133)"] {
+		background-color: #f8c885 !important;
+		color: #1c1d20 !important;
+	}
 	// Scene's and Sequence's script boxes are see-through over the band
 	// that marks the running line, so the dark fill goes behind them.
 	.widget .sceneEditor, .widget .seqEditor { background-color: #1c1d20 !important; }

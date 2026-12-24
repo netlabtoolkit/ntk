@@ -2,9 +2,9 @@
 
 Sort one input into cases - "too dark", "just right", "too bright", or "yes", "no", "anything else" - and send each case out of its own outlet.
 
-<img src="images/cases-body.png" width="156" alt="The Cases widget: the trigger port on the left of the title bar, the in inlet on the left, and four rows each with an outlet beside it - less than 300, 300 to 700, 400 to 500 struck through because it can never match, and otherwise, highlighted green because the input box at the bottom holds 850">
+<img src="images/cases-body.png" width="156" alt="The Cases widget: the trigger port on the left of the title bar, the in inlet on the left, and four rows each with an outlet beside it - less than 300, 300 to 700, 400 to 500 struck through because it can never match, and otherwise, highlighted orange because the input box at the bottom holds 850">
 
-Each row is a test, and each row has its own outlet beside it. When the input arrives, Cases tests it against the rows from the top, and the row that matches lights up green and switches its outlet on. Add as many rows as the decision needs, from 1 to 12 - the widget grows with them.
+Each row is a test, and each row has its own outlet beside it. When the input arrives, Cases tests it against the rows from the top, and the row that matches lights up orange and switches its outlet on. Add as many rows as the decision needs, from 1 to 12 - the widget grows with them.
 
 ## Contents
 
