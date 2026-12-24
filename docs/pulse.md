@@ -75,4 +75,5 @@ In the more panel:
 - **Flashing lights can trigger seizures** in people with photosensitive epilepsy, most often between about 3 and 30 flashes a second. For a light that others will see, keep **time** (and the low end of **time range**) at 350 or more, which is under 3 flashes a second. A sensor reporting 0 into pulseLength makes Pulse flash at its fastest, up to 20 times a second.
 - Running on its own or from in, the first pulse comes at the end of the first cycle; from trigger, it comes at once.
 - Pulse runs on the board in standalone patches, including trigger, next and pulses.
+- **On the board, times under about 70 ms are approximate.** A standalone patch with a Pulse updates every 34 ms, so a shorter cycle's on and off parts come out uneven and can drift. Every time below 50 ms runs as 50 ms, in NTK and on the board.
 - To try a trigger without hardware, wire a [Button](https://www.netlabtoolkit.org/documentation/widgets/button/)'s next into it.

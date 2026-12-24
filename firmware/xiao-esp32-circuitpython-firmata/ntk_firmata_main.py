@@ -873,16 +873,23 @@ _DISPLAY_MIN_INTERVAL_S = 0.1
 # Standalone patches with any of these steps get extra ticks between
 # accept() polls - see run_server().
 _EXTRA_TICK_STEPS = ('neopixel_out', 'enc_in', 'display_out')
+# Widgets that need the same: a Pulse changes its output every 25 ms at
+# its shortest (a 50 ms cycle), which 100 ms ticks can't show (Phil,
+# 2026-12-24).
+_EXTRA_TICK_TYPES = ('Pulse',)
 
 
 def _accept_timeout():
     """How long each accept() poll waits while no client is connected -
     the standalone patch ticks once per poll. 1s with no patch; 100ms for
     a patch; 34ms (the NeoPixel throttle's ~30Hz) for a patch with a
-    NeoPixel, Encoder or Display, which need smooth, frequent frames."""
+    NeoPixel, Encoder, Display or Pulse, which need smooth, frequent
+    frames."""
     if _standalone is None:
         return 1
-    if any(step[0] in _EXTRA_TICK_STEPS for step in _standalone.steps):
+    if any(step[0] in _EXTRA_TICK_STEPS or
+           (step[0] == 'eval' and _standalone.widgets[step[1]]['typeID'] in _EXTRA_TICK_TYPES)
+           for step in _standalone.steps):
         return 0.034
     return 0.1
 
