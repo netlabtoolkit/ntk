@@ -172,10 +172,12 @@ def init():
         from adafruit_display_text import label
 
         displayio.release_displays()
-        # The Pico W has no "primary" board.I2C() - hardware-verified
-        # 2026-09-30 (AttributeError: 'module' object has no attribute
-        # 'I2C'). board.STEMMA_I2C() exists but is wired to different
-        # pins than this Grove Shield for Pi Pico's own dedicated "I2C"
+        # Always look on the Grove shield's own sockets, never on
+        # board.I2C(): CircuitPython 10 doesn't have it on the Pico
+        # (hardware-verified 2026-09-30), and CircuitPython 11 adds it on
+        # the Pico's default pins, which aren't the shield's I2C sockets -
+        # trying it first would lose the OLED on 11.
+        # board.STEMMA_I2C() exists but is wired to different pins than this Grove Shield for Pi Pico's own dedicated "I2C"
         # Grove connector - board.STEMMA_I2C() found no pull-ups at all
         # (nothing wired to it), while a real scan of the Grove shield's
         # I2C port itself (busio.I2C(board.GP9, board.GP8)) found a
@@ -184,12 +186,9 @@ def init():
         # wiring - re-verify with a scan (see this file's own dir()/scan
         # probe in the project's memory) if this ever runs on a
         # different Grove shield/breakout.
-        try:
-            i2c = board.I2C()
-        except AttributeError:
-            i2c = _find_oled_bus(board, busio)
-            if i2c is None:
-                return False
+        i2c = _find_oled_bus(board, busio)
+        if i2c is None:
+            return False
         display_bus = I2CDisplayBus(i2c, device_address=_OLED_I2C_ADDRESS)
         _display = adafruit_displayio_ssd1306.SSD1306(display_bus, width=128, height=64)
 

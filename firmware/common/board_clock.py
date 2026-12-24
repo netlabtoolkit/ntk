@@ -137,6 +137,11 @@ def _with_i2c(fn):
     no chip, or the bus stays busy."""
     try:
         import board
+        # No clock chip on a Pico: CircuitPython 11 gives it a board.I2C(),
+        # on pins that are widget pins on the Grove shield. Leave them be
+        # (CircuitPython 10 has no board.I2C() there at all).
+        if board.board_id.startswith('raspberry_pi_pico'):
+            return None
         i2c = board.I2C()
     except Exception:
         return None
