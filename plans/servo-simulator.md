@@ -6,6 +6,8 @@ Show a servo on screen that turns as the real one would, with the student's own 
 
 Phil's students attach shaped paper or cardboard to the servo, or a stiff wire armature. Every one is different, so there's no set of ready-made arms and flags to choose from: they make their own here too. The one ready-made part is a plain wire.
 
+**Try it:** [servo-simulator-prototype.html](servo-simulator-prototype.html) - download the file and open it in a browser. It has drawn paper and wire, and a picture at the center, the tip or a wire's end; not the ready-made wire.
+
 ## Contents
 
 - [What exists today](#What-exists-today)
@@ -37,7 +39,7 @@ Both work with no board connected, and keep working with one, so the two can be 
 
 A servo can hold several, such as a wire with a paper shape at its end. Each is stored relative to the servo's shaft, so it turns with the arm. Controls: add wire, picture, draw paper, draw wire, undo the last one, clear.
 
-A mock-up was made in chat on 2026-12-24: draw paper or wire with a finger or mouse at any angle, add a picture at the center, the tip or a wire's end, then turn the servo. Phil: the first version was "close"; the pictures and their connection points were added after.
+The [prototype](servo-simulator-prototype.html) was made on 2026-12-24: draw paper or wire with a finger or mouse at any angle, add a picture at the center, the tip or a wire's end, then turn the servo. Phil: the first version was "close"; the pictures and their connection points were added after.
 
 ## Using a picture
 
