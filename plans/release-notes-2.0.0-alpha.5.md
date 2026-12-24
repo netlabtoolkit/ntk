@@ -1,4 +1,4 @@
-DRAFT (2026-12-19) - not released yet. Before releasing: raise `MIN_FIRMWARE` in `app/scripts/utils/FirmwareCheck.js` to `2.0.0-alpha.5` (older firmware doesn't know the GroveIn type), and check the list against `git log v2.0.0-alpha.4..` (last checked 2026-12-24).
+Happy holidays from NetLab Toolkit! Thanks for trying the alphas, and best wishes for the new year.
 
 Every board now keeps the time, NTK tells you when a board's firmware is out of date, and GroveIn gets a dial, bars and readings you can fake with no sensor plugged in.
 
@@ -16,23 +16,28 @@ Every board now keeps the time, NTK tells you when a board's firmware is out of 
 - **Toolbar**: the left toolbar is in three labeled sections, Patch, Device and View. Clear moved up into Patch
 - **[GroveIn](https://www.netlabtoolkit.org/documentation/widgets/grovein/)**: when the board can't find the sensor, the widget says where to plug it in ("plug into I2C", or the pin's socket). A sensor unplugged and plugged back in picks up again within a few seconds
 - **[Encoder](https://www.netlabtoolkit.org/documentation/widgets/encoder/)**: **edges** starts at 4, right for the Grove encoder, so one click moves one step
-- **[Pulse](https://www.netlabtoolkit.org/documentation/widgets/pulse/)**: the shortest time is 50 ms, however it's set, in NTK and on the board. A sensor reporting 0 into **pulseLength** made it change on every frame, or stick on high on a board. Its help page now warns about flashing lights and photosensitive epilepsy
+- **[Pulse](https://www.netlabtoolkit.org/documentation/widgets/pulse/)**: the shortest time is 50 ms, however it's set, in NTK and on the board. A sensor reporting 0 into **pulseLength** made it change on every frame, or stick on high on a board. A board running a patch with a Pulse on its own updates every 34 ms instead of 100, so short pulses come out even. Its help page now warns about flashing lights and photosensitive epilepsy
 - **Patches** carry a format number, so an older NTK can say a patch needs a newer one instead of opening it half-right. That starts with this version
 - **[Tween](https://www.netlabtoolkit.org/documentation/widgets/tween/)**: starts on an ease-in-out curve, and returning to the start value takes time in proportion to how far it went
 - **Add Widgets**: every category is in alphabetical order
+- **Monitor**: opening an example, importing a patch or clearing the canvas turns Monitor off first; the board keeps running its own patch. Clear used to be blocked during Monitor
+- **Board Pinouts**: the pinout windows are ordinary windows, so NTK can go in front of them
 - **Version**: the version in the lower left shows alpha or beta on a second line
 
 ## Fixes
 - An AnalogOut on the Pico 2 W's LED stopped the board's firmware
 - An AnalogOut or DigitalOut on a pin that can only switch on and off flooded the Pico 2 W's WiFi until it dropped NTK
 - The Pico 2 W resets itself when it can't rejoin WiFi after a soft restart (Thonny's Run, or a file copied to it)
+- **Push** refused a patch with a Text or Image note in it; notes with no cables are now left out of what's sent
 - A patch saved before a widget gained an input (Display's line 4) now shows the new input when it opens
 - A dial whose value was past its range (an AnalogOut receiving more than 255) drew as a cut-off circle when a patch opened
 - **Security**: NTK's built-in server only answers NTK's own window, links open only web and mail addresses, and a patch can no longer hide a script in a GroveIn. Updating is recommended
 
 ## Notes
 - **This is an alpha.** Save copies of patches you care about
+- **Serial**: support for boards connected over USB serial will be deprecated in version 2.1. Version 2.0 will be a long-term support (LTS) release, so it stays usable with serial devices
 - **Known issues on the Pico 2 W**: Grove sensors don't work on it yet, apart from GroveIn's Clock. It can take a minute or more to accept a connection. After a soft restart it may reset once to get back on WiFi, and Thonny loses the port when it does
+- **Fast pulses live**: a Pulse in NTK faster than about 70 ms per cycle, wired to a board's output, can leave the board's pin steady. The same patch pushed to the board blinks
 - **Board clock**: how well it keeps time over many hours without NTK or internet hasn't been measured yet
 - **Board firmware: update.** Copy the whole `CircuitPython/XIAO` (or `CircuitPython/Pico 2 W`) folder to the board, `lib` included and `code.py` last, or run `load_board.py`. Your WiFi settings are kept. Patches with a GroveIn, or an output on pin **LED**, need this firmware to run on the board
 - **GroveSensor is now GroveIn** inside patch files too. Older patches open as before and are saved with the new name
