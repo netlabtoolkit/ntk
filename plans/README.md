@@ -443,6 +443,12 @@ and shipped. Its historical step-by-step plan is at
   `llmProxy.js`; Ollama needs an explicit `num_ctx` and the
   index + selected-pages route. Plan only (Phil, 2026-12-12).
 
+## Growing NTK
+
+- **[Features that would make NTK more popular](growing-ntk.md)** — ideas
+  from a brainstorm (2026-12-24): trying it in a browser, a project
+  gallery, finding the right widget, simulated outputs. Not decided.
+
 ## Blue-sky directions
 
 - **[Grid observer](grid-observer.md)** — a live patch as a digital twin:
