@@ -15,6 +15,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 		typeID: 'CloudOut',
 		deviceMode: 'out',
 		categories: ['network'],
+		description: 'Send values over the internet to another device or service, using MQTT.',
 		className: 'cloudOut',
 		template: _.template(Template),
 		// Rivets only writes a text field back to the model on the DOM

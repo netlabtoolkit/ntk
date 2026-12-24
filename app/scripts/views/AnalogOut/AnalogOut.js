@@ -4,9 +4,10 @@ define([
 	'views/item/WidgetMulti',
 	'text!./template.js',
     'jqueryknob',
+	'utils/BoardLed',
 
 ],
-function(Backbone, rivets, WidgetView, Template, jqueryknob){
+function(Backbone, rivets, WidgetView, Template, jqueryknob, BoardLed){
 	'use strict';
 
 	return WidgetView.extend({
@@ -14,6 +15,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 		deviceMode: 'PWM',
 		pinMode: 3,
 		categories: ['I/O'],
+		description: 'Set how bright an LED is, or how fast a motor runs.',
 		className: 'analogOut',
 		template: _.template(Template),
 		widgetEvents: {
@@ -55,6 +57,9 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 				this.updateSerialPortOptions(ports);
 			}.bind(this);
 			window.app.vent.on('serialPortList', this.onSerialPortList);
+			// A pin the board can only switch on and off (BoardLed.isOnOff):
+			// re-checked when the board reports its pins.
+			window.app.vent.on('BoardLed:onOffPins', this.refreshOnOff, this);
 
 			if(this.getDeviceModelType() === 'ArduinoUno') {
 				this.requestSerialPorts();
@@ -82,6 +87,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
 		},
 		onRemove: function() {
 			window.app.vent.off('serialPortList', this.onSerialPortList);
+			window.app.vent.off('BoardLed:onOffPins', this.refreshOnOff, this);
 		},
 
 		onModelChange: function(model) {
@@ -282,6 +288,18 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
         // where linear PWM is correct instead. See _applyGamma below
         // for the actual curve.
         gammaCorrect: function(input, attrs) {
+            // A pin that can only switch on and off (the Pico W's LED):
+            // on from the middle of the range, no gamma - gamma would
+            // move the switch point to about 78% of the dial (Phil,
+            // 2026-12-21). The board's interpreter does the same
+            // (onOffPin in standalone_interpreter.py).
+            if (this.refreshOnOff()) {
+                var onOff = input >= 127.5 ? 255 : 0;
+                if (this.model.get('ledOpacity') !== onOff / 255 * 100) {
+                    this.model.set('ledOpacity', onOff / 255 * 100);
+                }
+                return onOff;
+            }
             var output = attrs.gammaCorrect ? this._applyGamma(input, attrs) : input;
             // Simulated LED brightness (template's .simLED, bound to
             // widget:ledOpacity via rv-style-opacity) - set here, not
@@ -324,6 +342,21 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob){
         // "in" value looks like it jumps straight to bright and then
         // barely changes for the rest of the dial's range unless
         // compressed like this.
+        // The board pin this widget writes to, e.g. "D24". Not from
+        // this.sources: a cable into this widget is in there too, as
+        // out -> in, and was taken for the pin (2026-12-21).
+        hardwarePin: function() {
+            return String(this.model.get('outputMapping') || '');
+        },
+        // Sets onOffPin (the body's "on/off" tag, the more panel's note)
+        // and returns it.
+        refreshOnOff: function() {
+            var onOff = this.model.get('deviceType') === 'network' &&
+                BoardLed.isOnOff(this.model.get('server'), this.hardwarePin());
+            if (this.model.get('onOffPin') !== onOff) { this.model.set('onOffPin', onOff); }
+            return onOff;
+        },
+
         _applyGamma: function(input, attrs) {
             // rv-value binds a text input as a string (see CLAUDE.md's
             // Rivets gotcha) - parseFloat before using it arithmetically.

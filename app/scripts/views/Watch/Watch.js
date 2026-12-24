@@ -36,6 +36,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 		typeID: 'Watch',
 		className: 'watch',
 		categories: ['UI'],
+		description: 'See the values passing along a cable, to find out what\'s going on.',
 		template: _.template(Template),
 		sources: [],
 

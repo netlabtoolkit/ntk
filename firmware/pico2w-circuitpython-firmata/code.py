@@ -1,4 +1,4 @@
-# Firmware build: 2.0.0-alpha.4 (packaged 2026-12-17) - update this (and the matching
+# Firmware build: 2.0.0-alpha.5 (packaged 2026-12-24) - update this (and the matching
 # print() further down) on every manual/dev deploy to CIRCUITPY, so
 # it's visible both in Thonny's editor view (before even running
 # anything - Thonny doesn't always reload a changed file automatically)
@@ -15,7 +15,7 @@ supported on the Pico 2 W (RP2350) only. Notes below marked "Pico W"
 or "RP2040" are from that board and not yet re-checked on the Pico 2 W.
 
 This file is deliberately tiny - see ntk_firmata_main.py for the real
-logic (status LED, watchdog, the Firmata server itself, GroveSensor/
+logic (status LED, watchdog, the Firmata server itself, GroveIn/
 standalone-patch support, etc) and for setup/usage instructions. WiFi
 setup (station join or SoftAP) happens right here instead - see below.
 
@@ -94,7 +94,7 @@ except ImportError:  # not every CircuitPython build ships it
 # re-reading every file's own content over serial. Previously paired
 # with a separate ntk_version.py (dropped 2026-10-02 as redundant once
 # this line started covering the packaged-release case too).
-print("Firmware build:", "2.0.0-alpha.4 (packaged 2026-12-17)")
+print("Firmware build:", "2.0.0-alpha.5 (packaged 2026-12-24)")
 
 # A byte on the serial console in the next few seconds drops straight
 # to the REPL, before anything below can hang or crash. Kept here,
@@ -149,7 +149,7 @@ wifi_error = None
 # assumption first, same as the original bug's own history.
 import oled_display
 oled_display.init()
-oled_display.set_version("2.0.0-alpha.4 (packaged 2026-12-17)")  # stamped with the print() above
+oled_display.set_version("2.0.0-alpha.5 (packaged 2026-12-24)")  # stamped with the print() above
 oled_display.set_mode("connecting")
 
 # Every NTK board advertises under this same service type (see
@@ -286,7 +286,15 @@ def _connect_station():
     # from home, router off) stuck here, so even its standalone patch
     # never started. ntk_firmata_main.run() then stays offline - runs
     # the standalone patch if there is one - until RESET or power-on.
+    # A soft restart (Thonny's Run, Ctrl-D, a file copied to the drive)
+    # can leave this board's WiFi chip wedged: every join then fails
+    # with "Unknown failure 1" until a real reset (see the module
+    # docstring; Phil hit it again 2026-12-21). Switching the radio off
+    # and on doesn't clear it. So when the first attempt fails after a
+    # soft restart, reset the board - that restart counts as a startup,
+    # so this happens at most once in a row.
     attempts = 0
+    soft_restart = supervisor.runtime.run_reason is not supervisor.RunReason.STARTUP
     while True:
         if wdt is not None:
             try:
@@ -301,6 +309,10 @@ def _connect_station():
             break
         except ConnectionError as e:
             attempts += 1
+            if attempts == 1 and soft_restart and "Unknown failure" in str(e):
+                print("WiFi join failed after a soft restart (%s) - resetting the board to clear the WiFi chip" % e)
+                time.sleep(0.5)
+                microcontroller.reset()
             if attempts < 5:
                 print("WiFi connect attempt %d of 5 failed, retrying:" % attempts, e)
                 continue
@@ -406,13 +418,11 @@ def _connect_station():
         ip=str(wifi.radio.ipv4_address),
         hostname=(mdns_hostname + ".local") if mdns_suffix else "",
     )
-    try:
-        print("Signal strength: RSSI", wifi.radio.ap_info.rssi, "channel", wifi.radio.ap_info.channel)
-        oled_display.set_status(rssi=wifi.radio.ap_info.rssi)
-    except Exception:
-        pass
-
-
+    # No signal reading on the Pico 2 W: wifi.radio.ap_info isn't
+    # implemented (CircuitPython 10.3.1), and the network scan that stood
+    # in for it (2026-12-19) was taken out on 2026-12-21 - the WiFi chip
+    # then kept failing to rejoin after a soft restart (Phil: the signal
+    # isn't worth it on this board).
 ap_started = False
 if wifi_mode == "ap":
     ssid = os.getenv("NTK_AP_SSID") or "NTK-Firmata"
@@ -550,5 +560,10 @@ except ImportError as e:
     oled_display.set_lines(["MISSING FILE:", missing[:21], "copy whole folder"])
     while True:
         time.sleep(1)
+
+# The build, for NTK's firmware check (firmata_server sends it with its
+# name). Already imported by ntk_firmata_main - no new code loads here.
+import firmata_server
+firmata_server.FIRMWARE_BUILD = "2.0.0-alpha.5 (packaged 2026-12-24)"  # stamped with the print() above
 
 ntk_firmata_main.run(ap_started, FIRMATA_PORT, wifi_error)

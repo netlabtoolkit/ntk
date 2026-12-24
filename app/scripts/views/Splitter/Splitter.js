@@ -32,6 +32,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Splitter',
 		className: 'splitter',
         categories: ['logic'],
+        description: 'Split one value\'s range over four outlets, so they light up one after another.',
 		template: _.template(Template),
 
 		initialize: function(options) {

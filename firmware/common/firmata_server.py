@@ -6,7 +6,7 @@ servo output - matching exactly what NTK's AnalogIn/AnalogOut/DigitalIn/
 DigitalOut/Servo widgets use. Not implemented: generic I2C/one-wire
 passthrough, stepper, string data, serial-passthrough. Instead, one small
 custom sysex extension (GROVE_SENSOR_REQUEST/GROVE_SENSOR_REPLY, see
-below) lets a NTK GroveSensor widget subscribe to specific sensors that
+below) lets a NTK GroveIn widget subscribe to specific sensors that
 this firmware already knows how to read (see pins.py's
 GROVE_SENSOR_CATALOG) using their existing CircuitPython drivers -
 deliberately not a generic register-level passthrough, which would mean
@@ -87,7 +87,7 @@ ENCODER_DETACH = 0x05
 # Custom sysex extension (not part of the Firmata spec) - from the
 # range Firmata reserves for user-defined commands (0x01-0x0F), since
 # every other sysex ID above is a real standard Firmata code. Lets a
-# GroveSensor widget subscribe to one of pins.py's GROVE_SENSOR_CATALOG
+# GroveIn widget subscribe to one of pins.py's GROVE_SENSOR_CATALOG
 # entries and receive its readings, without a generic I2C passthrough -
 # see the module docstring for why.
 GROVE_SENSOR_REQUEST = 0x01  # host -> device
@@ -123,6 +123,16 @@ grove_rescan = None
 # when HIGH (status_led_active_low False). All None on a board without
 # a status LED in its pin table.
 status_led_pin = None
+# That pin's name in NTK's pin field ("D11" on the XIAO, "D24" on the
+# Pico 2 W). Sent to NTK with the firmware name and the status reply,
+# so a new AnalogOut or DigitalOut starts on this board's own LED
+# (Phil, 2026-12-20).
+status_led_name = None
+# False when the board LED can't be dimmed (the Pico W's, on the WiFi
+# chip). The capability report then leaves PWM and SERVO off that pin,
+# so NTK's AnalogOut switches it on at the middle of its range instead
+# of dimming it, without gamma (Phil, 2026-12-21).
+status_led_dimmable = True
 status_led_release = None
 status_led_reclaim = None
 status_led_active_low = True
@@ -186,6 +196,20 @@ class _ActiveLowPWM:
 
     def deinit(self):
         self._io.deinit()
+
+
+def forget_grove_sensor(catalog, sensor_id):
+    """A sensor whose read failed: if a rescan can find it again (pins.py
+    marks those "rescan"), drop it from the catalog, so the next ask -
+    GroveIn's every 6 s, or the interpreter's retry - finds it and sets
+    it up afresh. Without this a sensor unplugged and plugged back in
+    kept its old driver object, set up for a chip that had since lost
+    power (2026-12-19). Returns True if it was dropped."""
+    entry = catalog.get(sensor_id)
+    if entry is None or not entry.get("rescan"):
+        return False
+    del catalog[sensor_id]
+    return True
 
 
 def rescan_grove_sensors():
@@ -266,7 +290,7 @@ DISPLAY_TEXT_REQUEST = 0x0B  # host -> device, JSON array of strings
 # widget state already covers those cases when NTK itself is that
 # other connection).
 DEVICE_STATUS_REQUEST = 0x0C  # host -> device, sent right after connecting, empty payload
-DEVICE_STATUS_REPLY = 0x0D  # device -> host, one byte: DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE
+DEVICE_STATUS_REPLY = 0x0D  # device -> host, status byte (DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE), then the board LED's pin name
 
 DEVICE_STATUS_WAITING = 1  # no standalone patch loaded
 DEVICE_STATUS_STANDALONE = 2  # a standalone patch is loaded (running or paused)
@@ -281,6 +305,14 @@ DEVICE_STATUS_STANDALONE = 2  # a standalone patch is loaded (running or paused)
 # 0x01-0x0F custom range.
 NEOPIXEL_REQUEST = 0x0E  # host -> device, JSON object
 
+# NTK sets the board's clock when it connects (board_clock.py,
+# plans/board-clock.md). Payload, 7-bit bytes: year (low, high), month,
+# day, hour, minute, second, weekday (0 = Monday), then the UTC offset in
+# minutes + 8192 (low, high). No reply. The last free ID in the custom
+# range - a later setting needs a sub-command scheme. Old firmware
+# ignores it.
+SET_TIME_REQUEST = 0x0F
+
 # Pin modes - matches board.MODES in firmata-io exactly (these values are
 # part of the wire protocol, not an internal implementation detail).
 INPUT = 0x00
@@ -293,6 +325,12 @@ PULLUP = 0x0B
 IGNORE = 0x7F
 
 FIRMWARE_NAME = "CircuitPythonFirmata"
+# The firmware's build, e.g. "2.0.0-alpha.5 (packaged 2026-12-19)" - set
+# by code.py from its own "Firmware build" stamp before the server runs,
+# and sent after the name ("CircuitPythonFirmata NTK <build>") so NTK can
+# tell when a board's firmware is older than it needs (2026-12-19,
+# app/scripts/utils/FirmwareCheck.js). Empty: name only, as before.
+FIRMWARE_BUILD = ""
 FIRMATA_MAJOR_VERSION = 2
 FIRMATA_MINOR_VERSION = 6
 
@@ -383,9 +421,11 @@ def encode_standalone_monitor_reply(wid, fields):
 
 def encode_device_status_reply(status):
     """One sysex message answering DEVICE_STATUS_REQUEST - status is
-    DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE. Single-byte
-    payload, no string encoding needed."""
-    return bytes([START_SYSEX, DEVICE_STATUS_REPLY, status & 0x7F, END_SYSEX])
+    DEVICE_STATUS_WAITING or DEVICE_STATUS_STANDALONE, then the board
+    LED's pin name in 7-bit ASCII (status_led_name; none if unset).
+    Older NTKs read only the status byte."""
+    name = (status_led_name or "").encode("ascii", "ignore")
+    return bytes([START_SYSEX, DEVICE_STATUS_REPLY, status & 0x7F] + [b & 0x7F for b in name] + [END_SYSEX])
 
 
 class _Pin:
@@ -757,6 +797,15 @@ class FirmataServer:
                 self.pending_neopixel_config = _decode_sysex_string(payload[1:])
             except Exception as e:
                 print("NEOPIXEL_REQUEST decode failed:", e)
+        elif cmd == SET_TIME_REQUEST:
+            d = payload[1:]
+            if len(d) >= 8:
+                try:
+                    import board_clock
+                    offset = ((d[8] | (d[9] << 7)) - 8192) if len(d) >= 10 else None
+                    board_clock.set_from_ntk(d[0] | (d[1] << 7), d[2], d[3], d[4], d[5], d[6], d[7], offset)
+                except Exception as e:
+                    print("SET_TIME_REQUEST failed:", e)
         # Anything else (generic I2C/string/one-wire/stepper) - out of scope, ignore.
 
     # ---------------- outgoing responses ----------------
@@ -766,26 +815,38 @@ class FirmataServer:
 
     def _send_query_firmware_response(self):
         data = [START_SYSEX, QUERY_FIRMWARE, FIRMATA_MAJOR_VERSION, FIRMATA_MINOR_VERSION]
-        for ch in FIRMWARE_NAME:
+        name = FIRMWARE_NAME + (" NTK " + FIRMWARE_BUILD if FIRMWARE_BUILD else "")
+        if status_led_name:
+            name += " [led %s]" % status_led_name
+        for ch in name:
             code = ord(ch)
             data.append(code & 0x7F)
             data.append((code >> 7) & 0x7F)
         data.append(END_SYSEX)
         self._send(bytes(data))
 
+    def can_dim(self, index):
+        """Can this pin be dimmed (PWM)? Not the board LED where
+        status_led_dimmable is False."""
+        if index is None or index < 0 or index >= len(self.pins):
+            return False
+        pin = self.pins[index]
+        return not (pin.status_led and not status_led_dimmable)
+
     def _send_capability_response(self):
         data = [START_SYSEX, CAPABILITY_RESPONSE]
-        for pin in self.pins:
+        for i, pin in enumerate(self.pins):
             data.append(INPUT)
             data.append(1)
             data.append(OUTPUT)
             data.append(1)
             data.append(PULLUP)
             data.append(1)
-            data.append(PWM)
-            data.append(PWM_RESOLUTION_BITS)
-            data.append(SERVO)
-            data.append(14)
+            if self.can_dim(i):
+                data.append(PWM)
+                data.append(PWM_RESOLUTION_BITS)
+                data.append(SERVO)
+                data.append(14)
             if pin.analog_channel is not None:
                 data.append(ANALOG)
                 data.append(ADC_RESOLUTION_BITS)
@@ -1016,6 +1077,12 @@ class FirmataServer:
         # next write.
         if mode == SERVO and pin.mode == SERVO and pin.io is not None:
             return
+        # Same for OUTPUT on the board LED: rebuilding it for every value
+        # (an NTK that re-sends the mode with each write) floods the Pico
+        # W's WiFi chip, where that LED lives, until WiFi stalls
+        # (2026-12-21).
+        if mode == OUTPUT and pin.status_led and pin.mode == OUTPUT and pin.io is not None:
+            return
         # A pin an encoder is using: ANALOG/IGNORE are what NTK sends
         # for every analog-capable pin at connect whether the patch uses
         # it or not, so those must not take the pin away. Any other mode
@@ -1075,7 +1142,10 @@ class FirmataServer:
                             pin.io = _ActiveLowPWM(pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=65535))
                         else:
                             pin.io = pwmio.PWMOut(pin.board_pin, frequency=1000, duty_cycle=0)
-                    except (ValueError, RuntimeError):
+                    # The Pico W's LED is on the WiFi chip: PWMOut raises
+                    # TypeError ("not CywPin"), which crashed the board
+                    # before it was caught here (2026-12-21).
+                    except (ValueError, RuntimeError, TypeError):
                         pin.io = _OnOffPWM(self._board_led_out())
                         print("Board LED can't be dimmed on this board - it lights at half and above")
                 else:
@@ -1089,7 +1159,7 @@ class FirmataServer:
             # mode == ANALOG is deliberately not handled here - see
             # _handle_report_analog for why.
             # mode == IGNORE (0x7F) or anything else: leave the pin unclaimed.
-        except (ValueError, RuntimeError) as e:
+        except (ValueError, RuntimeError, TypeError) as e:
             # A pin can legitimately be unusable in a given mode on real
             # hardware (no PWM/LEDC channel free, not a valid pin for
             # this peripheral, etc.) - keep the connection alive instead
@@ -1557,6 +1627,9 @@ class FirmataServer:
                 # _apply_pin_mode's except clause).
                 print("Grove sensor", sensor_id, "read failed:", e)
                 self._send_grove_status(sensor_id, GROVE_STATUS_ERROR)
+                if forget_grove_sensor(self.grove_sensor_catalog, sensor_id):
+                    self._unsubscribe_grove_sensor(sensor_id)
+                    continue
             subscription["last_ms"] = now_ms
 
         if self._encoder_auto_report:

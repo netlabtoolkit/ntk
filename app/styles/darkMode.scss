@@ -52,6 +52,10 @@
 	.widget .widgetBottom .content button { background-color: #3a3d44; color: #eee; border: 1px solid #5a5d66; border-radius: 3px; }
 	.widget hr { background-color: #444 !important; color: #444 !important; }
 	.widget .outletLabel, .widget .inletValue, .widget .outletValue { color: #e4e4e4 !important; }
+	// GroveIn's bars: a black fill vanished on the dark body, and the light
+	// grey empty part read as a bar filling from the right (2026-12-19).
+	.groveIn .barTrack { background: #4a4d55 !important; }
+	.groveIn .barFill { background: #e4e4e4 !important; }
 	.widget a { color: #7fb8ff !important; }
 	#patcherRegion { --cableColor: #9aa0aa; }
 	svg.patchCables text.cableValue { fill: #ddd; stroke: #1c1d20; }

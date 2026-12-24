@@ -44,6 +44,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 	return WidgetView.extend({
 		typeID: 'FaceTrack',
 		categories: ['AI'],
+		description: 'Follow a face with the camera: is someone there, and where?',
 		className: 'facetrack',
 		template: _.template(Template),
 

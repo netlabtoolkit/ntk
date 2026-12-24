@@ -319,7 +319,7 @@ use case 1:
   loop. **Check that `rotaryio` is in the XIAO ESP32-C6 build** (the
   ESP32 port has it; the C6 needs confirming).
 - **Live:** the firmware reports the count to NTK through a sysex
-  message, the way GroveSensor readings already work (Firmata has no
+  message, the way GroveIn readings already work (Firmata has no
   standard encoder message NTK uses).
 - **Outlets:** `position` (running count, optionally clamped to a
   min / max - then it works as a menu or a volume) and `step` (+1 / -1

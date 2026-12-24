@@ -27,6 +27,7 @@ function(Backbone, rivets, WidgetView, Template, miniMarkdown, PropertyInputs){
 	return WidgetView.extend({
 		typeID: 'Text',
         categories: ['media'],
+        description: 'Show text on the canvas, typed in or from another widget.',
 		className: 'text',
 		template: _.template(Template),
 		// trigger / next are header ports (plans/control-flow.md): trigger

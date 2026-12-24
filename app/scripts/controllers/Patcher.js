@@ -29,11 +29,13 @@ define([
     'views/CloudOut/CloudOut',
     'views/Splitter/Splitter',
     'views/item/RestrictiveOverlay',
-    'views/GroveSensor/GroveSensor',
+    'views/GroveIn/GroveIn',
     'utils/StandaloneCompatibility',
     'utils/MacroFlatten',
+    'utils/PatchFormat',
+    'utils/FirmwareCheck',
 ],
-function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveSensorView, StandaloneCompatibility, MacroFlatten){
+function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat, FirmwareCheck){
 
 	var PatcherController = function(region) {
 		this.parentRegion = region;
@@ -740,6 +742,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			var snapshot = this.copyOf([macro]),
 				name = macro.model.get('title') || 'Macro';
 			snapshot.ntkMacro = 1;
+			PatchFormat.stamp(snapshot);
 			snapshot.name = name;
 			window.ntkElectron.saveMacroFile({
 				defaultName: name.replace(/[\\/:*?"<>|]/g, '-') + '.ntkmacro',
@@ -769,6 +772,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			try { snapshot = JSON.parse(text); } catch(e) { snapshot = null; }
 			if(!snapshot || snapshot.ntkSelection !== 1) {
 				this.showToast((name || 'That file') + " isn't an NTK macro");
+				return;
+			}
+			var tooNew = PatchFormat.tooNew(snapshot);
+			if(tooNew) {
+				window.alert(tooNew.replace('This patch', 'This macro'));
 				return;
 			}
 			this.pasteWidgets(snapshot);
@@ -2164,6 +2172,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			if((this.zoom || 1) < 1) { this.zoomIn(anchor); } else { this.zoomOut(); }
 		},
 		onExternalAddWidget: function(widgetType, addedFromLoader, wid) {
+			// GroveIn was GroveSensor until 2.0.0-alpha.5 (older patches, pastes).
+			if (widgetType === 'GroveSensor') { widgetType = 'GroveIn'; }
 			// Structural patch edits are blocked while monitoring (see
 			// MonitorController.js's blockAndWarn) - a patch loaded from
 			// disk/server still needs to go through here uninterrupted,
@@ -2215,11 +2225,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					return newWidget;
 				}
 				else if(widgetType === 'AnalogOut') {
-					// D11 is the board's own LED (the firmware maps it to the
-					// XIAO's user LED, and it can dim), so a new AnalogOut
-					// shows something with nothing wired to the board (Phil,
-					// 2026-12-18). Taken already? The field starts empty.
-					var defaultMapping = 'D11';
+					// The board's own LED, so a new AnalogOut shows something
+					// with nothing wired to the board (Phil, 2026-12-18). The
+					// pin name "LED" is whichever pin that is on the board it
+					// connects to - D11 on the XIAO, D24 on the Pico 2 W, D13
+					// over Serial (StandardFirmataModel.resolvePin,
+					// 2026-12-21). Taken already? The field starts empty.
+					var defaultMapping = 'LED';
 
 					var existingMapping = this.existingMappingExists(defaultMapping, "ArduinoUno" );
 
@@ -2295,8 +2307,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					return newWidget;
 				}
 				else if(widgetType === 'DigitalOut') {
-					// D11, the board's own LED, as AnalogOut (Phil, 2026-12-18).
-					var defaultMapping = 'D11';
+					// The board's own LED ("LED"), as AnalogOut.
+					var defaultMapping = 'LED';
 
 					var existingMapping = this.existingMappingExists(defaultMapping, "ArduinoUno" );
 
@@ -2471,8 +2483,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 					return newWidget;
                 }
-                else if(widgetType === 'GroveSensor') {
-					var newWidget = new GroveSensorView({
+                else if(widgetType === 'GroveIn') {
+					var newWidget = new GroveInView({
 						model: newModel,
 					});
 
@@ -2481,7 +2493,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					if(!addedFromLoader) {
 						// Same Settings > Device default stamping every other
 						// hardware widget above gets - a no-op when the
-						// default is still Serial (GroveSensor's own model
+						// default is still Serial (GroveIn's own model
 						// already defaults there via getDeviceModelType()).
 						this.applyDefaultDeviceToModel(newModel);
 
@@ -2509,7 +2521,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					return newWidget;
                 }
                 else if(widgetType === 'Encoder') {
-					// Same shape as GroveSensor above: the widget's own
+					// Same shape as GroveIn above: the widget's own
 					// remapEncoder() makes its hardware mappings.
 					var newWidget = new Widgets['Encoder']({
 						model: newModel,
@@ -3280,6 +3292,19 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 
 
 		loadPatch: function(JSONString, save) {
+			// A patch from a newer NTK (PatchFormat): say so and leave the
+			// canvas as it is. Saving stays off until another patch loads,
+			// so the newer patch's file isn't overwritten by this NTK.
+			var parsed;
+			try { parsed = JSON.parse(JSONString); } catch(e) { parsed = null; }
+			var tooNew = PatchFormat.tooNew(parsed && parsed.ntkPatch ? parsed.ntkPatch : parsed);
+			if(tooNew) {
+				window.app.patchTooNew = tooNew;
+				window.alert(tooNew + ' Saving is off until you open or clear another patch, so the file is kept as it is.');
+				return;
+			}
+			window.app.patchTooNew = null;
+			this.stopMonitorForNewPatch();
 			// No mapping syncs while the patch is half torn down / half
 			// built - each would hand the server a partial list, and it
 			// closes any device connection the list doesn't mention. One
@@ -3447,9 +3472,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
       // flattened widgets / mappings, NTK's Import the patch as it is,
       // kept under ntkPatch (PatchLoader.loadJSON).
       var flat = MacroFlatten.flatten(patch);
+      flat = _.extend(flat, StandaloneCompatibility.dropNotes(flat.widgets, flat.mappings));
       if(flat.flattened || flat.widgets.length !== patch.widgets.length) {
-        patch = {widgets: flat.widgets, mappings: flat.mappings, ntkPatch: JSON.parse(JSON.stringify(patch))};
+        patch = {widgets: flat.widgets, mappings: flat.mappings, ntkPatch: PatchFormat.stamp(JSON.parse(JSON.stringify(patch)))};
       }
+      PatchFormat.stamp(patch);
 
 			this.downloadPatchAsFile(patch, 'standalone_patch.json');
     },
@@ -3515,7 +3542,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					widgets: this.widgetModels.toJSON(),
 					mappings: this.widgetMappings,
 				}),
-				patch = {widgets: flat.widgets, mappings: flat.mappings};
+				notesOut = StandaloneCompatibility.dropNotes(flat.widgets, flat.mappings),
+				patch = PatchFormat.stamp({widgets: notesOut.widgets, mappings: notesOut.mappings});
 
 			// An empty canvas is a deliberate way to ERASE the device's
 			// standalone patch entirely, added 2026-09-23 - reuses this
@@ -3578,20 +3606,26 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// "is a patch currently running", which the explicit-handoff
 			// design makes impossible to ask meaningfully while Push is
 			// even available in the first place).
-			var confirmed = confirm(
-				'Push this patch to the device at ' + hardwareKey.replace('network:', '') + '?\n\n' +
-				'It will replace any standalone patch currently saved on the device ' +
-				'and run automatically once NTK disconnects (no restart needed) - ' +
-				'NTK will then switch to Monitor mode to watch it run.'
-			);
-			if(!confirmed) return;
+			var self = this;
+			var push = function() {
+				var confirmed = confirm(
+					'Push this patch to the device at ' + hardwareKey.replace('network:', '') + '?\n\n' +
+					'It will replace any standalone patch currently saved on the device ' +
+					'and run automatically once NTK disconnects (no restart needed) - ' +
+					'NTK will then switch to Monitor mode to watch it run.'
+				);
+				if(!confirmed) return;
 
-			this._lastPushHardwareKey = hardwareKey;
-			this._lastErasedHardwareKey = null;
-			window.app.vent.trigger('Widget:pushPatchToDevice', {
-				hardwareKey: hardwareKey,
-				patch: JSON.stringify(patch),
-			});
+				self._lastPushHardwareKey = hardwareKey;
+				self._lastErasedHardwareKey = null;
+				window.app.vent.trigger('Widget:pushPatchToDevice', {
+					hardwareKey: hardwareKey,
+					patch: JSON.stringify(patch),
+				});
+			};
+
+			// Older firmware on the board: say so first (utils/FirmwareCheck).
+			FirmwareCheck.beforePush(hardwareKey.split(':')[1], push);
 		},
 		/**
 		 * pullPatchFromDevice - fetches whatever standalone patch is
@@ -3765,8 +3799,21 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			document.body.removeChild(link);
 			URL.revokeObjectURL(blobURL);
 		},
+		/**
+		 * stopMonitorForNewPatch - Monitor shows the board's values in the
+		 * canvas's widgets by wid, so a patch replacing the canvas (an
+		 * example, Import, Clear) stops it first; the board keeps running
+		 * its own patch. Pull starts Monitor again after its load (Phil,
+		 * 2026-12-24 - an example opened during Monitor kept it on).
+		 */
+		stopMonitorForNewPatch: function() {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:stop');
+			}
+		},
 		clearPatch: function() {
 			var emptyPatch = {"widgets":[],"mappings":[]};
+			this.stopMonitorForNewPatch();
 
 			window.app.vent.trigger('clearPatch', {patch: emptyPatch });
 			//this.loadPatch(JSON.stringify(emptyPatch), false);

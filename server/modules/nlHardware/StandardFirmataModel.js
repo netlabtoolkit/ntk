@@ -3,7 +3,7 @@ module.exports = function(five) {
 
 	// Custom sysex extension (not part of the Firmata spec) matching
 	// firmware/xiao-esp32-circuitpython-firmata/firmata_server.py's
-	// constants of the same name byte-for-byte - lets a GroveSensor
+	// constants of the same name byte-for-byte - lets a GroveIn
 	// widget subscribe to an I2C sensor the firmware already knows how
 	// to read (see that file's module docstring for why this exists
 	// instead of a generic I2C passthrough).
@@ -388,7 +388,7 @@ module.exports = function(five) {
 		// through the generic sendDeviceModelUpdate/.set() pipeline).
 		// config.pin arrives as NTK's usual "D7"-style name - stripped
 		// to the raw Firmata pin index the firmware's pins.py/PIN_TABLE
-		// uses, same convention/regex as the GroveSensor "needs_pin"
+		// uses, same convention/regex as the GroveIn "needs_pin"
 		// case above (setIOMode's extraOptions.pin handling).
 		//
 		// UNLIKE sendDisplayText, this retries every 500ms until
@@ -679,6 +679,9 @@ module.exports = function(five) {
 					self.set(field, value, modeRequested);
 				}, 500);
 			}
+			else {
+				field = this.resolvePin(field);
+			}
 			if(this.inputs[field] != undefined) {
 
 				if(parseInt(this.inputs[field].value, 10) !== parseInt( value, 10 )) {
@@ -698,8 +701,47 @@ module.exports = function(five) {
 
 			return this;
 		},
+		/**
+		 * resolvePin - the pin name "LED" means the board's own LED, so
+		 * one patch blinks on any board (Phil, 2026-12-21): the pin the
+		 * firmware names ("[led D24]" after its name, NetworkModel.js),
+		 * else D11 for a network board (the XIAO's) or D13 over Serial.
+		 */
+		resolvePin: function(field) {
+			var up = String(field).toUpperCase();
+			if(up !== 'LED') { return up; }
+			return this.ledPin || this.defaultLedPin || 'D13';
+		},
+		/**
+		 * canDim - does the board say this output pin can do PWM? False
+		 * for a pin it reports without PWM (the Pico W's LED, on the
+		 * WiFi chip - firmata_server.py's status_led_dimmable). True
+		 * while the capabilities aren't known yet.
+		 */
+		canDim: function(field) {
+			var output = this.outputs[String(field).toUpperCase()];
+			if(!output || !output.supportedModes) { return true; }
+			var pwm = this.PINMODES ? this.PINMODES.PWM : 3;
+			for(var i = 0; i < output.supportedModes.length; i++) {
+				if(output.supportedModes[i] == pwm) { return true; }
+			}
+			return false;
+		},
+		// Output pins the board reports without PWM: AnalogOut switches
+		// these on and off (utils/BoardLed.js in the app).
+		onOffPins: function() {
+			var self = this;
+			var pins = Object.keys(this.outputs).filter(function(field) { return !self.canDim(field); });
+			if(pins.indexOf(this.resolvePin('LED')) !== -1) { pins.push('LED'); }
+			return pins;
+		},
 		setHardwarePin: function(field, value, modeRequested) {
 			field = field.toUpperCase();
+			// AnalogOut on a pin that can't dim: switch it instead. The
+			// app sends 0 or 255 for such a pin (AnalogOut.js).
+			if(this.PINMODES && modeRequested == this.PINMODES.PWM && !this.canDim(field)) {
+				modeRequested = this.PINMODES.OUTPUT;
+			}
 
 			var outputField = this.outputs[field],
 				modeSupported = false;
@@ -801,7 +843,7 @@ module.exports = function(five) {
 				// sticks (see nlMultiClientSync.js's
 				// pruneOrphanedHardwareModels), and a request that
 				// arrived for one of the discarded ones is simply lost;
-				// the widget that sent it has to ask again (GroveSensor
+				// the widget that sent it has to ask again (GroveIn
 				// does - see its subscribeSensor).
 				if(retryModel._closing) { return; }
 				// One waiting request per pin and mode, holding the
@@ -835,8 +877,13 @@ module.exports = function(five) {
 				return;
 			}
 
+			// "LED" -> this board's LED pin, now that it's connected and
+			// has said which one (resolvePin).
+			pin = this.resolvePin(pin);
+			if(mode === 'PWM' && !this.canDim(pin)) { mode = 'OUTPUT'; }
+
 			if(mode === 'GROVE_SENSOR') {
-				// Not a real pin - "pin" here is a GroveSensor catalog id
+				// Not a real pin - "pin" here is a GroveIn catalog id
 				// (see firmware pins.py's GROVE_SENSOR_CATALOG), so none of
 				// the outputs[pin]/supportedModes machinery below applies.
 				var sensorId = parseInt(pin, 10);
@@ -1005,6 +1052,15 @@ module.exports = function(five) {
 				}
 				else if(mode === 'OUTPUT') {
 					var pinExists = this.outputs[pin] !== undefined;
+					// Only when the pin isn't an output already, like the
+					// PWM and SERVO branches: setHardwarePin() calls this on
+					// every write. Re-sending the mode for every value of an
+					// AnalogOut on the Pico W's LED (on/off only, on the
+					// WiFi chip) rebuilt that pin each time and choked the
+					// board's WiFi until it dropped NTK (2026-12-21).
+					if(pinExists && this.outputs[pin].pin && this.outputs[pin].pin.mode === this.PINMODES.OUTPUT && this.outputs[pin].pin.on) {
+						return;
+					}
 					if(pinExists) {
 						var hardwarePin = parseInt(pin.substr(1),10);
 						var boardIO = this.board.io;

@@ -21,10 +21,10 @@ function () {
 		 * widgets (Process, OSCIn, CloudIn) may already rely on for
 		 * deliberate signal gain/extrapolation on values they don't fully
 		 * control the range of. Pass clampOutput=true to instead pin the
-		 * result to the output range - added for GroveSensor, where a raw
+		 * result to the output range - added for GroveIn, where a raw
 		 * hardware sensor reading landing outside its expected range (e.g.
 		 * a ToF sensor's "no target" sentinel, or an accelerometer spike)
-		 * is a hazard, not a technique - see GroveSensor.js's call site.
+		 * is a hazard, not a technique - see GroveIn.js's call site.
 		 * Every other caller invokes this with just (input, model) via
 		 * WidgetMulti's generic signalChainFunctions loop, so clampOutput
 		 * is always undefined/false for them - no behavior change.

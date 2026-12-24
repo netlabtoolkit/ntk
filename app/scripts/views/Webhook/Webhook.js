@@ -32,6 +32,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
         ],
         typeID: 'Webhook',
 		categories: ['network'],
+		description: 'Call a web address when a value gets high: send a text or email, or log a reading, through IFTTT or Zapier.',
 		className: 'webhook',
 		template: _.template(Template),
 		sources: [],

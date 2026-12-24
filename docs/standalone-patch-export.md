@@ -35,7 +35,7 @@ NTK finds the board from the **Device**, **ip** and **port** fields at the top o
 **Push** sends the patch on the canvas to the board:
 
 1. Build the patch with the widgets above.
-2. Click **Push** and confirm. If a widget can't run on the board, Push says which one and sends nothing.
+2. Click **Push** and confirm. If a widget can't run on the board, Push says which one and sends nothing. If the board has older firmware than NTK, Push says so first: update the board, or choose **Push anyway**.
 3. The board saves the patch, restarts and starts running it. NTK loses the connection for a moment while the board restarts, then reconnects.
 
 **Pull** does the reverse: it fetches the patch saved on the board and replaces the canvas with it, after asking you to confirm - the sure way to see exactly what the board is running. If the board has no standalone patch, Pull says so.
@@ -89,13 +89,15 @@ The board reports its values a few times a second, so a fifth-of-a-second next p
 
 ## Keeping the firmware up to date
 
-The board runs a patch with its own copy of NTK's widget code, in the firmware files on its `CIRCUITPY` drive. When a new NTK release changes it - a new widget that runs standalone, a fix - the release notes list the files to copy from the `CircuitPython` folder in the NTK download. Copy them to the board with Thonny, check each copied file's size matches the original before resetting (a copy cut short makes the board crash when it loads a patch), then Push your patch again.
+The board runs a patch with its own copy of NTK's widget code, in the firmware files on its `CIRCUITPY` drive. When a new NTK release changes it - a new widget that runs standalone, a fix - the release notes say the board firmware changed. Update the **whole** firmware, never single files: run `load_board.py` from the `CircuitPython` folder in the NTK download, or copy that board's whole folder onto the board, `lib` included and `code.py` last. Your WiFi settings are kept - the folder has `settings-example.toml`, not `settings.toml`. Delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on the board, since a `.py` is used instead of the `.mpy` of the same name. Wait a few seconds, eject the drive, reset the board, then Push your patch again. The board's readme has the details.
 
-The board prints its firmware version when it starts - `Firmware build: 2026.15.0` - so you can check it matches your NTK.
+NTK checks a board's firmware when it connects. If the board's firmware is older than your NTK, NTK says so once, with a link to these steps; if it's too old for your NTK to work with, NTK says so every time the board connects, until it's updated. Boards with firmware from before 2.0.0-alpha.5 can't report their version, so NTK suggests updating them.
+
+The board also prints its firmware version when it starts - `Firmware build: 2.0.0-alpha.5` - and shows it on the OLED display's bottom line, if it has one.
 
 ## Troubleshooting
 
 - **Push says a widget is unsupported** - that widget needs NTK running (see [Which widgets work](#Which-widgets-work)). Remove it, or keep the patch on the computer.
-- **The board doesn't run the patch** - look at its serial console in Thonny. It prints `Standalone patch present but rejected:` and the reason - usually a widget it doesn't know, which means its firmware is older than your NTK (see [Keeping the firmware up to date](#Keeping-the-firmware-up-to-date)). A patch copied by hand must be named exactly `standalone_patch.json`, next to `code.py`.
+- **The board doesn't run the patch** - look at its serial console in Thonny. It prints `Standalone patch present but rejected:` and the reason - usually a widget it doesn't know, or `Patch from a newer NTK`, which both mean its firmware is older than your NTK (see [Keeping the firmware up to date](#Keeping-the-firmware-up-to-date)). A patch copied by hand must be named exactly `standalone_patch.json`, next to `code.py`.
 - **Push, Pull or Monitor can't reach the board** - check the Add Widgets panel's Device is **Network** with the board's address, and that the computer and the board are on the same WiFi network.
 - **Monitor connects but nothing updates** - the canvas doesn't match the patch on the board. Pull it, then Monitor again.

@@ -46,6 +46,7 @@ define([
 			],
 			typeID: 'Video',
 			categories: ['media'],
+			description: 'Play a video, started by a sensor, a button or another widget.',
 			className: 'video',
 			template: _.template(Template),
 			sources: [],

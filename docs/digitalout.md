@@ -13,7 +13,6 @@ DigitalOut needs a board running NTK's CircuitPython Firmata firmware, which is 
 - [How it works](#How-it-works)
 - [The board LED](#The-board-LED)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -49,12 +48,9 @@ To dim the board LED instead, use an AnalogOut on the same pin; it dims smoothly
 - **Device** — **Network** for a board on WiFi, with its address (**ip**) and **port** (3030), or **Serial** for a board on USB. A new widget takes these from the default Device in the left panel.
 - **threshold** — the input value at or above which the pin turns on. 512 by default.
 
-## Standalone patches
-
-DigitalOut works in a patch pushed to the board: the board switches the pin itself, using the same threshold, whether or not NTK is connected.
-
 ## Notes
 
+- DigitalOut runs on the board in standalone patches, with all its settings.
 - **Nothing happens on the board.** Check the checkbox is ticked, the pin field has a pin, and the board is reachable (the device status in the left panel). If the simulated LED lights but the real one doesn't, check the wiring: the LED's long leg to the pin through a resistor (220-1k ohm), the short leg to GND.
 - **The pin flickers on and off.** The input is hovering around the threshold, e.g. a noisy sensor. Turn on **smo** (smoothing) on the AnalogIn feeding it, or move the threshold.
 - **The board LED is still blinking the status pattern.** No widget has its pin yet: check the pin field says `D11` (XIAO) or `24` (Pico) and the checkbox is ticked.

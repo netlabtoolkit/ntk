@@ -52,11 +52,11 @@ module.exports = function checkDeviceStatus(host, port, callback) {
 	var rxBuffer = Buffer.alloc(0);
 	var done = false;
 
-	function finish(status, error) {
+	function finish(status, error, ledPin) {
 		if (done) return;
 		done = true;
 		try { socket.destroy(); } catch (e) { /* already closed */ }
-		callback(status, error);
+		callback(status, error, ledPin || null);
 	}
 
 	socket.setTimeout(TIMEOUT_MS);
@@ -90,6 +90,9 @@ module.exports = function checkDeviceStatus(host, port, callback) {
 		var msg = rxBuffer.slice(startIdx, endIdx + 1);
 		if (msg[1] !== DEVICE_STATUS_REPLY) return;
 		var statusByte = msg[2];
-		finish(statusByte === DEVICE_STATUS_STANDALONE ? 'standalone' : 'waiting', null);
+		// After the status byte, newer firmware names its board LED pin
+		// ("D11", "D24") - utils/BoardLed.js in the app.
+		var ledPin = msg.length > 4 ? msg.slice(3, msg.length - 1).toString('ascii') : null;
+		finish(statusByte === DEVICE_STATUS_STANDALONE ? 'standalone' : 'waiting', null, ledPin);
 	});
 };

@@ -51,13 +51,13 @@ define([
     'views/OSCOut/OSCOut',
     'views/DigitalIn/DigitalIn',
     'views/DigitalOut/DigitalOut',
-    'views/GroveSensor/GroveSensor',
+    'views/GroveIn/GroveIn',
     'views/NeoPixel/NeoPixel',
     'views/Encoder/Encoder',
     'views/DCCThrottle/DCCThrottle',
     'views/DCCFunction/DCCFunction',
 ],
-function(AnalogIn, CloudIn, Knob, Button, Keyboard, HTML, Pulse, Code, Process, Count, IfThen, Cases, Boolean, Gate, Gesture, FaceTrack, PoseRecog, ObjectRecog, Mix, Splitter, Concat, Macro, MacroIn, MacroOut, Watch, Data, Tween, Sequence, Scene, SpeechIn, SpeechOut, LLM, Decide, Blank, Image, Audio, Video, Text, AnalogOut, Servo, Display, CloudOut, Webhook, OSCIn, OSCOut, DigitalIn, DigitalOut, GroveSensor, NeoPixel, Encoder, DCCThrottle, DCCFunction){
+function(AnalogIn, CloudIn, Knob, Button, Keyboard, HTML, Pulse, Code, Process, Count, IfThen, Cases, Boolean, Gate, Gesture, FaceTrack, PoseRecog, ObjectRecog, Mix, Splitter, Concat, Macro, MacroIn, MacroOut, Watch, Data, Tween, Sequence, Scene, SpeechIn, SpeechOut, LLM, Decide, Blank, Image, Audio, Video, Text, AnalogOut, Servo, Display, CloudOut, Webhook, OSCIn, OSCOut, DigitalIn, DigitalOut, GroveIn, NeoPixel, Encoder, DCCThrottle, DCCFunction){
     'use strict';
 
 	return {
@@ -115,7 +115,7 @@ function(AnalogIn, CloudIn, Knob, Button, Keyboard, HTML, Pulse, Code, Process, 
 		'OSCOut': OSCOut,
 		'DigitalIn': DigitalIn,
 		'DigitalOut': DigitalOut,
-		'GroveSensor': GroveSensor,
+		'GroveIn': GroveIn,
 		'NeoPixel': NeoPixel,
 		'Encoder': Encoder,
 		'DCCThrottle': DCCThrottle,

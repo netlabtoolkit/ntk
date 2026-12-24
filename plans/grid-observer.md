@@ -125,7 +125,7 @@ The last row is what the patch graph makes possible: knowing what each cable is 
 
 Open points:
 
-- **Where to tap.** There's no single function every value passes through: `processSignalChain` is per widget and GroveSensor and CloudIn override it. Likeliest tap: a listener on each model for the fields cables carry (the `destinationField`s in the mappings). Check before building.
+- **Where to tap.** There's no single function every value passes through: `processSignalChain` is per widget and GroveIn and CloudIn override it. Likeliest tap: a listener on each model for the fields cables carry (the `destinationField`s in the mappings). Check before building.
 - **Monitor mode.** NTK only sees what the board reports, a few times a second, so a 200 ms next pulse can be missed. If missed pulses matter, the board would report pulses as events, not as sampled values.
 
 ## Tensions / open questions

@@ -295,12 +295,18 @@ def _use_existing_watchdog():
 
 def feed():
     """Pet the watchdog. Safe to call anywhere, any number of times;
-    does nothing if the watchdog isn't armed."""
+    does nothing if the watchdog isn't armed. Also the board clock's
+    internet sync (board_clock.tick(), cheap until a sync is due), since
+    every loop on the board calls this."""
     if _wdt is not None:
         try:
             _wdt.feed()
         except Exception:
             pass
+    try:
+        board_clock.tick()
+    except Exception as e:
+        print("Clock sync:", e)
 
 
 def clear_reset_loop_count():
@@ -421,12 +427,18 @@ import firmata_server
 # A Grove sensor plugged in after boot is found when something asks for
 # it - see firmata_server.grove_rescan.
 firmata_server.grove_rescan = scan_grove_sensors
+# The board's clock (plans/board-clock.md): from the clock chip now, if
+# fitted; NTK and the internet set it later.
+import board_clock
+board_clock.boot()
 # The board LED doubles as pin 24 for widgets - see
 # firmata_server.status_led_pin. It's active-high here, and on the WiFi
 # chip, so it can't be dimmed: AnalogOut turns it on at half and above.
 try:
     import board as _board
     firmata_server.status_led_pin = _board.LED
+    firmata_server.status_led_name = "D24"
+    firmata_server.status_led_dimmable = False
     firmata_server.status_led_release = led_release
     firmata_server.status_led_reclaim = led_reclaim
     firmata_server.status_led_active_low = False
@@ -885,16 +897,23 @@ _DISPLAY_MIN_INTERVAL_S = 0.1
 # Standalone patches with any of these steps get extra ticks between
 # accept() polls - see run_server().
 _EXTRA_TICK_STEPS = ('neopixel_out', 'enc_in', 'display_out')
+# Widgets that need the same: a Pulse changes its output every 25 ms at
+# its shortest (a 50 ms cycle), which 100 ms ticks can't show (Phil,
+# 2026-12-24).
+_EXTRA_TICK_TYPES = ('Pulse',)
 
 
 def _accept_timeout():
     """How long each accept() poll waits while no client is connected -
     the standalone patch ticks once per poll. 1s with no patch; 100ms for
     a patch; 34ms (the NeoPixel throttle's ~30Hz) for a patch with a
-    NeoPixel, Encoder or Display, which need smooth, frequent frames."""
+    NeoPixel, Encoder, Display or Pulse, which need smooth, frequent
+    frames."""
     if _standalone is None:
         return 1
-    if any(step[0] in _EXTRA_TICK_STEPS for step in _standalone.steps):
+    if any(step[0] in _EXTRA_TICK_STEPS or
+           (step[0] == 'eval' and _standalone.widgets[step[1]]['typeID'] in _EXTRA_TICK_TYPES)
+           for step in _standalone.steps):
         return 0.034
     return 0.1
 
@@ -1115,7 +1134,10 @@ def send_all(conn, data, on_wait=None):
 
 
 def _print_rssi():
-    # wifi.radio.ap_info is disabled entirely on this board - hardware-
+    if not _ap_mode_active:
+        print("(WiFi RSSI isn't available on the Pico 2 W)")
+        return
+    # Old note: wifi.radio.ap_info is disabled entirely on this board - hardware-
     # verified 2026-09-30 (Pico W/RP2040): not just the empty-message
     # exception this used to catch and print ("(RSSI check failed: )"),
     # but a real hang - correlated live with a Pull-patch request that
@@ -1497,11 +1519,6 @@ def run_server():
             if time.monotonic() - last_wifi_check > 5.0:
                 last_wifi_check = time.monotonic()
                 _check_wifi_still_connected()  # resets the board if the radio dropped - see its own docstring
-                # wifi.radio.ap_info disabled on this board - see
-                # _print_rssi()'s own comment. This periodic call (every
-                # 5s, whenever idle) is the leading suspect for the
-                # hangs found 2026-09-30, since it ran far more often
-                # than the connect-time check.
             try:
                 conn, addr = server_socket.accept()
             except OSError:
@@ -1789,6 +1806,8 @@ def run(ap_started, firmata_port, wifi_error=None):
     global FIRMATA_PORT, _ap_mode_active
     FIRMATA_PORT = firmata_port
     _ap_mode_active = ap_started
+    # SoftAP has no internet: no time server to ask.
+    board_clock.enabled = not ap_started
 
     _led_init()
     led_wake_blink()  # "the board woke up" - before anything that could hang

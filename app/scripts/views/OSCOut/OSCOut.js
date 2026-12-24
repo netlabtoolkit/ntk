@@ -14,6 +14,7 @@ function(Backbone, rivets, WidgetView, Template, jqueryknob, SignalChainFunction
 		typeID: 'OSCOut',
 		deviceMode: 'out',
 		categories: ['network'],
+		description: 'Send values to other software or devices on your network, using OSC.',
 		className: 'oscOut',
 		template: _.template(Template),
 

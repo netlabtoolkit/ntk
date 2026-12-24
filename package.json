@@ -1,6 +1,6 @@
 {
   "name": "NTK",
-  "version": "2.0.0-alpha.4",
+  "version": "2.0.0-alpha.5",
   "dependencies": {
     "underscore": "^1.13.8"
   },
@@ -9,19 +9,13 @@
     "@electron/rebuild": "^4.2.0",
     "@mediapipe/tasks-vision": "^1.0.1",
     "bower": "^1.8.14",
-    "chai": "^3.5.0",
-    "cheerio": "^0.22.0",
     "electron": "^43.9.2",
-    "gaze": "^1.1.3",
-    "mocha": "^3.2.0",
     "requirejs": "^2.3.8",
-    "sass": "^1.103.0",
-    "supertest": "^3.0.0",
-    "uglify-js": "~2.4.16"
+    "sass": "^1.103.0"
   },
   "scripts": {
     "electron": "./buildScripts/patchDevElectronPlist.sh && electron ./server",
-    "test": "mocha --recursive",
+    "test": "node test/scene-test.js && node test/withrottle-test.js && node test/decide-test.js",
     "setup": "./buildScripts/setup.sh",
     "build": "npm run clean && cp ./server/emptyPatch.ntk ./server/currentPatch.ntk && npm run optimizeRequire && npm run compileSCSS && npm run buildSpeechHelper && cp ./package.json ./server/dist",
     "buildSpeechHelper": "./buildScripts/buildSpeechHelper.sh",
@@ -36,9 +30,6 @@
     "rebuild": "electron-rebuild --module-dir server --only @serialport/bindings"
   },
   "overrides": {
-    "globule": {
-      "minimatch": "^3.1.5"
-    },
     "node-gyp": "^13.2.0"
   }
 }

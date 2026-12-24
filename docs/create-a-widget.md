@@ -77,6 +77,8 @@ Add it to `app/scripts/views/WidgetMap.js` in **three** places: its path in the 
 | `'UI'` | `typeUI` |
 | `'AI'` | `typeAI` |
 
+`description`, just below it, is what someone sees when they rest the pointer on your widget in the panel. Say what it's for in one short sentence, in everyday words: "Move smoothly from one value to another over a set time: fade an LED up, swing a servo over."
+
 ### 4. Inlets, outlets and what happens in between
 
 - **`ins`** lists the inlets: `{title: 'in', to: 'in'}` sets the model field `in` when a value arrives.

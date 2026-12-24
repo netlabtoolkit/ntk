@@ -15,7 +15,6 @@ It works on numbers (from a sensor, a knob or another widget) or on text (from S
 - [Text](#Text)
 - [Wait times](#Wait-times)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -73,12 +72,9 @@ With **Text Input**:
 
 - **text comparison string** — the text to compare with, or comma-separated phrases for **contains**.
 
-## Standalone patches
-
-IfThen works in a patch pushed to the board, with the same condition, outputs and wait times, whether or not NTK is connected.
-
 ## Notes
 
+- IfThen runs on the board in standalone patches, with all its settings.
 - **It's true at exactly the compare value when I expected false (or the other way round).** **>** and **<** don't include the compare value itself. To include it, move the compare value by one, e.g. `> 511`.
 - **The output flickers when the input is near the compare value.** Set **wait true** and **wait false** to a few hundred milliseconds, or turn on **smo** on the AnalogIn feeding it.
 - **contains is always true.** The comparison string probably ends with a comma, or has two commas in a row, which makes an empty phrase, and every input contains that. Remove the extra comma.

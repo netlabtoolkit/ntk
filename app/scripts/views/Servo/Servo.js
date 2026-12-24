@@ -62,6 +62,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Servo',
 		deviceMode: 'SERVO',
 		categories: ['I/O'],
+		description: 'Turn a servo motor to an angle, 0 to 180 degrees.',
 		className: 'servo',
 		pinMode: 4,
 		template: _.template(Template),

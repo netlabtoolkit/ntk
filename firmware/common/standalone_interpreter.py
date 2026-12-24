@@ -17,7 +17,7 @@ hardware", so it skips the wire entirely for local pins.
 Portable widget set - MUST be kept in sync by hand with
 app/scripts/utils/StandaloneCompatibility.js's PORTABLE_TYPE_IDS; there's
 no shared source between JS and Python:
-    AnalogIn, AnalogOut, DigitalIn, DigitalOut, Servo, GroveSensor,
+    AnalogIn, AnalogOut, DigitalIn, DigitalOut, Servo, GroveIn,
     IfThen, Boolean, Gate, Mix, Splitter, Process, Count, Concat, Pulse,
     Sequence, Tween, Data, OSCIn, OSCOut, CloudIn, CloudOut, Display,
     NeoPixel, Encoder, DCCThrottle, DCCFunction
@@ -27,7 +27,7 @@ does - clearly, not silently.
 OSCIn/OSCOut (added 2026-09-23) use MicroOSC (lib/microosc.mpy, Tod
 Kurt/Adafruit, Unlicense - vendored, not written here) for the actual
 OSC wire format and UDP sockets, same reuse-not-reimplement approach as
-GroveSensor's catalog drivers. Unlike OSCOut.js's default target of
+GroveIn's catalog drivers. Unlike OSCOut.js's default target of
 127.0.0.1 (meaningful on a live connection, where that's the SAME
 computer running NTK), on a standalone board with no host computer that
 default just means "myself" - OSCOut needs to be pointed at a real
@@ -88,14 +88,14 @@ the station's own heartbeat stops them if the board just dies. Inlets
 act only when wired and only on a new value, as the live widgets act
 only on values arriving through a cable.
 
-GroveSensor reuses the SAME `GROVE_SENSOR_CATALOG` (from pins.py)
+GroveIn reuses the SAME `GROVE_SENSOR_CATALOG` (from pins.py)
 firmata_server.py's sysex handler reads from - subscribing calls a
 catalog entry's own `read`/`make_read` function directly, same
 skip-the-wire-protocol reasoning as every other hardware widget here.
 Each reading's raw value flows through the exact (scale, invert, easing,
 smoother) chain AnalogIn/DigitalIn use, but with per-reading state (each
 axis of e.g. the accelerometer needs its own smoother/easing history,
-not one shared between x/y/z - see GroveSensor.js's own `axisStates`) -
+not one shared between x/y/z - see GroveIn.js's own `axisStates`) -
 the only widget type that needs that, so it isn't a generic CHAIN_TYPES
 entry.
 
@@ -130,7 +130,7 @@ import neopixel_output
 
 
 PORTABLE_TYPE_IDS = frozenset([
-    'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveSensor',
+    'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveIn',
     'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count',
     'Concat', 'Watch', 'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut',
     'CloudIn', 'CloudOut', 'Display', 'NeoPixel', 'Encoder',
@@ -140,12 +140,15 @@ PORTABLE_TYPE_IDS = frozenset([
 # Driven by the board's WiThrottle session, see the module docstring.
 DCC_TYPES = frozenset(['DCCThrottle', 'DCCFunction'])
 
-# How often a GroveSensor whose sensor is missing is looked for again -
-# GroveSensor.js's RESUBSCRIBE_AFTER_MS.
+# How often a GroveIn whose sensor is missing is looked for again -
+# GroveIn.js's RESUBSCRIBE_AFTER_MS.
 GROVE_RETRY_S = 6.0
 
 HARDWARE_INPUT_TYPES = frozenset(['AnalogIn', 'DigitalIn'])
 HARDWARE_OUTPUT_TYPES = frozenset(['AnalogOut', 'DigitalOut', 'Servo'])
+# The patch-file format this interpreter reads - see load().
+PATCH_FORMAT = 1
+
 # Display is deliberately NOT in HARDWARE_OUTPUT_TYPES above - it has no
 # pin (its mapping's destinationField is meaningless, see DISPLAY_TEXT_
 # REQUEST in firmata_server.py), so it needs its own 'display_out' step
@@ -556,6 +559,11 @@ def _sc_gamma_correct(value, values):
     # existed, never re-saved since) - matches AnalogOut.js's own
     # on-by-default initialize() logic; an explicit False in the saved
     # patch (the widget's own checkbox unchecked) is still honored.
+    # A pin that can only switch on and off (the Pico W's LED): on from
+    # the middle of the range, no gamma - as AnalogOut.js does when the
+    # board says the pin can't dim (onOffPin, set in _build_steps).
+    if values.get('onOffPin'):
+        return 255.0 if value >= 127.5 else 0.0
     if not values.get('gammaCorrect', True):
         return value
     gamma = _num(values.get('gammaValue'), 2.8)
@@ -1018,7 +1026,7 @@ def _eval_encoder(values, state, now):
         last = state.get('last_position')
         state['last_position'] = position
         if last is not None:
-            edges_per_click = int(_num(values.get('edgesPerClick'), 1.0))
+            edges_per_click = int(_num(values.get('edgesPerClick'), 4.0))
             if edges_per_click < 1:
                 edges_per_click = 1
             accum = state.get('edge_accum', 0) + (position - last)
@@ -1108,7 +1116,7 @@ def _eval_concat(values, state, now):
 
 
 def _display_value_text(values, n, places=None):
-    """Input n (1-3) as Display shows it: (text, is_number). A number is
+    """Input n (1-4) as Display shows it: (text, is_number). A number is
     given a fixed count of decimal places, set per line in the widget
     (line<n>Decimals; 2 if missing or unusable, capped at 4), matching
     Display.js's formatValue() on the live-connection side - see that
@@ -1158,8 +1166,8 @@ def _display_with_sign(text):
 
 
 def _display_format(fmt, values):
-    """A Display line's format: <1> <2> <3> are its three inputs."""
-    return _fill_format(fmt, '123', lambda n, places: _display_value_text(values, n, places))
+    """A Display line's format: <1> to <4> are its four inputs."""
+    return _fill_format(fmt, '1234', lambda n, places: _display_value_text(values, n, places))
 
 
 def _fill_format(fmt, digits, value_text):
@@ -1209,11 +1217,9 @@ def _fill_format(fmt, digits, value_text):
 def _eval_display(values, state, now):
     # Ported from Display.js's own per-line compose (prepend + value +
     # append, or the line's format string if it has one) - see that file
-    # for the live-connection equivalent. Three lines only (in1-in3),
-    # matching the widget's three inlets and the OLED's own line 3-5
-    # budget (see oled_display.py's module docstring) - lines 1-2 are
-    # reserved for system status.
-    for i in (1, 2, 3):
+    # for the live-connection equivalent. Four lines (in1-in4); see
+    # oled_display.set_lines() for where a 4th line goes on the screen.
+    for i in (1, 2, 3, 4):
         # The widget's per-line "blank" checkbox - nothing on this line,
         # whatever is wired into its inlet (an inlet that only feeds
         # another line's format).
@@ -1232,6 +1238,8 @@ def _eval_display(values, state, now):
 
 # Pulse.js's DONE_MS.
 PULSE_DONE_HOLD_S = 0.2
+# Pulse.js's MIN_TIME_MS: the shortest cycle, wherever the time comes from.
+PULSE_MIN_TIME_MS = 50.0
 
 
 def _eval_pulse(values, state, now):
@@ -1302,7 +1310,7 @@ def _eval_pulse(values, state, now):
         return
 
     if firing and free:
-        timer_length = _num(values.get('timerLength'), 1000.0)
+        timer_length = _pulse_cycle_ms(values)
         high_pct = _num(values.get('timerHighPercentage'), 50.0)
         elapsed_ms = (now - state.get('timer_start', now)) * 1000.0
         if (not values.get('randOut')) or values.get('randOutPulse'):
@@ -1311,6 +1319,13 @@ def _eval_pulse(values, state, now):
         if elapsed_ms > timer_length:
             values['output'] = _num(values.get('pulseHigh'), 1023.0)
             _pulse_init_timer(values, state, now)
+
+
+def _pulse_cycle_ms(values):
+    """Pulse.js's cycleLength(): the time, never under PULSE_MIN_TIME_MS
+    (a sensor can report 0), or 1000 if it isn't a number."""
+    length = _num(values.get('timerLength'), 1000.0)
+    return 1000.0 if _is_nan(length) else max(PULSE_MIN_TIME_MS, length)
 
 
 def _pulse_low(values):
@@ -1325,9 +1340,7 @@ def _pulse_burst_cycle(values, state, now):
 
 
 def _pulse_burst_tick(values, state, now):
-    length = _num(values.get('timerLength'), 1000.0)
-    if _is_nan(length) or length < 1:
-        length = 1000.0
+    length = _pulse_cycle_ms(values)
     elapsed_ms = (now - state['burst_start']) * 1000.0
     if elapsed_ms > length * (_num(values.get('timerHighPercentage'), 50.0) / 100.0):
         _pulse_low(values)
@@ -2142,7 +2155,7 @@ class StandaloneInterpreter:
         # sensors found later by a rescan never showed up here.
         self._grove_catalog = grove_sensor_catalog if grove_sensor_catalog is not None else {}
         self._grove_subscriptions = {}  # wid -> {read, cleanup, min_interval_ms, last_ms}
-        # GroveSensor widgets whose sensor the board doesn't have (yet) -
+        # GroveIn widgets whose sensor the board doesn't have (yet) -
         # tick() asks again every GROVE_RETRY_S, so one plugged in later
         # starts reading without a reset.
         self._grove_missing = set()
@@ -2188,8 +2201,26 @@ class StandaloneInterpreter:
         self._dcc_connections = {}  # (host, port) -> withrottle.Connection
 
     def load(self, patch):
+        # The patch-file format (plans/versioning.md): a patch from a
+        # newer NTK may mean something this interpreter would get wrong,
+        # so it isn't run. No format means 1. Keep PATCH_FORMAT in step
+        # with FORMAT in NTK's utils/PatchFormat.js.
+        try:
+            fmt = int((patch or {}).get('format', 1))
+        except (TypeError, ValueError):
+            fmt = 1
+        if fmt > PATCH_FORMAT:
+            self.error = "Patch from a newer NTK (%s, patch format %d; this firmware reads %d) - update the board's firmware" % (
+                (patch or {}).get('ntkVersion', '?'), fmt, PATCH_FORMAT)
+            self.loaded = False
+            return False
         widgets = (patch or {}).get('widgets', [])
         mappings = (patch or {}).get('mappings', [])
+        # GroveIn's type was GroveSensor until 2.0.0-alpha.5: a patch
+        # pushed by an older NTK still names it that.
+        for w in widgets:
+            if w.get('typeID') == 'GroveSensor':
+                w['typeID'] = 'GroveIn'
 
         unsupported = [w for w in widgets if w.get('typeID') not in PORTABLE_TYPE_IDS]
         if unsupported:
@@ -2372,7 +2403,7 @@ class StandaloneInterpreter:
                                  # DOES have a real pin (its own 'pin'
                                  # value field, not destinationField -
                                  # see _build_neopixel_config())
-        grove_mappings = {}   # wid -> [mapping, ...] - GroveSensor has one per reading
+        grove_mappings = {}   # wid -> [mapping, ...] - GroveIn has one per reading
         osc_in_mappings = {}   # wid -> mapping (OSCIn) - just marks "actively mapped", see _claim_osc
         osc_out_mappings = {}  # wid -> mapping (OSCOut)
         cloud_in_mappings = {}   # wid -> mapping (CloudIn) - just marks "actively mapped", see _claim_cloud
@@ -2391,6 +2422,11 @@ class StandaloneInterpreter:
                 if type_id in HARDWARE_INPUT_TYPES:
                     hw_in_mappings[view_wid] = m
                 elif type_id in HARDWARE_OUTPUT_TYPES:
+                    # The pin name "LED" is this board's own LED (D11 on
+                    # the XIAO, D24 on the Pico), as NTK resolves it live.
+                    dest = m['map'].get('destinationField')
+                    if str(dest).upper() == 'LED':
+                        m['map']['destinationField'] = firmata_server.status_led_name or 'D11'
                     hw_out_mappings[view_wid] = m
                 elif type_id == 'Display':
                     # Marks "actively mapped to a device" same as
@@ -2408,7 +2444,7 @@ class StandaloneInterpreter:
                     # pin comes from the widget's own 'pin' value
                     # field, resolved in _build_neopixel_config().
                     neopixel_mappings[view_wid] = m
-                elif type_id == 'GroveSensor':
+                elif type_id == 'GroveIn':
                     grove_mappings.setdefault(view_wid, []).append(m)
                 elif type_id == 'OSCIn':
                     osc_in_mappings[view_wid] = m
@@ -2455,7 +2491,7 @@ class StandaloneInterpreter:
             if wid in osc_in_mappings:
                 # No further config carried on the step itself - _claim_osc
                 # reads server/port/messageName straight from the widget's
-                # own values (same as GroveSensor's grove_in reading
+                # own values (same as GroveIn's grove_in reading
                 # values.get('sensor')/values.get('pin') below, rather
                 # than from the mapping).
                 steps.append(('osc_in', wid))
@@ -2472,7 +2508,7 @@ class StandaloneInterpreter:
                 steps.append(('enc_in', wid))
             if wid in grove_mappings:
                 # sourceField is "grove-<sensorId>-<readingIndex>" (see
-                # GroveSensor.js's remapSensor()) - the index is what
+                # GroveIn.js's remapSensor()) - the index is what
                 # aligns each mapping with the catalog read function's
                 # returned list, not mapping order in the saved JSON.
                 reading_map = {}
@@ -2489,7 +2525,11 @@ class StandaloneInterpreter:
                 # values, so its WiThrottle mapping isn't needed here.
                 steps.append(('dcc', wid))
             if wid in hw_out_mappings:
-                steps.append(('hw_out', wid, hw_out_mappings[wid]['map']['destinationField']))
+                dest = hw_out_mappings[wid]['map']['destinationField']
+                steps.append(('hw_out', wid, dest))
+                if self.widgets[wid]['typeID'] == 'AnalogOut':
+                    idx = _pin_index_for_dpin(None, dest) if str(dest).upper().startswith('D') else None
+                    self.widgets[wid]['values']['onOffPin'] = idx is not None and not self._fs.can_dim(idx)
             if wid in display_mappings:
                 steps.append(('display_out', wid))
             if wid in neopixel_mappings:
@@ -2502,7 +2542,7 @@ class StandaloneInterpreter:
         # value is just whatever was last wired in. Nothing can change
         # an unwired input on the board, so emptying it once here is
         # enough.
-        unwired_inputs = {'Display': ('in1', 'in2', 'in3'),
+        unwired_inputs = {'Display': ('in1', 'in2', 'in3', 'in4'),
                           'Concat': ('in1', 'in2', 'in3', 'in4')}
         for wid, w in self.widgets.items():
             fields = unwired_inputs.get(w['typeID'])
@@ -2743,7 +2783,7 @@ class StandaloneInterpreter:
         return handler
 
     def _subscribe_grove_sensor(self, wid):
-        """Subscribe a GroveSensor widget's sensor, calling its catalog
+        """Subscribe a GroveIn widget's sensor, calling its catalog
         entry's read()/make_read() directly - same reuse-not-reimplement
         approach as the pin methods above, just for
         firmata_server.py's OTHER hardware abstraction (GROVE_SENSOR_CATALOG,
@@ -2762,7 +2802,7 @@ class StandaloneInterpreter:
             # Asked again every GROVE_RETRY_S from tick() - see there.
             # Said once, not every retry.
             if wid not in self._grove_missing:
-                print("standalone_interpreter: GroveSensor", wid, "- sensor", sensor_id, "not on this board; connect it - it's looked for every few seconds")
+                print("standalone_interpreter: GroveIn", wid, "- sensor", sensor_id, "not on this board; connect it - it's looked for every few seconds")
             self._grove_missing.add(wid)
             return
         self._grove_missing.discard(wid)
@@ -2771,7 +2811,7 @@ class StandaloneInterpreter:
                 pin_str = values.get('pin', '')
                 idx = _pin_index_for_dpin(self._fs.pins, pin_str)
                 if idx is None or self._fs.pins[idx].board_pin is None:
-                    print("standalone_interpreter: GroveSensor", wid, "- no usable pin", pin_str)
+                    print("standalone_interpreter: GroveIn", wid, "- no usable pin", pin_str)
                     return
                 # Same reasoning as firmata_server.py's own
                 # _handle_grove_sensor_request: make_read() constructs the
@@ -2788,7 +2828,7 @@ class StandaloneInterpreter:
             else:
                 read_fn, cleanup_fn = entry['read'], None
         except Exception as e:
-            print("standalone_interpreter: GroveSensor", wid, "failed to start:", e)
+            print("standalone_interpreter: GroveIn", wid, "failed to start:", e)
             return
         self._grove_subscriptions[wid] = {
             'read': read_fn,
@@ -2798,7 +2838,7 @@ class StandaloneInterpreter:
         }
 
     def retry_grove_sensors(self):
-        """Subscribe every GroveSensor whose sensor was missing - after a
+        """Subscribe every GroveIn whose sensor was missing - after a
         rescan found it ('g' on the console, or tick()'s retry)."""
         for wid in list(self._grove_missing):
             self._subscribe_grove_sensor(wid)
@@ -3257,7 +3297,7 @@ class StandaloneInterpreter:
                     broken_keys.append(key)
             for key in broken_keys:
                 self._drop_cloud_client(key)
-        # A GroveSensor whose sensor wasn't there: look again now and then,
+        # A GroveIn whose sensor wasn't there: look again now and then,
         # the same pace as the live widget's own re-asking.
         if self._grove_missing and now - self._grove_retry_at >= GROVE_RETRY_S:
             self._grove_retry_at = now
@@ -3320,8 +3360,20 @@ class StandaloneInterpreter:
                             # matches firmata_server.py's update()'s own
                             # "report it, don't drop anything" handling for
                             # the exact same catalog read functions.
-                            print("standalone_interpreter: GroveSensor", wid, "read failed:", e)
+                            print("standalone_interpreter: GroveIn", wid, "read failed:", e)
                             readings = None
+                            # Unplugged? Start it afresh once it answers
+                            # (firmata_server.forget_grove_sensor) - the
+                            # retry in tick() subscribes it again.
+                            if firmata_server.forget_grove_sensor(self._grove_catalog, int(_num(self.widgets[wid]['values'].get('sensor'), -1))):
+                                cleanup_fn = sub.get('cleanup')
+                                if cleanup_fn is not None:
+                                    try:
+                                        cleanup_fn()
+                                    except Exception:
+                                        pass
+                                self._grove_subscriptions.pop(wid, None)
+                                self._grove_missing.add(wid)
                         if readings is not None:
                             values = self.widgets[wid]['values']
                             for index, dst_field in reading_map.items():
@@ -3378,7 +3430,7 @@ class StandaloneInterpreter:
                 _, wid = step
                 w = self.widgets[wid]
                 values = w['values']
-                lines = [values.get('line1Text', ''), values.get('line2Text', ''), values.get('line3Text', '')]
+                lines = [values.get('line1Text', ''), values.get('line2Text', ''), values.get('line3Text', ''), values.get('line4Text', '')]
                 state = w['state']
                 if lines != state.get('display_last_lines') and (now - state.get('display_last_sent', 0.0)) >= _DISPLAY_MIN_INTERVAL_S:
                     state['display_last_lines'] = list(lines)
@@ -3620,12 +3672,12 @@ class StandaloneInterpreter:
         if type_id in BESPOKE_EVAL:
             BESPOKE_EVAL[type_id](values, state, now)
 
-        if type_id == 'GroveSensor':
+        if type_id == 'GroveIn':
             # Multiple independent readings (e.g. accelerometer x/y/z)
             # share one scale/invert config but need SEPARATE smoother/
-            # easing state each - matches GroveSensor.js's own
+            # easing state each - matches GroveIn.js's own
             # per-axis axisStates. outs[] comes from the saved widget
-            # itself (set by GroveSensor.js's remapSensor(), a real
+            # itself (set by GroveIn.js's remapSensor(), a real
             # model attribute), not a hardcoded table - it already
             # describes exactly the {from,to} pairs for whichever sensor
             # is selected.

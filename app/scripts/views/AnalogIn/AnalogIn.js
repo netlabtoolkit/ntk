@@ -34,6 +34,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		className: 'analogIn',
 		pinMode: 3,
 		categories: ['I/O'],
+		description: 'Read a sensor, knob or slider on an analog pin.',
 		template: _.template(Template),
 		initialize: function(options) {
 			// Call the superclass constructor
@@ -115,6 +116,9 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			var changed = model.changedAttributes();
 
 			if(changed) {
+				if(changed.in !== undefined || changed.invert !== undefined) {
+					this.updateDial();
+				}
 				if(changed.server) {
 					this.model.set({server: changed.server, active: false});
 				}
@@ -227,8 +231,9 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				'displayInput':false,
 				'min': 0,
 				'max': 1023,
-				'change' : function (v) { self.model.set('in', parseInt(v)); }
+				'change' : function (v) { self.model.set('in', self.dialToIn(parseInt(v))); }
 			});
+			this.updateDial();
 
 
 			rivets.binders.knob = function(el, value) {
@@ -249,6 +254,22 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			window.app.timingController.removeFrameCallback(this.localProcessSignalChain, this);
             window.app.timingController.removeFrameCallback(this.localTimeKeeperFunc, this);
 			window.app.vent.off('serialPortList', this.onSerialPortList);
+		},
+		/**
+		 * The dial stands for the real knob: with inv on it's mirrored,
+		 * so a pot wired backwards or mounted upside down turns the same
+		 * way on screen as in the hand (Phil, 2026-12-19). The numbers
+		 * stay true - in is the raw reading, out the inverted one.
+		 */
+		dialToIn: function(v) {
+			return this.model.get('invert') ? 1023 - v : v;
+		},
+		updateDial: function() {
+			var v = parseFloat(this.model.get('in'));
+			if(isNaN(v)) { return; }
+			var $d = this.$('.dial');
+			if(!$d.length) { return; }
+			$d.val(Math.round(this.dialToIn(v))).trigger('change');
 		},
 		toggleInvert: function(e) {
 			e.preventDefault();

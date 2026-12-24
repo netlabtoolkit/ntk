@@ -15,7 +15,6 @@ AnalogIn needs a board running NTK's CircuitPython Firmata firmware, which is in
 - [The output range](#The-output-range)
 - [inv smo and eas](#inv-smo-and-eas)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -54,7 +53,7 @@ The output is spread evenly across the range: with `0` and `255`, a reading of 5
 
 The three buttons under the range change how the output behaves. Each one is grey when off and highlighted when on.
 
-- **inv** (invert) — reverses the output, so turning the knob up turns the output down. Use it for a light sensor that should do more as it gets darker.
+- **inv** (invert) — reverses the output, so turning the knob up turns the output down. Use it for a light sensor that should do more as it gets darker. The dial is mirrored too, so a knob wired backwards or mounted upside down turns the same way on screen as in your hand; the top number stays the raw reading.
 - **smo** (smoothing) — steadies a jittery sensor. With smoothing on, a reading that's sitting still stops flickering, while a real move still comes through quickly. How strong it is is set by **smooth** in the more panel.
 - **eas** (easing) — makes the output glide to each new value instead of jumping, fast at first and slowing as it arrives. Good for movement on the screen or a servo that shouldn't snap. How slow it is is set by **ease** in the more panel.
 
@@ -67,12 +66,9 @@ The three buttons under the range change how the output behaves. Each one is gre
 - **ease** — how slowly **eas** glides, 30 by default. Higher is slower.
 - **smooth** — how strongly **smo** steadies the reading, 500 by default. It sets two things. At rest it averages over a few seconds (about 5 at 500): higher is steadier, but small, slow changes take longer to come through. Above 250 it also ignores small changes: every 50 more ignores about 0.1% more of the output range, so 500 ignores changes of up to about 5 on the usual 0–1023. That stops a reading that slowly wanders by a few counts; the cost is that a very small turn of the knob doesn't show. Lower it (250 or less) if you need every small change.
 
-## Standalone patches
-
-AnalogIn works in a patch pushed to the board: the board reads the pin itself, with the same range, inv and smoothing, whether or not NTK is connected.
-
 ## Notes
 
+- AnalogIn runs on the board in standalone patches, with all its settings.
 - **The dial doesn't move when I turn the sensor.** Check the checkbox is ticked, the pin field has an analog pin (see **Analog pins**), and the board is reachable (the device status in the left panel). Check the sensor's middle leg goes to that pin.
 - **The value jumps around even when nothing is moving.** Turn on **smo**. If it still changes by a few counts every few seconds, raise **smooth** in the more panel to 400 or 500.
 - **The value only uses part of the range.** Many sensors never reach 0 or 1023. Set the **input range** in the more panel to the lowest and highest values you actually see in the small number, so the output uses the full range.

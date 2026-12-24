@@ -1,6 +1,6 @@
 # Board clock
 
-Status: plan only (2026-12-13), not started. Needs hardware testing on the XIAO S3, XIAO C6 and Pico 2 W.
+Status: BUILT 2026-12-19 (`firmware/common/board_clock.py`, SET_TIME_REQUEST 0x0F). Hardware-tested on a XIAO S3 without a clock chip: NTK sets the time on connect, the UTC offset is kept in nvm, the internet sync runs (first try after boot can miss; the retry a minute later worked). Not yet tested: the PCF8563 read/write, the C6, the Pico 2 W, a standalone board starting from the internet.
 
 ## Contents
 
@@ -35,7 +35,7 @@ Phil, 2026-12-13, after the Concat format field made clock readouts easy (`<1.0:
 
 One clock on the board, the chip's own, that everything reads. Sources set it, best first:
 
-1. **NTK, on connect** — the Mac's local time. Also writes the time to the PCF8563 when one is fitted, which replaces `test_rtc.py`.
+1. **NTK, on connect** — the Mac's local time, set when NTK first connects after the board starts (a reconnect needn't set it again). Also writes the PCF8563 when one is fitted, but only if needed: its time is invalid ("voltage low" flag set) or more than a few seconds off. That replaces `test_rtc.py`. (Phil, 2026-12-19, asking for this again as a to-do.)
 2. **The PCF8563 at boot** — when fitted and its time is valid (its "voltage low" flag clear).
 3. **An internet time server at boot** — when WiFi has internet access (not SoftAP). Needs the time zone: see [Open questions](#Open-questions).
 4. **Nothing** — the clock is "not set": readings are 0, 0, 0, as the PCF8563 reading is today when it has lost its time.
@@ -51,6 +51,8 @@ The board remembers whether its clock is set and by what (`clock_source`: `none`
 **PCF8563.** Read once at boot to set the chip clock, instead of on every reading; GroveIn's Clock then reads the chip clock like everything else. When NTK sets the time, it's written to the PCF8563 too (7 BCD registers from 0x02, clearing the voltage-low flag).
 
 **Internet time server.** CircuitPython's `adafruit_ntp` library (or a small NTP request over `socketpool`, as `test_rtc.py` does) once WiFi is up, retried a few times, never blocking the boot for more than a few seconds. Only when neither NTK nor the chip has set the time.
+
+**Keeping it right: internet sync (Phil, 2026-12-19).** The chip clock keeps counting between settings, but it drifts (seconds a day), so a board with internet re-asks the time server every 2 hours (Phil, 2026-12-19), from the main loop without blocking it (a failed try waits for the next round). Each sync prints how far the board's clock had drifted since the last one, e.g. `Clock synced: was 1.8 s slow after 2.0 h`, so the drift can be read off the serial console (and the OLED's debug line, if fitted). This also covers a standalone board that never sees NTK: with internet and a time zone setting it keeps local time indefinitely, with no clock chip. When the PCF8563 is fitted and the synced time differs from it by more than a few seconds, the sync writes the chip too, so it's right after the next power cut. NTK's time still wins while NTK is connected (it's local time already, and needs no internet); the sync doesn't overwrite a time NTK set in the last few hours. No internet (SoftAP, a closed workshop network, a blocked time server): no sync, and the clock runs on from its last setting.
 
 ## Wire protocol
 
@@ -94,5 +96,6 @@ NTK side: `server/modules/nlHardware/NetworkModel.js` sends it after connecting 
 - **Time zone for the internet fallback.** A `NTK_UTC_OFFSET` setting in settings.toml (still wrong after a daylight saving change), or NTK saving the Mac's offset and daylight-saving rule on the board when it sets the time (needs a write to flash; the C6 has no CIRCUITPY drive, but Push already stores patches there).
 - **Sysex ID**: 0x0F, or a shared settings sysex.
 - **Date outlets** on the Clock reading, or a separate reading.
-- **Should NTK resend the time periodically** (e.g. hourly) during a long session, or is on-connect enough?
+- **Should NTK resend the time periodically** (e.g. hourly) during a long session, or is on-connect enough? With internet sync on the board, on-connect may be enough.
+- **Sync interval**: 2 hours to start. The printed drift shows whether that's often enough on the S3, C6 and Pico 2 W; change it if a board drifts more than a second or two between syncs.
 - **Pico 2 W**: confirm `rtc.RTC()` is settable there in CircuitPython 10.3.1 and 11.

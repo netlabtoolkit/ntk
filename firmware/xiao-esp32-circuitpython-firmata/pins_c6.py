@@ -58,7 +58,7 @@ add a 7th will raise an error from pwmio.
 import board
 import time
 
-# GroveSensor widget catalog (see firmata_server.py's GROVE_SENSOR_REQUEST/
+# GroveIn widget catalog (see firmata_server.py's GROVE_SENSOR_REQUEST/
 # GROVE_SENSOR_REPLY) - sensor_id -> {"read": fn() -> list of floats,
 # "min_interval_ms": int}. Deliberately separate from PIN_TABLE/
 # analog_channel: this is a newer, less constrained path (real physical
@@ -128,17 +128,17 @@ def _probe_accelerometer(at_boot):
         return read
 
     # Boot only: PIN_TABLE is fixed once the board is running,
-    # so a rescan adds the GroveSensor entry below and not these.
+    # so a rescan adds the GroveIn entry below and not these.
     if at_boot:
         PIN_TABLE.append((None, 3, _make_accel_axis_reader(0)))  # A3 = accel X
         PIN_TABLE.append((None, 4, _make_accel_axis_reader(1)))  # A4 = accel Y
         PIN_TABLE.append((None, 5, _make_accel_axis_reader(2)))  # A5 = accel Z
 
-    # Also reachable as GroveSensor catalog entry 0 - same underlying
+    # Also reachable as GroveIn catalog entry 0 - same underlying
     # sensor object, just real m/s^2 units instead of squeezed into
     # Firmata's 0-1023 analog convention. Both paths can be used at once
     # (e.g. while transitioning existing AnalogIn widgets over to a
-    # dedicated GroveSensor widget) - reading .acceleration doesn't
+    # dedicated GroveIn widget) - reading .acceleration doesn't
     # change any state, so there's no conflict between them.
     GROVE_SENSOR_CATALOG[0] = {
         "read": lambda: list(_accelerometer.acceleration),
@@ -148,16 +148,16 @@ def _probe_accelerometer(at_boot):
 
 # Optional: Grove - Time of Flight Distance Sensor (VL53L0X), I2C, fixed
 # address 0x29 (41 decimal) - no address-pin strap to try alternates,
-# unlike the LIS3DH above. GroveSensor catalog entry 1 only - no
+# unlike the LIS3DH above. GroveIn catalog entry 1 only - no
 # virtual-analog-pin fallback for this one (that path was the earlier,
 # now-superseded approach; every sensor added from here on only needs
-# the GroveSensor catalog). Single reading (distance in mm), so
+# the GroveIn catalog). Single reading (distance in mm), so
 # GROVE_SENSOR_CATALOG's "read" returns a one-element list rather than
 # LIS3DH's three, matching however many readings the widget-side
 # sensorCatalog.js entry declares.
 #
 # Hardware-verified: readings come back in mm as expected via the
-# GroveSensor widget. Entirely optional and silently skipped if not
+# GroveIn widget. Entirely optional and silently skipped if not
 # attached, same graceful-skip pattern as the accelerometer above.
 #
 # Measured calibration offset: this particular module reads a
@@ -210,7 +210,7 @@ def _probe_distance(at_boot):
 # digital - NOT I2C, so unlike every entry above it isn't on the shared
 # bus and can't be probed at boot: it needs to know which GPIO pin it's
 # wired to. "needs_pin": True tells firmata_server.py to wait for a pin
-# number in the widget's own subscribe request (see GroveSensor.js's pin
+# number in the widget's own subscribe request (see GroveIn.js's pin
 # field) instead of reading eagerly - "make_read" is called with the
 # real board pin object once that arrives, returning (read_fn,
 # cleanup_fn); cleanup_fn releases the sensor's PulseIn claim on that
@@ -218,7 +218,7 @@ def _probe_distance(at_boot):
 # different pin (see firmata_server.py's _unsubscribe_grove_sensor).
 #
 # Hardware-verified end-to-end (subscribe/pin-field/readings all the
-# way through the GroveSensor widget), wired to D7 on this unit - avoid
+# way through the GroveIn widget), wired to D7 on this unit - avoid
 # D0-D2, which NTK's server claims automatically as analog inputs the
 # moment it connects (see the addDefaultPins() limitation noted at the
 # top of this file), conflicting with the DHT11's own pin claim.
@@ -259,10 +259,10 @@ except Exception:
 # NOT the adafruit_tsl2561 library's own default of 0x39, which is the
 # bare TSL2561 chip's floating-ADDR-pin address; the Grove breakout
 # hard-wires ADDR to GND instead, no address-select jumper exposed).
-# GroveSensor catalog entry 3 - single reading, same one-element-list
+# GroveIn catalog entry 3 - single reading, same one-element-list
 # shape as VL53L0X's entry 1, but the VALUE that one reading carries
 # depends on a "mode" the widget's own dropdown selects (see
-# sensorCatalog.js's `modes` and GroveSensor.js's needsMode handling) -
+# sensorCatalog.js's `modes` and GroveIn.js's needsMode handling) -
 # the sensor has two separate photodiodes (one full-spectrum, one
 # infrared-only) and Seeed's own docs for this module describe three
 # ways to read it: infrared only, full-spectrum only, or "human visible"
@@ -308,11 +308,19 @@ def _probe_light(at_boot):
     _light_i2c = board.I2C()
     _light_sensor = adafruit_tsl2561.TSL2561(_light_i2c, address=0x29)
 
+    # The TSL2561 starts switched off whenever it gets power, so a sensor
+    # unplugged and plugged back in between two reads reads 0 for good
+    # (Phil, 2026-12-19). One register read per reading to check.
+    def _awake():
+        if not _light_sensor.enabled:
+            _light_sensor.enabled = True
+        return _light_sensor
+
     def _make_tsl2561_read(mode):
         if mode == _TSL2561_MODE_INFRARED:
-            read = lambda: [min(_TSL2561_WIRE_MAX, _light_sensor.infrared)]
+            read = lambda: [min(_TSL2561_WIRE_MAX, _awake().infrared)]
         elif mode == _TSL2561_MODE_FULL_SPECTRUM:
-            read = lambda: [min(_TSL2561_WIRE_MAX, _light_sensor.broadband)]
+            read = lambda: [min(_TSL2561_WIRE_MAX, _awake().broadband)]
         else:
             # Visible/lux is the default (see firmata_server.py's
             # needs_mode handling for what happens with no mode byte at
@@ -331,7 +339,7 @@ def _probe_light(at_boot):
             # case actually comes up in practice; a bright-light test
             # that reads 0 would confirm it's hitting the saturation
             # case, not genuine darkness.
-            read = lambda: [min(_TSL2561_WIRE_MAX, _light_sensor.lux or 0)]
+            read = lambda: [min(_TSL2561_WIRE_MAX, _awake().lux or 0)]
         return read, None
 
     GROVE_SENSOR_CATALOG[3] = {
@@ -349,7 +357,7 @@ def _probe_light(at_boot):
 # doing double duty as trigger output AND echo input) - NOT I2C, same
 # "needs_pin" shape as DHT11 above: no shared bus to find it on, so it
 # needs to know which GPIO it's wired to, and can't be probed at boot.
-# GroveSensor catalog entry 4 - single reading (distance in mm), same
+# GroveIn catalog entry 4 - single reading (distance in mm), same
 # one-element-list shape as VL53L0X's entry 1.
 #
 # No Adafruit/CircuitPython driver exists for this specific 1-pin Grove
@@ -476,71 +484,22 @@ GROVE_SENSOR_CATALOG[4] = {
 # whether a sensor is actually wired up isn't knowable until a widget
 # subscribes with a real pin.
 
-# Optional: real-time clock (PCF8563), I2C, fixed address 0x51 - the
-# battery-backed clock chip on the Seeed XIAO expansion board (coin cell
-# on the back), which keeps time with the board unpowered. Not a Grove
-# module, but it sits on the same I2C bus and reads the same way, so it
-# is offered through the GroveSensor widget like the sensors above.
-# GroveSensor catalog entry 5 - three readings: hour (0-23), minute,
-# second.
-#
-# READ ONLY. Nothing here sets the clock: run firmware/test/test_rtc.py
-# once to set it from an internet time server (it also carries the time
-# zone - the chip just counts whatever local time it was given, with no
-# notion of zones or daylight saving). Until that's been done, or after
-# the battery has been out, the chip's own "lost power" flag is set and
-# its time is garbage; read() then returns all zeros rather than
-# nonsense values.
-#
-# Driven directly over I2C (three BCD registers from 0x02), no driver
-# library - the bus lock is taken per read and released again, since the
-# other I2C devices above (and the OLED) share this same bus.
-#
-# Hardware-verified 2026-10-09 on a XIAO ESP32-S3 Sense with the
-# expansion board, through to the GroveSensor widget's three outlets,
-# and the battery held the time across a few minutes unpowered. Not
-# tried on a C6.
-_PCF8563_ADDRESS = 0x51
+# Clock - GroveIn catalog entry 5: hour (0-23), minute, second, from the
+# board's own clock (board_clock.py, plans/board-clock.md). Set by NTK
+# when it connects, by the PCF8563 clock chip on the Seeed XIAO
+# expansion board at boot (coin cell on the back - it keeps time with
+# the board unpowered), or by an internet time server; 0, 0, 0 until one
+# of them has. Always registered: it works with or without the chip.
+# (Until 2026-12-19 this read the PCF8563 directly, and only when fitted;
+# setting it meant running firmware/test/test_rtc.py.)
+import board_clock
 
-def _probe_clock(at_boot):
-    _clock_i2c = board.I2C()
-    while not _clock_i2c.try_lock():
-        pass
-    try:
-        _clock_present = _PCF8563_ADDRESS in _clock_i2c.scan()
-    finally:
-        _clock_i2c.unlock()
-    if not _clock_present:
-        raise OSError("no PCF8563")
-
-    _clock_raw = bytearray(3)
-    _clock_reg = bytes([0x02])  # seconds, then minutes, hours
-
-    def _bcd(value):
-        return (value >> 4) * 10 + (value & 0x0F)
-
-    def _read_clock():
-        if not _clock_i2c.try_lock():
-            # Something else is mid-transaction on the bus - skip this
-            # poll rather than wait; firmata_server.py's update() treats
-            # a raised read as "no reading this time".
-            raise OSError("I2C bus busy")
-        try:
-            _clock_i2c.writeto_then_readfrom(_PCF8563_ADDRESS, _clock_reg, _clock_raw)
-        finally:
-            _clock_i2c.unlock()
-        if _clock_raw[0] & 0x80:  # "voltage low" flag - time was lost, never set since
-            return [0, 0, 0]
-        return [_bcd(_clock_raw[2] & 0x3F), _bcd(_clock_raw[1] & 0x7F), _bcd(_clock_raw[0] & 0x7F)]
-
-    GROVE_SENSOR_CATALOG[5] = {
-        "read": _read_clock,
-        # The seconds reading only changes once a second; 250ms keeps
-        # the widget within a quarter second of the chip without
-        # spending bus time on re-reading the same value.
-        "min_interval_ms": 250,
-    }
-    return "PCF8563 clock"
+GROVE_SENSOR_CATALOG[5] = {
+    "read": board_clock.read_hms,
+    # The seconds reading only changes once a second; 250ms keeps the
+    # widget within a quarter second of the clock.
+    "min_interval_ms": 250,
+}
 
 # Every I2C sensor above that can be looked for - DHT11 and the
 # Ultrasonic Ranger are always registered, since neither can be found
@@ -549,7 +508,6 @@ _GROVE_PROBES = (
     (0, _probe_accelerometer),
     (1, _probe_distance),
     (3, _probe_light),
-    (5, _probe_clock),
 )
 
 
@@ -566,7 +524,13 @@ def scan_grove_sensors(at_boot=False):
         try:
             found.append(probe(at_boot))
         except Exception:
-            pass
+            continue
+        # Found by a probe, so a rescan can find it again: if its reads
+        # start failing (unplugged), firmata_server.forget_grove_sensor
+        # drops it, and the next ask sets it up afresh - a replugged
+        # sensor has lost the setup its probe gave it.
+        if sensor_id in GROVE_SENSOR_CATALOG:
+            GROVE_SENSOR_CATALOG[sensor_id]["rescan"] = True
     return found
 
 

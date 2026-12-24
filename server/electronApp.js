@@ -28,6 +28,20 @@ if (sharedLocation) {
 // NTK_PORT: a test launch (NTK_SCRATCH_PATCH, see CLAUDE.md) can use
 // its own port, so it runs beside the user's NTK instead of quitting.
 const NTK_URL = 'http://localhost:' + (parseInt(process.env.NTK_PORT, 10) || 9001);
+
+// Open a link from the page in the user's browser - only web and mail
+// links (2026-12-19). shell.openExternal hands any URL to macOS, so a
+// shared patch's link to file://, smb:// or an app's own scheme
+// (vscode://, ...) could open local files or start apps.
+function openLinkExternally(url) {
+	var scheme = String(url || '').split(':')[0].toLowerCase();
+	if(scheme === 'http' || scheme === 'https' || scheme === 'mailto') {
+		shell.openExternal(url);
+	}
+	else {
+		console.log('Not opening a ' + scheme + ': link from the page');
+	}
+}
 const ntk = require('./netlabServer.js')();
 const WiThrottleModel = require('./modules/nlHardware/WiThrottleModel.js');
 
@@ -447,14 +461,6 @@ process.on('SIGUSR2', function() {
 // Help > Board Pinouts windows, by image path.
 var pinoutWindows = {};
 
-// Pinout windows float above NTK while you wire, but not over other
-// apps: on macOS they drop back to normal windows while NTK isn't the
-// active app.
-var setPinoutsOnTop = function(onTop) {
-	Object.keys(pinoutWindows).forEach(function(file) { pinoutWindows[file].setAlwaysOnTop(onTop); });
-};
-app.on('did-resign-active', function() { setPinoutsOnTop(false); });
-app.on('did-become-active', function() { setPinoutsOnTop(true); });
 
 // Quit when all windows are closed.
 app.on('window-all-closed', function() {
@@ -589,8 +595,16 @@ app.on('ready', function() {
   // browser, not get silently denied (Electron's default for
   // window.open/target=_blank) or load inside a chromeless BrowserWindow.
   mainWindow.webContents.setWindowOpenHandler(function(details) {
-	  shell.openExternal(details.url);
+	  openLinkExternally(details.url);
 	  return {action: 'deny'};
+  });
+  // A link without target=_blank (an HTML or Text widget's) would load
+  // in NTK's own window and replace the patch - open it in the browser
+  // instead, and stay on NTK.
+  mainWindow.webContents.on('will-navigate', function(event, url) {
+	  if(url.indexOf(NTK_URL) === 0) { return; }
+	  event.preventDefault();
+	  openLinkExternally(url);
   });
 
   // "Save changes?" when the window closes (Cmd+Q or the close button)
@@ -850,9 +864,9 @@ app.on('ready', function() {
 
   // Help > Board Pinouts: the same, for the diagrams in assets/pinouts.
   // Each opens in its own window, sized to the picture (at most 85% of
-  // the screen), that floats above NTK while you wire - but not over
-  // other apps (see did-resign-active, by pinoutWindows). Opening one open
-  // just brings it forward.
+  // the screen). An ordinary window: clicking NTK puts it behind
+  // (Phil, 2026-12-24 - it used to float above NTK). Opening one that's
+  // open just brings it forward.
   var pinoutsDir = path.join(__dirname, 'assets', 'pinouts');
   var openPinout = function(file) {
 	  if(pinoutWindows[file]) { pinoutWindows[file].focus(); return; }
@@ -865,7 +879,6 @@ app.on('ready', function() {
 		  height: Math.round(size.height * scale),
 		  title: path.basename(file).replace(/\.[^.]+$/, ''),
 		  useContentSize: true,  // the picture, not the title bar, gets the size
-		  alwaysOnTop: true,
 		  backgroundColor: '#ffffff',
 		  webPreferences: { plugins: true },  // Chromium's PDF viewer
 	  });

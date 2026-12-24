@@ -12,6 +12,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 		typeID: 'Concat',
 		className: 'concat',
 		categories: ['logic'],
+		description: 'Join pieces of text or numbers into one line or sentence.',
 		template: _.template(Template),
 		sources: [],
 

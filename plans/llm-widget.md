@@ -20,7 +20,7 @@ that path.
 
 - **typeID:** `LLM` (display name "LLM" or "Prompt" — decide; can be
   overridden via `ToolBar.js`'s `WIDGET_DISPLAY_NAMES` if the type string
-  isn't a good label, same as `GroveSensor` → "GroveIn").
+  isn't a good label, same as `GroveIn` → "GroveIn").
 - **Category:** `'AI'` (already exists — FaceTrack / Gesture / PoseRecog
   use it).
 - **Base class:** `WidgetMulti`, like every recent widget.

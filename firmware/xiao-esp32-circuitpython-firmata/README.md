@@ -11,6 +11,7 @@ The easiest way to set up a board is the **board loader**, which does every step
 - [Easy setup with the board loader](#easy-setup-with-the-board-loader)
 - [Setup by hand on a XIAO ESP32-S3](#setup-by-hand-on-a-xiao-esp32-s3)
 - [Setup by hand on a XIAO ESP32-C6](#setup-by-hand-on-a-xiao-esp32-c6)
+- [Update the firmware](#update-the-firmware)
 - [Watch the board start](#watch-the-board-start)
 - [Connect from NTK](#connect-from-ntk)
 - [Network name](#network-name)
@@ -117,6 +118,17 @@ The C6 has no CIRCUITPY drive: its USB is a serial port only. The [board loader]
 
 Quit Thonny (or switch its interpreter away from the board) before using the serial console in Terminal: only one program can have the port open.
 
+## Update the firmware
+
+When NTK says a board has older firmware, or a release's notes say the board firmware changed, update the **whole** firmware, never single files:
+
+- **Easiest:** run the [board loader](#easy-setup-with-the-board-loader) again - it copies everything and keeps your WiFi settings.
+- **By hand:** copy everything in the `CircuitPython/XIAO` folder onto the board, including the `lib` folder, with **`code.py` last** - the same as a first setup, minus CircuitPython and `settings.toml`. The folder has `settings-example.toml`, not `settings.toml`, so your WiFi name and password are kept.
+- Delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on the board: a `.py` with the same name as an `.mpy` is used instead of it.
+- Wait, eject, then reset, as in [step 4](#4-wait-eject-then-reset).
+
+Why the whole folder: the board tells NTK its firmware version from the stamp in `code.py`, so a board with some files new and some old reports the wrong version - and a file missing from a partial copy stops the board with an `ImportError`.
+
 ## Watch the board start
 
 The board prints what it's doing on its serial console, including its address and any error. This step is optional (the [status LED](#status-led) shows the basics), but it's the place to look when something doesn't work.
@@ -197,7 +209,9 @@ On the XIAO Expansion Base:
 
 The base's built-in **OLED** shows the board's name, IP address and WiFi signal, and the **Display** widget can write to it. It's found when the board starts, so restart after attaching a separate OLED.
 
-**GroveIn** finds I2C sensors by itself when the board starts. Supported: 3-Axis Accelerometer (LIS3DHTR), Time of Flight distance (VL53L0X), Digital Light (TSL2561), and, on a digital pin you enter, Temperature & Humidity (DHT11) and Ultrasonic Ranger. See the [GroveIn help page](https://www.netlabtoolkit.org/documentation/widgets/grovein/).
+**GroveIn** finds I2C sensors by itself, when the board starts or when one is plugged in later. Supported: 3-Axis Accelerometer (LIS3DHTR), Time of Flight distance (VL53L0X), Digital Light (TSL2561), and, on a digital pin you enter, Temperature & Humidity (DHT11) and Ultrasonic Ranger. See the [GroveIn help page](https://www.netlabtoolkit.org/documentation/widgets/grovein/).
+
+**Clock.** The board keeps the time for GroveIn's Clock reading. NTK sets it whenever it connects, and the expansion base's clock chip (coin cell on the back) keeps it through a power cut. With internet on its WiFi network, the board also checks the time with an internet time server when it starts and every 2 hours, using the time zone NTK last told it. A board that never meets NTK needs `NTK_UTC_OFFSET` in settings.toml (hours from UTC; see settings-example.toml). `test_rtc.py` isn't needed any more.
 
 ## Run a patch on the board alone
 

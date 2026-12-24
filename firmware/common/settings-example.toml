@@ -59,3 +59,11 @@ NTK_WIFI_PASSWORD="your-wifi-password"
 # Defaults to 50 on a XIAO ESP32-C6 (its WiFi stalls at NTK's 19ms
 # default) and no limit elsewhere. 1 = no limit.
 # NTK_MIN_SAMPLING_MS = 50
+
+# --- Optional: time zone for the board's clock ---
+# The board keeps the time (GroveIn's Clock reading). NTK sets it when it
+# connects and tells the board your time zone, which the board keeps for
+# setting itself from an internet time server every 2 hours. Only needed
+# for a board that never meets NTK: hours from UTC, e.g. 1 for Central
+# Europe in winter, -5 for New York (it doesn't follow daylight saving).
+# NTK_UTC_OFFSET = 1

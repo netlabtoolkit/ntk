@@ -2,7 +2,7 @@
 
 Read sensor value(s) from a Grove sensor connected to your device.
 
-<img src="images/display-patch.png" width="470" alt="A GroveIn set to Temp & Humidity: the checkbox is ticked, the chip DHT11 is named, the status dot is green with Ok, and the readings are Temp 23.5 and Humidity 41; its two outlets are wired into a Display showing Temp: 23.50 C and Humidity: 41 %">
+<img src="images/display-patch.png" width="448" alt="A GroveIn set to Temp & Humidity, ticked, status Ok, with bars for Temp 24 and Humidity 41; its two outlets are wired into a ticked Display whose preview shows the board's status dimmed (ntk-device.local and controlled) and below it Temp: 23.50 C and Humidity: 41 %">
 
 The GroveIn widget reads a [Grove](https://wiki.seeedstudio.com/Grove_System/) sensor plugged into a WiFi-connected board, scales the reading(s), and sends them out its outlet(s). Use it for acceleration/tilt, distance, temperature & humidity, light, or the time of day, without writing any firmware yourself.
 
@@ -14,20 +14,23 @@ GroveIn only works over **Network** (WiFi). It needs a board running NTK's Circu
 - [Supported sensors](#Supported-sensors)
 - [Using the clock](#Using-the-clock)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches and Monitor mode](#Standalone-patches-and-Monitor-mode)
 - [Troubleshooting](#Troubleshooting)
 
 ## How it works
 
-<img src="images/grovein-body.png" width="152" alt="The GroveIn widget set to Temp & Humidity: the checkbox ticked, DHT11, a green status dot with Ok, Temp 23.5 and Humidity 41, and the inv, smo and eas buttons">
+<img src="images/grovein-body.png" width="164" alt="The GroveIn widget set to Temp & Humidity: a green status dot with Ok, a bar for Temp at 24 and one for Humidity at 41, and the inv, smo and eas buttons">
 
-- **Pick a sensor** from the dropdown in the widget body. The chip name (e.g. "LIS3DHTR") is shown underneath, and one outlet appears on the right for each reading that sensor provides.
+- **Pick a sensor** from the dropdown in the widget body. One outlet appears on the right for each reading that sensor provides. Hover over the dropdown to see the chip name (e.g. "LIS3DHTR").
 - **Tick the checkbox** on the left edge to start reading. The status dot and text below the dropdown show what's happening:
   - **idle** - not switched on.
   - **waiting** - switched on and asking the board, no reading back yet. The widget keeps asking every few seconds, so it recovers by itself if the board was still connecting.
   - **ok** - readings are arriving.
 - **Readings are scaled** from the sensor's own range (**input range**, in the more panel) to the range you want downstream (**output range**), the same way AnalogIn works. **inv** (invert), **smo** (smoothing) and **eas** (easing) are in the widget body.
-- **A line under the status** shows which outlet is which, top to bottom (e.g. "X, Y, Z" or "Temp, Humidity"). Once readings arrive it also shows each one's live value ("Distance 1234"), the same number that outlet is sending.
+- **A sensor with one reading** (Light, Distance) shows it on a dial, like AnalogIn's: the reading as it arrives (small, on top) and the value going out (below), after scaling.
+- **A sensor with two or three readings** (Accelerometer, Temp & Humidity, Clock) shows a bar for each, top to bottom in the same order as the outlets, with its name and number above it.
+- **Try it without the sensor.** Turn the dial, or drag along a bar, to fake a reading: it goes through the same scaling, smoothing and easing, and out of the outlet, so you can build and test a patch before the sensor is plugged in. A real reading replaces it as soon as one arrives.
+
+GroveIn runs on the board in standalone patches, with all its settings.
 
 ## Supported sensors
 
@@ -43,7 +46,7 @@ Two things differ from sensor to sensor and are worth checking in this table bef
 | **Temp & Humidity** | DHT11 | Single wire - set **pin** (default `D7`) | Temp, Humidity | Real values: °C and % | every 2 seconds |
 | **Light** | TSL2561 | I2C | Light | Real value, 0-10000 (lux in the default mode) | twice a second |
 | **Distance (Ultrasonic)** | Grove Ultrasonic Ranger | Single wire - set **pin** (default `D7`) | Distance | Real value: mm, 0-3500 | about 3 times a second |
-| **Clock** | PCF8563, on the Seeed XIAO expansion board | I2C (built into the expansion board) | Hour, Minute, Second | Real values: 0-23, 0-59, 0-59 | 4 times a second |
+| **Clock** | The board's own clock | Nothing to plug in | Hour, Minute, Second | Real values: 0-23, 0-59, 0-59 | 4 times a second |
 
 Notes on each sensor:
 
@@ -52,16 +55,19 @@ Notes on each sensor:
 - **Temp & Humidity.** Avoid pins the board uses for analog input: `D0`-`D5` on the XIAO ESP32-S3, `D0`-`D2` on the XIAO ESP32-C6. `D7` works on both. The two-second update rate is a limit of the sensor itself.
 - **Light.** A **mode** dropdown in the more panel chooses **Visible (lux)**, calibrated to how bright it looks to the eye, or **Full Spectrum** / **Infrared**, which are raw sensor counts, not lux. It reads `0` in very bright light as well as in darkness. Readings are capped at 10000.
 - **Distance (Ultrasonic).** Rated for roughly 2 cm to 350 cm. Same pin advice as Temp & Humidity. With nothing in range it reads maximum distance, not 0.
-- **Clock.** This is the battery-backed clock chip on the Seeed XIAO expansion board (the one with the OLED and the coin cell on the back), not a separate Grove module. It keeps time with the board unpowered. See "Using the clock" below.
+- **Clock.** The board's own clock - nothing to plug in. NTK sets it when it connects. See "Using the clock" below.
 
-Only sensors actually attached to the board respond. I2C sensors are detected when the board starts (its serial console prints a "Grove sensors found: ..." line). Picking one that isn't attached leaves the status at "waiting"; it does not show an error.
+Only sensors actually attached to the board respond. If the board can't find the one you picked, the widget says where to plug it in: **plug into I2C**, or **plug into D7** for a single-wire sensor (the pin set in the more panel). The board keeps looking every few seconds, so plugging the sensor in is enough - no reset needed. The same goes for a sensor unplugged and plugged back in while the board runs: it picks up again within a few seconds.
 
 ## Using the clock
 
-**Set it once.** GroveIn only reads the clock. To set it, run the [`test_rtc.py`](https://github.com/netlabtoolkit/ntk/blob/master/firmware/test/test_rtc.py) script on the board (paste it into the REPL, or open it in Thonny and press Run). The script is in the `CircuitPython/` folder of the download (NTK 2026.10.4 and later), and in NTK's source on GitHub under `firmware/test/`. It fetches the time from an internet time server over WiFi and writes it to the chip, so the board needs a network with internet access for that one step - not SoftAP mode. After that the coin cell keeps it running.
+**Nothing to set up.** Every board keeps the time, and NTK sets it from your computer's clock each time it connects, time zone and daylight saving included. The board then keeps it right by itself:
 
-- The **time zone** is a constant at the top of that file (`UTC_OFFSET_HOURS`). The chip has no notion of time zones or daylight saving: it counts on from whatever local time it was given, so run the script again when the clocks change.
-- Until it has been set, or after the battery has been out, the outlets read **0, 0, 0**.
+- **Seeed XIAO expansion board.** Its clock chip (with the coin cell on the back) keeps the time while the board is unplugged. NTK sets the chip too, so after a power cut the board starts with the right time, with or without NTK.
+- **Internet.** When the board's WiFi network reaches the internet, the board checks the time with an internet time server when it starts and every 2 hours, so it stays right for weeks running on its own. It uses the time zone NTK last told it. For a board that has never met NTK, set `NTK_UTC_OFFSET` in its settings.toml (hours from UTC). Not in SoftAP mode, which has no internet.
+- **Neither.** The board's clock runs on from when NTK last set it, until the board loses power. After a power cut, with no clock chip and no internet, the outlets read **0, 0, 0** until NTK connects again.
+
+The board's serial console says where the time came from (`Clock set by NTK`, `Clock set from the clock chip`, `Clock set from the internet`), and each internet check prints how far the clock had drifted.
 
 **Show it as a time.** Wire Hour, Minute and Second into a **Display** widget's three inlets. In the Display's more panel:
 
@@ -85,10 +91,6 @@ Line 1 then shows `14:05:09`.
 - **ease** / **smooth** - how much easing or smoothing is applied when those are switched on in the widget body. smooth is 500 by default; see AnalogIn's page for what it sets.
 
 A sensor with more than one reading (X/Y/Z, Temp and Humidity, Hour/Minute/Second) shares **one** input range and one output range across all of them.
-
-## Standalone patches and Monitor mode
-
-GroveIn works in a patch pushed to the board: the board reads the sensor itself, with the same scaling. In Monitor mode the widget shows the board's live values.
 
 ## Troubleshooting
 

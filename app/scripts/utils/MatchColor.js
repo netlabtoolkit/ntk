@@ -13,7 +13,7 @@ define([], function() {
 	// green sweep - the familiar traffic-light convention, with a 4th stop
 	// so matches ABOVE threshold keep differentiating instead of clamping
 	// to one flat color. Colors match ones already used elsewhere in the
-	// app's own UI (#e53935 for GroveSensor's error dot, #fbc02d-ish amber
+	// app's own UI (#e53935 for GroveIn's error dot, #fbc02d-ish amber
 	// tones, #4caf50 for "matched", #2e7d32 - PoseRecog's/Gesture's own
 	// .currentMatch text color - for "matched, and strongly so").
 	var DOT_COLOR_LOW = {r: 229, g: 57, b: 53};    // red, weak/no match

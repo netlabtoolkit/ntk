@@ -292,12 +292,18 @@ def _use_existing_watchdog():
 
 def feed():
     """Pet the watchdog. Safe to call anywhere, any number of times;
-    does nothing if the watchdog isn't armed."""
+    does nothing if the watchdog isn't armed. Also the board clock's
+    internet sync (board_clock.tick(), cheap until a sync is due), since
+    every loop on the board calls this."""
     if _wdt is not None:
         try:
             _wdt.feed()
         except Exception:
             pass
+    try:
+        board_clock.tick()
+    except Exception as e:
+        print("Clock sync:", e)
 
 
 def clear_reset_loop_count():
@@ -400,11 +406,16 @@ import firmata_server
 # A Grove sensor plugged in after boot is found when something asks for
 # it - see firmata_server.grove_rescan.
 firmata_server.grove_rescan = scan_grove_sensors
+# The board's clock (plans/board-clock.md): from the clock chip now, if
+# fitted; NTK and the internet set it later.
+import board_clock
+board_clock.boot()
 # The board LED doubles as pin D11 for widgets - see
 # firmata_server.status_led_pin.
 try:
     import board as _board
     firmata_server.status_led_pin = _board.LED
+    firmata_server.status_led_name = "D11"
     firmata_server.status_led_release = led_release
     firmata_server.status_led_reclaim = led_reclaim
 except AttributeError:
@@ -862,16 +873,23 @@ _DISPLAY_MIN_INTERVAL_S = 0.1
 # Standalone patches with any of these steps get extra ticks between
 # accept() polls - see run_server().
 _EXTRA_TICK_STEPS = ('neopixel_out', 'enc_in', 'display_out')
+# Widgets that need the same: a Pulse changes its output every 25 ms at
+# its shortest (a 50 ms cycle), which 100 ms ticks can't show (Phil,
+# 2026-12-24).
+_EXTRA_TICK_TYPES = ('Pulse',)
 
 
 def _accept_timeout():
     """How long each accept() poll waits while no client is connected -
     the standalone patch ticks once per poll. 1s with no patch; 100ms for
     a patch; 34ms (the NeoPixel throttle's ~30Hz) for a patch with a
-    NeoPixel, Encoder or Display, which need smooth, frequent frames."""
+    NeoPixel, Encoder, Display or Pulse, which need smooth, frequent
+    frames."""
     if _standalone is None:
         return 1
-    if any(step[0] in _EXTRA_TICK_STEPS for step in _standalone.steps):
+    if any(step[0] in _EXTRA_TICK_STEPS or
+           (step[0] == 'eval' and _standalone.widgets[step[1]]['typeID'] in _EXTRA_TICK_TYPES)
+           for step in _standalone.steps):
         return 0.034
     return 0.1
 
@@ -1794,6 +1812,8 @@ def run(ap_started, firmata_port, wifi_error=None):
     global FIRMATA_PORT, _ap_mode_active
     FIRMATA_PORT = firmata_port
     _ap_mode_active = ap_started
+    # SoftAP has no internet: no time server to ask.
+    board_clock.enabled = not ap_started
 
     _led_init()
     led_wake_blink()  # "the board woke up" - before anything that could hang

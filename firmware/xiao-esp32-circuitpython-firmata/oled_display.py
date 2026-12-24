@@ -99,6 +99,7 @@ _line_labels = None     # lines 4-6: Display widget's three lines
 # at different times, by different callers) can rebuild line 2's
 # combined text without the caller having to already know the other one.
 _last_mode = None
+_four_lines = False  # the Display widget's 4th line has text: line 3 is its line 1
 _last_rssi = None
 _hostname_text = ""  # line 1's real text, kept so it can come back
                      # after "connecting..." (see _rebuild_mode_line)
@@ -253,10 +254,12 @@ def _rebuild_mode_line():
     mode_text = _last_mode if _last_mode is not None else ""
     if _last_mode == "connecting":
         _hostname_label.text = "connecting..."
-        _mode_label.text = rssi_text.rstrip(", ")
+        if not _four_lines:
+            _mode_label.text = rssi_text.rstrip(", ")
     else:
         _hostname_label.text = _hostname_text
-        _mode_label.text = "%s%s" % (rssi_text, mode_text)
+        if not _four_lines:
+            _mode_label.text = "%s%s" % (rssi_text, mode_text)
 
 
 def set_version(build):
@@ -275,14 +278,26 @@ def set_version(build):
 
 
 def set_lines(lines):
-    """Lines 3-5: up to three strings (the Display widget's composed
+    """Up to four strings. While the 4th has text, they fill the bottom
+    four lines and the signal + mode line gives way, coming back when
+    the 4th is empty again (Phil, 2026-12-19); otherwise the first three
+    go on the bottom three lines. Was: lines 3-5, up to three strings (the Display widget's composed
     inlet text, prepend+value+append per line - see DISPLAY_TEXT_REQUEST
     in firmata_server.py). Fewer than three clears the remaining ones;
     extras beyond three are ignored rather than raising, since a widget
     could in principle send a differently-sized list during development
     without crashing the display."""
+    global _four_lines
     if _display is None:
         return
+    lines = list(lines)
+    was_four = _four_lines
+    _four_lines = len(lines) >= 4 and bool(lines[3])
+    if _four_lines:
+        _mode_label.text = lines[0]
+        lines = lines[1:4]
+    elif was_four:
+        _rebuild_mode_line()
     for i, line_label in enumerate(_line_labels):
         line_label.text = lines[i] if i < len(lines) else ""
     if not any(lines):

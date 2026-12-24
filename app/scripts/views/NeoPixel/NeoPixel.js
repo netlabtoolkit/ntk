@@ -117,6 +117,7 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 		typeID: 'NeoPixel',
 		deviceMode: 'OUTPUT',
 		categories: ['I/O'],
+		description: 'Light a strip or ring of color LEDs, with a choice of patterns.',
 		className: 'neoPixel',
 		template: _.template(Template),
 		widgetEvents: {

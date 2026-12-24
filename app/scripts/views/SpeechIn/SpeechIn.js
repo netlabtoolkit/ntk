@@ -67,6 +67,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'SpeechIn',
 		className: 'speechin',
 		categories: ['AI'],
+		description: 'Turn speech into text, on your own computer.',
 		template: _.template(Template),
 
 		initialize: function(options) {

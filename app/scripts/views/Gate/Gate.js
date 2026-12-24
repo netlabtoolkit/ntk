@@ -26,6 +26,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		sources: [],
 		typeID: 'Gate',
 		categories: ['logic'],
+		description: 'Switch between two values, using a third to choose.',
 		className: 'gate',
 		template: _.template(Template),
 

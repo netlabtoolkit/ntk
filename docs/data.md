@@ -13,7 +13,6 @@ Data holds a list, such as words, phrases, names or numbers, and sends one item 
 - [Order](#Order)
 - [Text and numbers](#Text-and-numbers)
 - [Settings in the more panel](#Settings-in-the-more-panel)
-- [Standalone patches](#Standalone-patches)
 - [Notes](#Notes)
 - [Example patches](#Example-patches)
 
@@ -60,12 +59,9 @@ The **Ordered Database** box in the more panel shows the order in use, numbered,
 - **Trigger Input Settings: segments** — how many steps that range is split into, 1 by default. With more than 1, moving the input from one step to the next also sends the next item, so turning a knob across its range steps through several items.
 - **Ordered Database** — the order in use (see **Order**). It's for reading: typing in it doesn't change the list.
 
-## Standalone patches
-
-Data works in a patch pushed to the board, e.g. to step a Display through a list of messages without NTK connected.
-
 ## Notes
 
+- Data runs on the board in standalone patches, e.g. to step a Display through a list of messages without NTK connected.
 - **Nothing is sent when the input changes.** The input has to rise past 512 (or into the next segment). A value that stays high sends only one item: it has to drop below 512 and rise again.
 - **The list came out wrong.** Check the delimiter matches what separates your items, and that there's no comma at the end of the list (that adds an empty item).
 - **The same item came twice in a row.** That's possible with **randAny**. Use **randNoRep** or **randFull** to avoid it.

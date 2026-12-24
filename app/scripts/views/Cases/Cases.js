@@ -267,6 +267,7 @@ function(Backbone, rivets, WidgetView, Template){
 		typeID: 'Cases',
 		className: 'cases',
 		categories: ['logic'],
+		description: 'Sort a value or text into several outcomes, such as too dark, just right and too bright, each with its own outlet.',
 		template: _.template(Template),
 
 		initialize: function(options) {

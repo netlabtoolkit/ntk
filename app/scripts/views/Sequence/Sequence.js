@@ -45,6 +45,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Sequence',
 		className: 'sequence',
         categories: ['animation'],
+        description: 'Play a series of moves on one output, such as a servo sweep or an LED fading up and down.',
 		template: _.template(Template),
 
 		initialize: function(options) {

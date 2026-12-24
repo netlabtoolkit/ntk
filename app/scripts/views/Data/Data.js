@@ -43,6 +43,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Data',
 		className: 'data',
         categories: ['media'],
+        description: 'Step through a list of words or numbers, in order or at random.',
 		template: _.template(Template),
 
 		initialize: function(options) {

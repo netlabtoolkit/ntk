@@ -1,7 +1,8 @@
 define([
 	'application',
+	'utils/PatchFormat',
 ],
-function(app){
+function(app, PatchFormat){
 
 	var PatchLoader = function(options) {
 		this.serverAddress = options.serverAddress,
@@ -36,7 +37,7 @@ function(app){
 				window.app.vent.trigger('savePatchToServer', {collection: widgets, mappings: mappings});
 			}
 			else {
-				window.app.vent.trigger('loadPatchFileToServer', {widgets: widgets, mappings: mappings});
+				window.app.vent.trigger('loadPatchFileToServer', PatchFormat.stamp({widgets: widgets, mappings: mappings}));
 			}
 
 			this.addToPatch(widgets, mappings);
@@ -71,6 +72,9 @@ function(app){
 			// building them backwards flipped which widget was on top at
 			// every save and load (and every undo).
 			for(var i=0; i<widgets.length; i++) {
+				// GroveIn's type was GroveSensor until 2.0.0-alpha.5; older
+				// patches load as GroveIn and save with the new name.
+				if(widgets[i].typeID === 'GroveSensor') { widgets[i].typeID = 'GroveIn'; }
 				var newWidget = this.addFunction(widgets[i].typeID, true, widgets[i].wid);
 				// after adding the widget, duplicate the settings by passing them to the widget's own method for doing that
 				newWidget.setFromModel(widgets[i]);
@@ -85,6 +89,18 @@ function(app){
 					newWidget.model.set('ins', _.map(savedIns, function(inlet) {
 						return renamedIns[inlet.to] ? _.extend({}, inlet, {to: renamedIns[inlet.to]}) : inlet;
 					}));
+				}
+
+				// A patch saved before a widget gained inputs saved the
+				// shorter list, which setFromModel just put back - Display
+				// kept three inlets after it got a fourth (2026-12-19).
+				// When the saved list is the start of the widget's own,
+				// use the widget's own. A list that differs otherwise
+				// (inputs a widget makes itself) is left alone.
+				var ownIns = newWidget.ins, nowIns = newWidget.model.get('ins');
+				if(_.isArray(ownIns) && _.isArray(nowIns) && nowIns.length < ownIns.length &&
+				   _.every(nowIns, function(inlet, k) { return inlet && ownIns[k] && inlet.to === ownIns[k].to; })) {
+					newWidget.model.set('ins', ownIns.slice());
 				}
 
 				widgetViews.push(newWidget);

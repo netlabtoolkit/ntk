@@ -2,7 +2,7 @@
 Standalone diagnostic for the Grove Ultrasonic Ranger, unrelated to the
 Firmata firmware - prints RAW per-ping echo timing directly, with none
 of the median-of-3/inter-ping-delay/output-scaling machinery pins.py's
-GroveSensor catalog entry has. Use this to see the actual timing
+GroveIn catalog entry has. Use this to see the actual timing
 behavior when the derived distance number alone isn't enough to tell
 what's going wrong.
 

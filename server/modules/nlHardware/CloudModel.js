@@ -96,7 +96,7 @@ module.exports = function(attributes) {
 		// Called once a widget actually wants a live connection (see
 		// CloudIn.js/CloudOut.js's enableDevice, which threads username/
 		// password/tls through Widget:hardwareSwitch -> client:changeIOMode
-		// -> here, the same path GroveSensor's pin/sensorMode fields
+		// -> here, the same path GroveIn's pin/sensorMode fields
 		// already use for widget-specific extras beyond port/mode). See
 		// the guard below for exactly when a later call is allowed to
 		// take over vs. treated as a no-op.

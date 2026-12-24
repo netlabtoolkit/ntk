@@ -28,6 +28,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Mix',
 		className: 'mix',
         categories: ['logic'],
+        description: 'Combine up to four values into one: latest, average, total, smallest or largest.',
 		template: _.template(Template),
 
 		initialize: function(options) {

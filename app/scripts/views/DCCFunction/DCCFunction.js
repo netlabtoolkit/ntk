@@ -32,6 +32,7 @@ function(Backbone, rivets, WidgetView, Template, DccLoco){
 		typeID: 'DCCFunction',
 		className: 'dccFunction dccWidget',
 		categories: ['dcc'],
+		description: 'Switch a model train\'s lights, horn or sounds.',
 		template: _.template(Template),
 
 		initialize: function(options) {

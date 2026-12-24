@@ -139,6 +139,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Tween',
 		className: 'tween',
         categories: ['animation'],
+        description: 'Move smoothly from one value to another over a set time: fade an LED up, swing a servo over.',
 		template: _.template(Template),
 
 		initialize: function(options) {

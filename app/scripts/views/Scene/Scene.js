@@ -89,6 +89,7 @@ function(Backbone, rivets, WidgetView, Template, SceneScript){
 		typeID: 'Scene',
 		className: 'scene',
 		categories: ['animation'],
+		description: 'Play a little story across up to four outputs, written as a short script.',
 		template: _.template(Template),
 
 		initialize: function(options) {

@@ -38,6 +38,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 		typeID: 'Keyboard',
 		className: 'keyboard',
         categories: ['UI'],
+        description: 'Use your computer\'s keys as controls.',
 		template: _.template(Template),
 
 		initialize: function(options) {

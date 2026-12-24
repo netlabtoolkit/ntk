@@ -31,6 +31,7 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 	return WidgetView.extend({
 		typeID: 'Image',
 		categories: ['media'],
+		description: 'Show a picture, and move, fade, scale or rotate it.',
 		className: 'image',
 		template: _.template(Template),
 		sources: [],

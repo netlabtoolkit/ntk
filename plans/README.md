@@ -358,9 +358,19 @@ and shipped. Its historical step-by-step plan is at
   USB drive (XIAO ESP32-C6) included: CircuitPython via an ESP flasher
   (esptool-js), files over the serial REPL - no Thonny. The bigger
   payoff; loading boards for a workshop is a natural first test.
-  Independent of the canvas and wiring work.
+  Independent of the canvas and wiring work. HIGH PRIORITY for Phil
+  (2026-12-19). First piece BUILT 2026-12-19: the firmware version
+  check (`utils/FirmwareCheck.js`; the board sends its build with its
+  Firmata name, NTK says when it's older than `MIN_FIRMWARE` or than
+  this NTK) - Set Up Board's "Update now" goes where its "How to
+  update" link is.
 
 ## Releases
+
+- **Next: 2.0.0-alpha.5** is mostly bugs and testing (Phil, 2026-12-24):
+  what's left is at the top of
+  [monday-2026-12-21.md](monday-2026-12-21.md). Grove sensors on the Pico,
+  the Pico's WiFi bugs and the clock drift test moved to a later release.
 
 - **Old downloads: preserve, then tidy the folder** — after the
   workshop (Phil, 2026-12-10). netlabtoolkit.org/downloads/ holds 17
@@ -477,11 +487,30 @@ and shipped. Its historical step-by-step plan is at
   lock fix. The watchdog's new timeout check doesn't affect us (both
   `code.py` files set `timeout` before `mode`).
 
+- **Arduino Nano ESP32** — support it as an NTK board (Phil,
+  2026-12-20); issue #167. Same chip as the XIAO S3 (ESP32-S3, with
+  16 MB flash and 8 MB PSRAM) in the classic Nano pinout, so most of the
+  XIAO firmware carries over. Needs its own pin table (`pins_nano.py`),
+  detected by `board.board_id` first: `pins.py`'s D3 analog probe would
+  wrongly pick the XIAO S3 table on a Nano. NTK's status light is the
+  **RGB LED** (Phil, 2026-12-20; active-low, and CircuitPython's own
+  status LED), not the single D13 LED, which is shared with SPI SCK.
+  Still to decide: which pin a new output widget defaults to (D11 is
+  MOSI here, so the XIAO default can't carry over). Also to settle:
+  CircuitPython has two builds (`arduino_nano_esp32s3` and
+  `_inverted_statusled`), it ships with Arduino's bootloader rather than
+  a UF2 drive (installing goes into `load_board.py` and Set Up Board),
+  OLED and Grove move to A4/A5, and whether it shares the XIAO firmware
+  folder or gets its own.
+
 - **Board clock** — every board keeps the time with no clock chip:
   NTK sets the chip's own clock from the Mac on connect (and writes the
   PCF8563 when fitted, replacing `test_rtc.py`); standalone falls back
   to the PCF8563, then an internet time server. GroveIn's Clock reading
-  then works on any board. Plan only (Phil, 2026-12-13):
+  then works on any board. BUILT 2026-12-19 (`board_clock.py`,
+  SET_TIME_REQUEST 0x0F, internet sync every 2 hours printing the
+  drift), hw-tested on the S3 and Pico 2 W without a clock chip; drift
+  measurement and the PCF8563 path still to test:
   [board-clock.md](board-clock.md).
 
 - **Give up on a WiFi network that isn't there** — after the workshop
@@ -497,6 +526,17 @@ and shipped. Its historical step-by-step plan is at
   never-connected case. Same for the Pico 2 W's firmware.
 
 ## Widget improvements
+
+- **[Servo simulator](servo-simulator.md)** — a servo on screen that
+  turns as the real one would, with the student's own attachment: drawn
+  paper or wire, or a picture (Phil, 2026-12-24). Plan only.
+
+- **Bigger displays** — the Display widget works with any screen a
+  board can drive (128x128 OLED, color TFTs on the ESP32 family): the
+  board says what screen it has, the preview draws it, lines fill what
+  fits. Plan (Phil, 2026-12-19); first step BUILT - the preview is
+  drawn from a screen profile, OLED only:
+  [bigger-displays.md](bigger-displays.md).
 
 - **DONE (#135, d778ee6)** ~~Saving shouldn't reload the patch~~ — after the workshop (found
   2026-12-10): a save (`saveCurrentPatch` -> nlMultiClientSync's
@@ -533,7 +573,9 @@ and shipped. Its historical step-by-step plan is at
   sensor found at boot and then unplugged keeps "reading" with no
   error (stale values, GroveIn shows ok); the board should notice
   failed reads and report the sensor gone, then find it again via the
-  existing rescan. (3) Pico 2 W has no Grove sensors at all
+  existing rescan. (2) DONE 2026-12-19 (0c1bb3e): a failed read drops an
+  I2C sensor from the catalog so the next ask sets it up afresh, and the
+  TSL2561 is switched back on after a replug (it powers up off). (3) Pico 2 W has no Grove sensors at all
   (`scan_grove_sensors` returns []): port them, and say so in its
   readme meanwhile. Look on both of the Grove shield's I2C sockets,
   I2C0 (GP9/GP8) then I2C1 (GP7/GP6), like the OLED does since
@@ -569,6 +611,10 @@ and shipped. Its historical step-by-step plan is at
   fixed job, as the HTML widget now has; Text, Image, Video and Audio
   next, through one shared module.
 
+- **[Warn before running code from someone else's patch](patch-code-warning.md)**
+  — a patch's Code and HTML widgets run as soon as it opens. Agreed that
+  NTK should warn (Phil, 2026-12-23); three ways to do it, not decided.
+
 ## Other planned widgets
 
 - **[LLM widget](llm-widget.md)** — text prompt → LLM → text response,
@@ -583,6 +629,12 @@ and shipped. Its historical step-by-step plan is at
   Adafruit-IO-only CloudIn/CloudOut to generic, host-agnostic MQTT, and
   give them standalone on-device support like OSCIn/OSCOut — the
   feature that makes NTK a genuine IoT device authoring tool.
+- **[XIAO Robot Kit, and ROS](xiao-robot-kit.md)** — drive Seeed's
+  XIAO Robot Kit (S3 Plus, two H-bridge DC motors with encoders, four
+  servos, IMU) from NTK: a new Motor widget, an IMU driver and the
+  Plus's pins; Servo, Encoder and Grove work as is. Plus the ROS
+  options (OSC/MQTT bridge now, RosIn/RosOut over rosbridge later).
+  Idea only, researched 2026-12-18.
 - **[Device camera widget](device-camera-widget.md)** — CameraIn: pull
   still frames from the XIAO ESP32-S3 Sense's camera over the existing
   device connection and feed them to ObjectRecog through a new `image`
@@ -613,3 +665,16 @@ and shipped. Its historical step-by-step plan is at
   (not the advertised 0.1 s), better than small LLMs on judgements;
   commands with free values ("blink 12 times") suit LLM tool calling
   instead. Plan only.
+- **Tone** — play a pitch on a passive buzzer or piezo on a board pin
+  (Phil, 2026-12-13); issue #164. Unlike AnalogOut, which sets the duty
+  cycle at a fixed 1000 Hz, Tone sets the frequency, with the duty at
+  50% while playing: a pitch inlet (0-1023 mapped to a Hz range in the
+  more panel), a play inlet, a beep length, and trigger / next so a
+  Sequence can play a tune. Plays the same square wave through the
+  computer's speakers with no board connected. Board side: a new NTK
+  message (Network only) and `PWMOut(..., variable_frequency=True)`,
+  in standalone patches too; each Tone takes a whole PWM timer on the
+  ESP32, and on the Pico the paired pin can't do other PWM. Still to
+  decide: melodies (note names / MIDI numbers) or feedback sounds,
+  whether the computer stays silent once a board is connected, and
+  volume (likely none: loudness is left to the hardware). Plan only.

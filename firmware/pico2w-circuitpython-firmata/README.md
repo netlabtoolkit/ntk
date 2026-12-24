@@ -48,6 +48,21 @@ The firmware files are in the NTK download's `CircuitPython/Pico 2 W` folder (in
 5. To see its IP address and any errors, quit Thonny if it's open, run `ls /dev/cu.usb*` in Terminal, then `screen /dev/cu.usbmodem101 115200` with the full name it printed. With an OLED attached, the address is shown there too. It also answers to `ntk-01.local` (set `NTK_MDNS_HOSTNAME` in `settings.toml` for another name).
 6. In NTK, open the **Add Widgets** panel and set **Device** at the top to **Network**, with that name or IP address and port `3030`. **Set widgets to this ip** moves widgets already on the canvas to it.
 
+## Update the firmware
+
+When NTK says a board has older firmware, or a release's notes say the board firmware changed, update the **whole** firmware, never single files:
+
+- **Easiest:** run the [board loader](#the-easy-way-the-board-loader) again - it copies everything and keeps your WiFi settings.
+- **By hand:** copy everything in the `CircuitPython/Pico 2 W` folder onto the board, including the `lib` folder, with **`code.py` last** - the same as a first setup, minus CircuitPython and `settings.toml`. The folder has `settings-example.toml`, not `settings.toml`, so your WiFi name and password are kept.
+- Delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on the board: a `.py` with the same name as an `.mpy` is used instead of it.
+- Wait a few seconds, eject CIRCUITPY, then unplug and replug the board (a Pico needs a real restart).
+
+Why the whole folder: the board tells NTK its firmware version from the stamp in `code.py`, so a board with some files new and some old reports the wrong version - and a file missing from a partial copy stops the board with an `ImportError`.
+
+## Clock
+
+GroveIn's **Clock** reading works on the Pico too: it reads the board's own clock, which NTK sets whenever it connects. With internet on its WiFi network, the board also checks the time with an internet time server when it starts and every 2 hours, using the time zone NTK last told it (or `NTK_UTC_OFFSET` in settings.toml, for a board that never meets NTK). The Pico has no clock chip, so after a power cut with no NTK and no internet the clock reads 0, 0, 0 until one of them sets it. No other GroveIn sensors yet on the Pico.
+
 ## SoftAP mode (no router needed)
 
 Add `NTK_WIFI_MODE = "ap"` to `settings.toml` and the board runs its

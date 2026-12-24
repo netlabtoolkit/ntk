@@ -8,23 +8,39 @@ define([
 function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 	'use strict';
 
+	// How many lines the widget has (inlets in1..in4, line<n> settings).
+	var LINE_COUNT = 4;
+
+	// Screens a board can have. rows x cols of the built-in font;
+	// statusRows the board keeps for itself; keepRows of those it never
+	// gives up (name, IP). Only the 0.96" OLED so far - bigger screens
+	// add a profile here and the board says which it has
+	// (plans/bigger-displays.md).
+	var SCREEN_PROFILES = {
+		oled128x64: {rows: 6, cols: 21, statusRows: 3, keepRows: 2},
+	};
+
 	return WidgetView.extend({
 		typeID: 'Display',
 		deviceMode: 'out',
 		categories: ['I/O'],
+		description: 'Show text or numbers on a small OLED screen on your board.',
 		className: 'displayWidget',
 		template: _.template(Template),
 		widgetEvents: {
 			'mousedown .serialPortPicker': 'requestSerialPorts',
 		},
 
-		// Three lines, not four - the OLED has five lines total; two
-		// are reserved for system status (IP/RSSI, device mode), see
-		// oled_display.py's own module docstring.
+		// Four lines. The OLED has six; the top three are the board's
+		// status (name, IP, signal + mode). Lines 1-3 go on the bottom
+		// three; while line 4 has text, the four take the bottom four
+		// and the signal + mode line gives way (Phil, 2026-12-19) - see
+		// set_lines() in oled_display.py.
 		ins: [
 			{title: 'line 1', to: 'in1'},
 			{title: 'line 2', to: 'in2'},
 			{title: 'line 3', to: 'in3'},
+			{title: 'line 4', to: 'in4'},
 		],
 		sources: [],
 
@@ -38,18 +54,22 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				in1: this.model.get('in1') || '',
 				in2: this.model.get('in2') || '',
 				in3: this.model.get('in3') || '',
+				in4: this.model.get('in4') || '',
 				line1Prepend: this.model.get('line1Prepend') || '',
 				line1Append: this.model.get('line1Append') || '',
 				line2Prepend: this.model.get('line2Prepend') || '',
 				line2Append: this.model.get('line2Append') || '',
 				line3Prepend: this.model.get('line3Prepend') || '',
 				line3Append: this.model.get('line3Append') || '',
+				line4Prepend: this.model.get('line4Prepend') || '',
+				line4Append: this.model.get('line4Append') || '',
 				// Decimal places a NUMBER on each line is shown with (see
 				// formatValue). 2 is the long-standing behaviour; 0 is
 				// for whole-number values such as a clock's hour.
 				line1Decimals: this.model.get('line1Decimals') === undefined ? 2 : this.model.get('line1Decimals'),
 				line2Decimals: this.model.get('line2Decimals') === undefined ? 2 : this.model.get('line2Decimals'),
 				line3Decimals: this.model.get('line3Decimals') === undefined ? 2 : this.model.get('line3Decimals'),
+				line4Decimals: this.model.get('line4Decimals') === undefined ? 2 : this.model.get('line4Decimals'),
 				// Optional per-line format (see composeFormat). When set
 				// it replaces that line's prepend + value + append, and
 				// can use any of the three inputs: "<1:2>:<2:2>:<3:2>"
@@ -62,9 +82,11 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				line1Blank: this.model.get('line1Blank') === true,
 				line2Blank: this.model.get('line2Blank') === true,
 				line3Blank: this.model.get('line3Blank') === true,
+				line4Blank: this.model.get('line4Blank') === true,
 				line1Format: this.model.get('line1Format') || '',
 				line2Format: this.model.get('line2Format') || '',
 				line3Format: this.model.get('line3Format') || '',
+				line4Format: this.model.get('line4Format') || '',
 			});
 
 			// Composes the initial line1Text/line2Text/line3Text so the
@@ -133,8 +155,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 			// second pass from our own write below).
 			var onlyComputedChanged = true;
 			for(var key in changed) {
-				if(key !== 'line1Text' && key !== 'line2Text' && key !== 'line3Text' &&
-				   key !== 'line1Value' && key !== 'line2Value' && key !== 'line3Value') {
+				if(!/^(line[1-4](Text|Value)|screenRows)$/.test(key)) {
 					onlyComputedChanged = false;
 					break;
 				}
@@ -172,7 +193,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				this.enableDevice();
 			}
 			else if(this.model.get('activeOut') === true &&
-				(changed.line1Text !== undefined || changed.line2Text !== undefined || changed.line3Text !== undefined)) {
+				(changed.line1Text !== undefined || changed.line2Text !== undefined || changed.line3Text !== undefined || changed.line4Text !== undefined)) {
 				// Already connected - push ongoing changes too. AnalogOut/
 				// DigitalOut/Servo get this for free from WidgetMulti.js's
 				// checkOutputMappingUpdate (keys off a single 'out' field
@@ -239,6 +260,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 					this.model.get('line1Text') || '',
 					this.model.get('line2Text') || '',
 					this.model.get('line3Text') || '',
+					this.model.get('line4Text') || '',
 				],
 			});
 		},
@@ -291,7 +313,7 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 		// preview renders (rv-text in the template) and what
 		// enableDevice() actually sends.
 		rebuild: function() {
-			for(var i = 1; i <= 3; i++) {
+			for(var i = 1; i <= LINE_COUNT; i++) {
 				var prepend = this.model.get('line' + i + 'Prepend') || '';
 				var append = this.model.get('line' + i + 'Append') || '';
 				var v = this.inputValue(i);
@@ -307,16 +329,43 @@ function(Backbone, rivets, WidgetView, FormatTemplate, Template){
 				if(this.model.get('line' + i + 'Blank') === true) { text = ''; }
 				this.model.set('line' + i + 'Text', text);
 			}
+			this.buildScreen();
+		},
+
+		// The preview as the board's screen lays it out (Phil,
+		// 2026-12-19; see set_lines() in oled_display.py): the board's
+		// own status on the top rows, dimmed, then the widget's lines.
+		// Lines that don't fit below the status borrow status rows from
+		// the bottom up, never the first keepRows. Driven by a screen
+		// profile so a bigger display is a new profile, not new code -
+		// plans/bigger-displays.md. NTK doesn't know the WiFi signal,
+		// so the mode row shows only the mode.
+		buildScreen: function() {
+			var profile = SCREEN_PROFILES[this.model.get('screenProfile')] || SCREEN_PROFILES.oled128x64,
+				server = String(this.model.get('server') || ''),
+				isIp = /^\d+\.\d+\.\d+\.\d+$/.test(server),
+				status = [isIp ? '' : server, isIp ? server : '', this.model.get('activeOut') ? 'controlled' : 'waiting...'].slice(0, profile.statusRows),
+				texts = [], used = 0;
+			for(var i = 1; i <= LINE_COUNT; i++) {
+				texts.push(this.model.get('line' + i + 'Text') || '');
+				if(texts[i - 1] !== '') { used = i; }
+			}
+			var userRows = profile.rows - profile.statusRows,
+				shown = Math.min(Math.max(userRows, used), profile.rows - profile.keepRows),
+				rows = [];
+			status.slice(0, profile.rows - shown).forEach(function(t) { rows.push({text: t, status: true}); });
+			texts.slice(0, shown).forEach(function(t) { rows.push({text: t, status: false}); });
+			this.model.set('screenRows', rows);
 		},
 
 		// A line's format string, with its placeholders filled in -
-		// <1> <2> <3> are this widget's three INPUTS (not lines), each
+		// <1> to <4> are this widget's four INPUTS (not lines), each
 		// formatted with its own line's decimals. See utils/FormatTemplate
 		// for <2:2> padding and <2+> signs; the standalone interpreter's
 		// _fill_format mirrors it.
 		composeFormat: function(format) {
 			var self = this;
-			return FormatTemplate.fill(format, 3, function(n) {
+			return FormatTemplate.fill(format, 4, function(n) {
 				var v = self.inputValue(n);
 				return {value: v, text: self.formatValue(v, self.model.get('line' + n + 'Decimals'))};
 			});

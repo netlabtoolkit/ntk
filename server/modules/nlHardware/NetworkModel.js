@@ -219,9 +219,35 @@ module.exports = function(attributes) {
 				});
 
 				self.board.on("ready", function() {
+					// The board's LED pin, for the "LED" pin name
+					// (StandardFirmataModel.resolvePin). Firmware before
+					// 2.0.0-alpha.5 doesn't say: those are XIAOs, D11.
+					var ledMatch = /\[led\s+(D?\d+)\]/i.exec((io.firmware && io.firmware.name) || '');
+					self.ledPin = ledMatch ? ledMatch[1].toUpperCase() : null;
+					self.defaultLedPin = 'D11';
 					self.connected = true;
 					self.addDefaultPins.call(self);
 					self.emit('connected', {host: networkHost, port: networkPort});
+					// What firmware the board runs ("CircuitPythonFirmata
+					// NTK 2.0.0-alpha.5 (...)"), for the client's firmware
+					// check (utils/FirmwareCheck.js, 2026-12-19).
+					self.emit('status', {firmware: {name: (io.firmware && io.firmware.name) || '', host: networkHost}, onOffPins: self.onOffPins ? self.onOffPins() : []});
+
+					// Set the board's clock from the Mac's local time, with
+					// the UTC offset for its internet sync (board_clock.py,
+					// plans/board-clock.md). Every connect: it corrects any
+					// drift. Old firmware ignores it.
+					try {
+						var now = new Date(),
+							offset = -now.getTimezoneOffset() + 8192;
+						io.sysexCommand([0x0F, // SET_TIME_REQUEST
+							now.getFullYear() & 0x7F, (now.getFullYear() >> 7) & 0x7F,
+							now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds(),
+							(now.getDay() + 6) % 7, // 0 = Monday
+							offset & 0x7F, (offset >> 7) & 0x7F]);
+					} catch(e) {
+						console.log('Setting the board clock failed:', e.message);
+					}
 
 					// The socket this session was established on closing
 					// by itself means the board went away (reset, power,

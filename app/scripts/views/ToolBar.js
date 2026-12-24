@@ -40,7 +40,6 @@ function( app, Backbone, Template, Widgets ) {
 		// and Patcher.js's creation dispatch) - only the label shown in
 		// the panel changes, nothing else reads this map.
 		WIDGET_DISPLAY_NAMES: {
-			'GroveSensor': 'GroveIn',
 			// The widgets' own title bars say DCC Thrtl / DCC Func -
 			// "DCC Throttle" doesn't fit beside the ×.
 			'DCCThrottle': 'DCC Throttle',
@@ -181,14 +180,13 @@ function( app, Backbone, Template, Widgets ) {
 
 
 					var categoryWidgets = sortedWidgets[categoryName];
-					// Plain alphabetical, except GroveSensor is pinned to
-					// the end of whichever category list it's in (I/O) -
-					// it's new/experimental, not yet an established widget
-					// type like the others alongside it.
+					// Alphabetical by the label shown. GroveIn used to be
+					// pinned to the end as experimental; it isn't now
+					// (Phil, 2026-12-19).
+					var names = this.WIDGET_DISPLAY_NAMES,
+						label = function(w) { return (names[w] || w).toLowerCase(); };
 					categoryWidgets.sort(function(a, b) {
-						if(a === 'GroveSensor') { return b === 'GroveSensor' ? 0 : 1; }
-						if(b === 'GroveSensor') { return -1; }
-						return a < b ? -1 : (a > b ? 1 : 0);
+						return label(a) < label(b) ? -1 : (label(a) > label(b) ? 1 : 0);
 					});
 
 					for(var j=0; j <= categoryWidgets.length-1; j++) {
@@ -202,12 +200,15 @@ function( app, Backbone, Template, Widgets ) {
 							// Display label only - widgetName itself (used
 							// for .data('widgetType', ...) above, and for
 							// everything downstream: Patcher.js's creation
-							// dispatch, saved-patch widgetType strings,
-							// the GroveSensor sort-pinning above) must stay
-							// the real internal type, e.g. 'GroveSensor',
+							// dispatch, saved-patch widgetType strings)
+							// must stay
+							// the real internal type, e.g. 'GroveIn',
 							// so renaming what's shown here (its on-canvas
 							// title is 'GroveIn') doesn't touch any of that.
 							.text(this.WIDGET_DISPLAY_NAMES[widgetName] || widgetName)
+							// What it's for, beside the panel (Tooltips.js) so
+							// it doesn't cover the names below.
+							.attr({title: Widgets[widgetName].prototype.description || null, 'data-tip-side': 'left'})
 							.on('click', function(e) {
 								e.preventDefault();
 								e.stopPropagation();
@@ -323,7 +324,7 @@ function( app, Backbone, Template, Widgets ) {
 		// from the Device default when placed (see Patcher.js's
 		// applyDefaultDeviceToModel). OSC/Cloud widgets also have a
 		// server field, but it points somewhere else, so they're left out.
-		BOARD_WIDGET_TYPES: ['AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Display', 'Encoder', 'GroveSensor', 'NeoPixel', 'Servo'],
+		BOARD_WIDGET_TYPES: ['AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Display', 'Encoder', 'GroveIn', 'NeoPixel', 'Servo'],
 		/**
 		 * applyDeviceToWidgets - set every Network board widget already on
 		 * the canvas to the Device default's ip and port, for widgets
@@ -639,10 +640,8 @@ function( app, Backbone, Template, Widgets ) {
 			window.app.vent.trigger('ToolBar:savePatch');
 		},
 		clearPatch: function(e) {
-			if (window.app.monitoring && window.app.monitoring.active) {
-				window.app.vent.trigger('Monitor:blockedEdit', e);
-				return;
-			}
+			// During Monitor, Clear stops Monitor first (Patcher's
+			// stopMonitorForNewPatch), as opening an example does.
 			if(!window.app.serverMode) {
 				window.app.vent.trigger('ToolBar:clearPatch');
 			}

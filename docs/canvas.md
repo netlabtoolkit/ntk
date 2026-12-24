@@ -28,7 +28,7 @@ Most of these are in the **Edit** and **View** menus, each with a keyboard short
 | <img src="images/canvas-overview.png" width="34" alt="Overview button"> | Back to the overview: scrolls to the top-left widget of the patch. |
 | <img src="images/canvas-zoom.png" width="34" alt="Zoom button"> <img src="images/canvas-zoom-pressed.png" width="34" alt="Zoom button while zoomed out"> | Zooms out to the whole patch; turns blue while zoomed out, click again to zoom back in. |
 | <img src="images/canvas-eye.png" width="34" alt="Eye button"> <img src="images/canvas-eye-pressed.png" width="34" alt="Eye button while display boxes are hidden"> | Hides the display boxes (Text, Image, Video...); turns blue while they're hidden, click again to show them. |
-| <img src="images/canvas-add.png" width="34" alt="Add Widgets button"> | Opens the Add Widgets panel on the right: the widgets to add, and the board connection (device, ip and port). |
+| <img src="images/canvas-add.png" width="34" alt="Add Widgets button"> | Opens the Add Widgets panel on the right: the widgets to add, and the board connection (device, ip and port). Rest the pointer on a widget's name to see what it's for. |
 | <img src="images/canvas-settings.png" width="34" alt="Settings button"> | Opens the panel on the left: Save, Export, Import, Push, Pull, Monitor, Clear, Show/Hide Widgets and Full Screen. |
 
 ## Moving around

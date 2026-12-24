@@ -597,7 +597,7 @@ module.exports = function(options) {
 					}
 
 					// 3rd arg carries anything beyond port/mode a specific
-					// mode needs - e.g. GroveSensor's "needs_pin" sensors
+					// mode needs - e.g. GroveIn's "needs_pin" sensors
 					// (see StandardFirmataModel.js's setIOMode) include
 					// which physical pin they're wired to. Every other
 					// mode just ignores it.
@@ -1010,7 +1010,7 @@ module.exports = function(options) {
 					return;
 				}
 
-				checkDeviceStatus(host, port, function(status, error) {
+				checkDeviceStatus(host, port, function(status, error, ledPin) {
 					// A device serving another client (NTK on another
 					// computer - it serves one at a time) doesn't answer
 					// the probe either: it times out, same as a device
@@ -1024,7 +1024,7 @@ module.exports = function(options) {
 						});
 						return;
 					}
-					socket.emit('server:deviceStatusResult', {host: host, port: port, status: status, error: error});
+					socket.emit('server:deviceStatusResult', {host: host, port: port, status: status, error: error, ledPin: ledPin});
 				});
 				});
 			});

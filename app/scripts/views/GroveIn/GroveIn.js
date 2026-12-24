@@ -7,8 +7,9 @@ define([
 	'views/WidgetSettings',
 	'text!./template.js',
 	'./sensorCatalog',
+	'jqueryknob',
 ],
-function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView, WidgetSettingsView, Template, sensorCatalog){
+function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView, WidgetSettingsView, Template, sensorCatalog, jqueryknob){
 	'use strict';
 
 	// How long a subscribe may go unanswered before it is sent again (see
@@ -47,6 +48,8 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			'change .smoothingAmount': 'smoothingAmtChange',
 			'change .pinInput': 'pinChanged',
 			'change .modeSelect': 'modeChanged',
+			// Drag a bar to fake that reading (see simulateReading).
+			'mousedown .bar': 'barDown',
 		},
 		ins: [],
 		outs: [
@@ -54,10 +57,11 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			// matters for the very first render, before remapSensor()
 			// runs once from initialize().
 		],
-		typeID: 'GroveSensor',
+		typeID: 'GroveIn',
 		deviceMode: 'INPUT',
-		className: 'groveSensor',
+		className: 'groveIn',
 		categories: ['I/O'],
+		description: 'Read a Grove sensor, such as distance, movement, light or temperature.',
 		template: _.template(Template),
 		sensorCatalog: sensorCatalog,
 
@@ -84,7 +88,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			this.model.set({
 				// Kept short (matching AnalogIn/DigitalIn's length) so it
 				// fits the fixed-width widgetTop title bar next to the
-				// remove (x) button - 'GroveSensor' is long enough to wrap
+				// remove (x) button - 'GroveIn' is long enough to wrap
 				// the title text onto a second line, pushing the remove
 				// button out of the visible title bar entirely.
 				title: 'GroveIn',
@@ -95,13 +99,16 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				// grove-<id>-status field (see remapSensor): 2 = it doesn't
 				// have this sensor, or couldn't start it. 0 until then.
 				boardStatus: 0,
-				// Tooltip for readingReadout - the full "not on board" story.
+				// Tooltip for the readout - the full "not on board" story.
 				readingTitle: '',
-				// Body line under the status dot - the reading labels
-				// ("X, Y, Z" / "Distance"), with the live scaled value
-				// appended to each once data is flowing (see
-				// updateReadingReadout()).
-				readingReadout: '',
+				// 'dial' (one reading), 'bars' (two or three) or 'hint'
+				// (sensor not found) - see updateReadingReadout().
+				displayMode: '',
+				// The numbers in the dial's middle: the reading as it
+				// arrives (small, on top) and as it goes out - AnalogIn's
+				// in/out pair.
+				dialText: '',
+				dialInText: '',
 				easing: false,
 				easingAmount: 30,
 				smoothingAmount: 500,
@@ -322,37 +329,117 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		 */
 		updateReadingReadout: function() {
 			var outs = this.model.get('outs') || [];
-			var withValues = this.model.get('sensorStatus') === 'ok';
-			// Each number's space is reserved for the widest value the
-			// output range can give (1023 -> 4 digits, -512 -> 4), so a
-			// value gaining or losing a digit can't shift the columns -
-			// the columns are sized by their contents (see Widget.scss).
-			var digits = Math.max(
-				String(Math.round(parseFloat(this.model.get('outputFloor')) || 0)).length,
-				String(Math.round(parseFloat(this.model.get('outputCeiling')) || 0)).length);
+			var floor = parseFloat(this.model.get('outputFloor')) || 0,
+				ceiling = parseFloat(this.model.get('outputCeiling'));
+			if(isNaN(ceiling)) { ceiling = 1023; }
+			// Where a value sits in the output range, 0-1 (dial and bars).
+			var fraction = function(v) {
+				if(typeof v !== 'number' || isNaN(v) || ceiling === floor) { return 0; }
+				return Math.max(0, Math.min(1, (v - floor) / (ceiling - floor)));
+			};
+			var mode = outs.length === 1 ? 'dial' : 'bars';
+			var text = '';
 
-			var parts = _.map(outs, function(out) {
-				return withValues
-					? '<span class="reading"><span class="readingLabel">' + escapeHtml(out.title) +
-						'</span><span class="readingValue" style="min-width:' + digits + 'ch">' + formatReading(this.model.get(out.to)) + '</span></span>'
-					: escapeHtml(out.title);
-			}, this);
+			// One reading: a dial, like AnalogIn's, with the number in its
+			// middle. Two or three: a bar each, label and number above it
+			// (Phil, 2026-12-19). Both show whatever the outlets hold -
+			// live readings, or ones faked by dragging (simulateReading).
+			if(mode === 'dial') {
+				var v = this.model.get(outs[0].to);
+				this.setDial(fraction(v));
+				if(formatReading(v) !== this.model.get('dialText')) { this.model.set('dialText', formatReading(v)); }
+				var raw = formatReading(this.model.get(outs[0].from));
+				if(raw !== this.model.get('dialInText')) { this.model.set('dialInText', raw); }
+			}
+			else {
+				text = '<span class="bars">' + _.map(outs, function(out, i) {
+					var v = this.model.get(out.to);
+					return '<span class="bar" data-i="' + i + '"><span class="barLabel">' + escapeHtml(out.title) +
+						'</span><span class="barValue">' + formatReading(v) + '</span><span class="barTrack"><span class="barFill" style="width:' +
+						Math.round(fraction(v) * 100) + '%"></span></span></span>';
+				}, this).join('') + '</span>';
+			}
 
-			// HTML - shown with rv-html (see the template).
-			var text = withValues ? '<span class="readings">' + parts.join('') + '</span>' : parts.join(', ');
 			// Two lines at most fit (see styles.scss's .outletLabels) - the
 			// whole story is in the tooltip.
 			var title = '';
 			if(this.model.get('sensorStatus') === 'error') {
-				text = 'Connect sensor';
-				title = 'The board doesn\'t have this sensor, or couldn\'t start it. Plug it in: the board looks for it again every few seconds, and readings start once it\'s found. If they don\'t, check the cable, or reset the board (older firmware only looks for sensors when it starts).';
+				mode = 'hint';
+				// Say which socket: an I2C sensor in a digital socket is
+				// an easy mistake (Phil, 2026-12-19), and the board can't
+				// see it there at all.
+				var entry = this.sensorCatalog[this.model.get('sensor')] || {},
+					pin = String(this.model.get('pin') || '').toUpperCase();
+				if(entry.needsPin) {
+					text = '<span class="groveHint">Not found: plug into ' + escapeHtml(pin || 'a digital socket') + '</span>';
+					title = 'This sensor plugs into a digital Grove socket, and the widget\'s pin (in the more panel) must name that socket' + (pin ? ' - now ' + pin : '') + '. Check the cable, and that the socket and the pin match.';
+				}
+				else {
+					text = '<span class="groveHint">Not found: plug into I2C</span>';
+					title = 'This sensor plugs into the board\'s I2C Grove socket - in any other socket the board can\'t see it. The board looks for it every few seconds, and readings start once it\'s found. If they don\'t, check the cable, or reset the board.';
+				}
 			}
 			if(title !== this.model.get('readingTitle')) {
 				this.model.set('readingTitle', title);
 			}
-			if(text !== this.model.get('readingReadout')) {
-				this.model.set('readingReadout', text);
+			// Straight into the page, never through the model: it's HTML,
+			// and a model field can be set by a patch file or a cable, so
+			// a doctored patch could have run a script here (2026-12-23).
+			if(text !== this.readoutHtml) {
+				this.readoutHtml = text;
+				this.$('.outletLabels').html(text);
 			}
+			if(mode !== this.model.get('displayMode')) {
+				this.model.set('displayMode', mode);
+			}
+		},
+
+		/**
+		 * setDial - moves the dial to a 0-1 position, unless the user is
+		 * turning it (then it's already there, and a live value arriving
+		 * mid-drag would fight the mouse).
+		 */
+		setDial: function(f) {
+			if(this.simulatingAt && Date.now() - this.simulatingAt < 400) { return; }
+			var v = Math.round(f * 1000);
+			if(v === this.lastDialValue) { return; }
+			this.lastDialValue = v;
+			this.$('.groveKnob').val(v).trigger('change');
+		},
+
+		/**
+		 * simulateReading - fakes reading i at a 0-1 position in the
+		 * output range, by setting the raw field the board would set
+		 * (the input value that scales to it), so smoothing, easing and
+		 * the outlets all behave as with a real sensor. Lets a patch be
+		 * tried with no sensor or board (design principles: test
+		 * without hardware). A live reading replaces it.
+		 */
+		simulateReading: function(i, f) {
+			var out = (this.model.get('outs') || [])[i];
+			if(!out) { return; }
+			if(this.model.get('invert')) { f = 1 - f; }
+			var inFloor = parseFloat(this.model.get('inputFloor')) || 0,
+				inCeiling = parseFloat(this.model.get('inputCeiling'));
+			if(isNaN(inCeiling)) { inCeiling = 1023; }
+			this.simulatingAt = Date.now();
+			this.model.set(out.from, inFloor + f * (inCeiling - inFloor));
+		},
+
+		barDown: function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+			var self = this,
+				i = parseInt($(e.currentTarget).attr('data-i'), 10),
+				// The track is rebuilt as values change; its row isn't.
+				rect = e.currentTarget.getBoundingClientRect(),
+				move = function(ev) {
+					self.simulateReading(i, Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)));
+				};
+			move(e);
+			$(document).on('mousemove.groveBar', move).on('mouseup.groveBar', function() {
+				$(document).off('.groveBar');
+			});
 		},
 
 		/**
@@ -438,7 +525,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 			};
 
 			// Shared with every other hardware widget's Device dropdown
-			// (AnalogIn etc.) - re-registered here too since GroveSensor
+			// (AnalogIn etc.) - re-registered here too since GroveIn
 			// may be the only hardware widget on the canvas, in which case
 			// nothing else would have defined it yet.
 			if(!app.server) {
@@ -451,6 +538,29 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 
 			this.populateSensorSelect();
 			this.populateModeSelect();
+			// A new, empty element after every render.
+			this.readoutHtml = undefined;
+
+			// One-reading sensors' dial (see updateReadingReadout) -
+			// AnalogIn's look. It runs 0-1000 (a position in the output
+			// range); turning it fakes a reading.
+			var self = this;
+			this.$('.groveKnob').knob({
+				'fgColor': '#000000',
+				'bgColor': '#ffffff',
+				'angleOffset': -125,
+				'angleArc': 250,
+				// Smaller than AnalogIn's 80x62, to fit the body's 110px
+				// with the menu and status above it.
+				'width': 66,
+				'height': 52,
+				'displayInput': false,
+				'min': 0,
+				'max': 1000,
+				'change': function(v) { self.simulateReading(0, v / 1000); }
+			});
+			this.lastDialValue = null;
+			this.updateReadingReadout();
 		},
 
 		/**
@@ -722,7 +832,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 
 		/**
 		 * unMapAllHardwareInlets - like AnalogIn's unMapHardwareInlet, but
-		 * for every current source, not just sources[0] - a GroveSensor
+		 * for every current source, not just sources[0] - a GroveIn
 		 * widget can have one mapping per reading (3 for the accelerometer).
 		 *
 		 * @return {void}
@@ -859,7 +969,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 					// so it's correct on every render regardless of
 					// whether this 'change' handler happens to fire. No
 					// serial port list to request here - unlike AnalogIn
-					// etc., GroveSensor's serial mode shows a fixed
+					// etc., GroveIn's serial mode shows a fixed
 					// "doesn't support serial" message instead of a real
 					// port picker (see template.js's .serialPortPicker).
 
@@ -899,7 +1009,7 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 				// reading - counting it flipped the status to ok, the
 				// re-fired change subscribed again (waiting), and the two
 				// alternated forever, freezing NTK (2026-12-09).
-				if((statusNow === 'waiting' || statusNow === 'error') && _.some(currentReadingKeys, function(key) { return changed[key] !== undefined && changed[key] !== null; })) {
+				if((statusNow === 'waiting' || statusNow === 'error') && !(this.simulatingAt && Date.now() - this.simulatingAt < 400) && _.some(currentReadingKeys, function(key) { return changed[key] !== undefined && changed[key] !== null; })) {
 					this.model.set('sensorStatus', 'ok');
 				}
 
@@ -970,10 +1080,12 @@ function(Backbone, rivets, SignalChainFunctions, SignalChainClasses, WidgetView,
 		 * whichever sensor the saved patch had selected.
 		 *
 		 * @param {object} model
-		 * @return {GroveSensorView} this view
+		 * @return {GroveInView} this view
 		 */
 		setFromModel: function(model) {
 			WidgetView.prototype.setFromModel.call(this, model);
+			// Patches saved before 2026-12-23 hold the readout's HTML.
+			this.model.unset('readingReadout');
 			this.remapSensor(this.model.get('sensor'), true);
 			return this;
 		},

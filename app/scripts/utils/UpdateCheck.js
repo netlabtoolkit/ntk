@@ -164,7 +164,12 @@ define(['jquery', 'utils/miniMarkdown'], function($, miniMarkdown) {
 			$settings.find('.version').remove();
 			var newer = newerReleases(list, current);
 			if(!newer.length) {
-				$settings.append('<div class="version">v' + esc(current) + '</div>');
+				// A pre-release part (alpha.4, beta.1) on its own line: the
+				// column is narrow, and the browser broke "v2.0.0-alpha.4"
+				// at the hyphen or mid-word (Phil, 2026-12-19).
+				var dash = String(current).indexOf('-');
+				$settings.append('<div class="version">v' + (dash === -1 ? esc(current) :
+					esc(current.slice(0, dash)) + '<br><span class="versionPre">' + esc(current.slice(dash + 1)) + '</span>') + '</div>');
 				return;
 			}
 			var $line = $('<div class="version"><a href="#" title="NTK ' + esc(newer[0].tag_name.replace(/^v/, '')) + ' is available (you have ' + esc(current) + '). Click to see what\'s new.">UPDATE</a></div>');

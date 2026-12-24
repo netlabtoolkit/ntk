@@ -57,6 +57,12 @@ import board
 
 GROVE_SENSOR_CATALOG = {}
 
+# GroveIn's Clock reading (catalog entry 5): the board's own clock, set
+# by NTK when it connects or by an internet time server - see
+# board_clock.py. The XIAO's pins_s3.py has the same entry.
+import board_clock
+GROVE_SENSOR_CATALOG[5] = {"read": board_clock.read_hms, "min_interval_ms": 250}
+
 
 def scan_grove_sensors(at_boot=False):
     """Nothing to look for on this board - see the XIAO's pins_s3.py,

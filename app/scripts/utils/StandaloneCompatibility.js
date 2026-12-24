@@ -12,14 +12,36 @@ function () {
 	// via CodeMirror), which no CircuitPython interpreter can run; it's
 	// deliberately left out despite the category match.
 	var PORTABLE_TYPE_IDS = [
-		'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveSensor',
+		'AnalogIn', 'AnalogOut', 'DigitalIn', 'DigitalOut', 'Servo', 'GroveIn',
 		'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count', 'Concat', 'Watch',
 		'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut', 'CloudIn', 'CloudOut',
 		'Display', 'NeoPixel', 'Encoder', 'DCCThrottle', 'DCCFunction', 'Scene', 'Cases',
 	];
 
+	// Canvas-only widgets: with no cable they do nothing on a board (a
+	// Text note, a picture), so Push and the standalone Export leave
+	// them out instead of refusing the patch (Phil, 2026-12-21). A
+	// wired Text still counts - it passes values along.
+	var CANVAS_ONLY_TYPE_IDS = ['Text', 'Image'];
+
 	return {
 		PORTABLE_TYPE_IDS: PORTABLE_TYPE_IDS,
+
+		/**
+		 * dropNotes - {widgets, mappings} without the unwired
+		 * canvas-only widgets (CANVAS_ONLY_TYPE_IDS).
+		 */
+		dropNotes: function(widgets, mappings) {
+			var wired = {};
+			for(var i = 0; i < mappings.length; i++) {
+				wired[mappings[i].viewWID] = true;
+				wired[mappings[i].modelWID] = true;
+			}
+			var kept = widgets.filter(function(w) {
+				return !(CANVAS_ONLY_TYPE_IDS.indexOf(w.typeID) !== -1 && !wired[w.wid]);
+			});
+			return {widgets: kept, mappings: mappings};
+		},
 
 		/**
 		 * checkPatch - which widgets in a saved/exported patch (the same
