@@ -28,7 +28,7 @@
 ## Finding the right widget
 
 - **Descriptions in the Add Widgets panel** - BUILT 2026-12-24 at Phil's request. Rest the pointer on a name to see what the widget is for. The words should be corrected toward what students say.
-- **IfThen points to Cases.** "More than two outcomes? Use **Cases**" in IfThen's more panel, one click to add it, and the same on its help page, which on 2026-12-24 didn't mention Cases and showed chaining IfThens instead. This is the case Phil saw, and descriptions don't fix it: those people already had a widget. The same line may help Pulse (Sequence, Scene) and chained IfThens (Boolean).
+- **IfThen points to Cases.** "More than two outcomes? Use **Cases**" in IfThen's more panel, one click to add it. The help page on the website links to Cases under Related Pages, but doesn't say when to use it. This is the case Phil saw, and descriptions don't fix it: those people already had a widget. The same line may help Pulse (Sequence, Scene) and chained IfThens (Boolean).
 - **Search by goal.** A search box over the panel that matches everyday words: "fade" or "slowly" finds Tween, "too jumpy" finds Process. Works offline, from a short list of words per widget.
 - **Suggest from a cable.** Drop a cable on empty canvas and NTK offers widgets that make sense next.
 - **Recipes.** Ready-made groups for common goals ("fade when close", "count presses, then act"), built as [macros](macro-widget.md), and found by the same search. For people who don't yet see how an idea breaks down into sensing, deciding and acting.

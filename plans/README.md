@@ -375,7 +375,9 @@ and shipped. Its historical step-by-step plan is at
 
 ## Releases
 
-- **Next: 2.0.0-alpha.5** is mostly bugs and testing (Phil, 2026-12-24):
+- **Next: 2.0.0-alpha.6** — the list is in [alpha-6.md](alpha-6.md)
+  (Phil, 2026-12-24).
+- **2.0.0-alpha.5** is mostly bugs and testing (Phil, 2026-12-24):
   what's left is at the top of
   [monday-2026-12-21.md](monday-2026-12-21.md). Grove sensors on the Pico,
   the Pico's WiFi bugs and the clock drift test moved to a later release.
