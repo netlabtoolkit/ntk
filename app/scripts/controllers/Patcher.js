@@ -3304,6 +3304,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				return;
 			}
 			window.app.patchTooNew = null;
+			this.stopMonitorForNewPatch();
 			// No mapping syncs while the patch is half torn down / half
 			// built - each would hand the server a partial list, and it
 			// closes any device connection the list doesn't mention. One
@@ -3471,6 +3472,7 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
       // flattened widgets / mappings, NTK's Import the patch as it is,
       // kept under ntkPatch (PatchLoader.loadJSON).
       var flat = MacroFlatten.flatten(patch);
+      flat = _.extend(flat, StandaloneCompatibility.dropNotes(flat.widgets, flat.mappings));
       if(flat.flattened || flat.widgets.length !== patch.widgets.length) {
         patch = {widgets: flat.widgets, mappings: flat.mappings, ntkPatch: PatchFormat.stamp(JSON.parse(JSON.stringify(patch)))};
       }
@@ -3540,7 +3542,8 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 					widgets: this.widgetModels.toJSON(),
 					mappings: this.widgetMappings,
 				}),
-				patch = PatchFormat.stamp({widgets: flat.widgets, mappings: flat.mappings});
+				notesOut = StandaloneCompatibility.dropNotes(flat.widgets, flat.mappings),
+				patch = PatchFormat.stamp({widgets: notesOut.widgets, mappings: notesOut.mappings});
 
 			// An empty canvas is a deliberate way to ERASE the device's
 			// standalone patch entirely, added 2026-09-23 - reuses this
@@ -3796,8 +3799,21 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			document.body.removeChild(link);
 			URL.revokeObjectURL(blobURL);
 		},
+		/**
+		 * stopMonitorForNewPatch - Monitor shows the board's values in the
+		 * canvas's widgets by wid, so a patch replacing the canvas (an
+		 * example, Import, Clear) stops it first; the board keeps running
+		 * its own patch. Pull starts Monitor again after its load (Phil,
+		 * 2026-12-24 - an example opened during Monitor kept it on).
+		 */
+		stopMonitorForNewPatch: function() {
+			if(window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:stop');
+			}
+		},
 		clearPatch: function() {
 			var emptyPatch = {"widgets":[],"mappings":[]};
+			this.stopMonitorForNewPatch();
 
 			window.app.vent.trigger('clearPatch', {patch: emptyPatch });
 			//this.loadPatch(JSON.stringify(emptyPatch), false);

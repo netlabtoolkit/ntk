@@ -640,10 +640,8 @@ function( app, Backbone, Template, Widgets ) {
 			window.app.vent.trigger('ToolBar:savePatch');
 		},
 		clearPatch: function(e) {
-			if (window.app.monitoring && window.app.monitoring.active) {
-				window.app.vent.trigger('Monitor:blockedEdit', e);
-				return;
-			}
+			// During Monitor, Clear stops Monitor first (Patcher's
+			// stopMonitorForNewPatch), as opening an example does.
 			if(!window.app.serverMode) {
 				window.app.vent.trigger('ToolBar:clearPatch');
 			}
