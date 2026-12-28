@@ -21,7 +21,7 @@
 2. Windows setup spike - early on (Phil)
 3. Set Up Board inside NTK, all of it (Phil)
 4. Pico: Grove sensors, WiFi, slow connections
-5. Clock: drift test
+5. ~~Clock: drift test~~ dropped (Phil, 2026-12-28): a 5-minute check on the Pico was enough
 6. Warning before running code from someone else's patch
 7. Fast live pulses
 8. A folder of real patches to open before each release. Suggested (Claude) to start with this: it's small, and helps check the rest
@@ -76,7 +76,7 @@ All of it, including a brand-new board (Phil, 2026-12-24): [installer-and-firmwa
 
 ## Clock
 
-- **Drift test,** 2+ hours, S3 and Pico: [monday-2026-12-21.md](monday-2026-12-21.md#Clock-drift).
+- ~~**Drift test,** 2+ hours, S3 and Pico~~ dropped (Phil, 2026-12-28): the Pico drifts about 0.2 s an hour, and the clock resyncs every 2 hours and when NTK connects.
 - **Untested paths,** suggested (Claude), not confirmed: the PCF8563 chip, the C6, internet-only time.
 
 ## Code warning
