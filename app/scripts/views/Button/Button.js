@@ -18,8 +18,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 	return WidgetView.extend({
 		// Define the inlets
 		ins: [
-			// title is decorative, to: <widget model field being set by inlet>
-			//{title: 'in', to: 'in'},
+			// A header port (Phil, 2026-12-24): rising past 512 presses
+			// the button, falling below lets go - so a sensor or another
+			// widget can work it, with on text, send off and next as for
+			// a click.
+			{title: 'trigger', to: 'trigger', header: true},
 		],
 		outs: [
 			// title is decorative, from: <widget model field>, to: <widget model field being listened to>
@@ -76,7 +79,15 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 buttonWidth: 200,
                 buttonHeight: 200,
                 done: 0,
+                // Text sent in place of the on number while the button
+                // is held (Phil, 2026-12-24); empty sends outputCeiling.
+                onText: '',
+                // Unchecked, letting go sends nothing: out keeps the on
+                // value (Phil, 2026-12-24).
+                sendOff: true,
+                trigger: '-',
             });
+            this.triggerHigh = false;
             this.doneTimer = null;
             
             this.stateHighlight = '#f8c885';
@@ -122,52 +133,16 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 self.$('.buttonOn').css('background-color','#fff');
                 self.$('.buttonOff').css('background-color',self.stateHighlight);
 
-                this.$( ".theButton" ).mousedown(function() {
-                    self.model.set('in', parseInt(self.model.get('outputCeiling'),10));
-                    self.pulseDone();
-                    if(!app.server) {
-                        self.$('.buttonOn').css('background-color',self.stateHighlight);
-                        self.$('.buttonOff').css('background-color','#fff');
-                    }
-                });
-                this.$( ".theButton" ).mouseup(function() {
-                    self.model.set('in', parseInt(self.model.get('outputFloor'),10));
-                    if(!app.server) {
-                        self.$('.buttonOn').css('background-color','#fff');
-                        self.$('.buttonOff').css('background-color',self.stateHighlight);
-                    }
-                });
-
+                this.$( ".theButton" ).mousedown(function() { self.press(); });
+                this.$( ".theButton" ).mouseup(function() { self.release(); });
                 this.$( ".theButton" ).on('touchstart',function(e) {
                     // A touch is followed by a synthesized mousedown;
                     // without this, one tap would pulse done twice.
                     e.preventDefault();
-                    self.model.set('in', parseInt(self.model.get('outputCeiling'),10));
-                    self.pulseDone();
-                    if(!app.server) {
-                        self.$('.buttonOn').css('background-color',self.stateHighlight);
-                        self.$('.buttonOff').css('background-color','#fff');
-                    }
+                    self.press();
                 });
+                this.$( ".theButton" ).on('touchend touchcancel',function() { self.release(); });
 
-                this.$( ".theButton" ).on('touchend',function() {
-                    self.model.set('in', parseInt(self.model.get('outputFloor'),10));
-                    if(!app.server) {
-                        self.$('.buttonOn').css('background-color','#fff');
-                        self.$('.buttonOff').css('background-color',self.stateHighlight);
-                    }
-                });
-
-                this.$( ".theButton" ).on('touchcancel',function() {
-                    self.model.set('in', parseInt(self.model.get('outputFloor'),10));
-                    if(!app.server) {
-                        self.$('.buttonOn').css('background-color','#fff');
-                        self.$('.buttonOff').css('background-color',self.stateHighlight);
-                    }
-                });
-            
-            
-            
                 this.$( '.detachedEl' ).css( 'position', 'fixed' );
                 this.$( '.detachedEl' ).draggable({ 
                     cursor: 'move',
@@ -205,6 +180,72 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
         },
 
         /**
+         * onModelChange - the trigger inlet presses on its rise past 512
+         * and lets go on its fall, edges only (a nested set repeats
+         * changedAttributes, see CLAUDE.md).
+         *
+         * @param {Backbone.Model} model
+         * @return {void}
+         */
+        onModelChange: function(model) {
+            var changed = model.changedAttributes();
+            if(!changed || changed.trigger === undefined) { return; }
+            var value = parseFloat(model.get('trigger'));
+            if(isNaN(value)) { return; }
+            var high = value >= 512;
+            if(high === this.triggerHigh) { return; }
+            this.triggerHigh = high;
+            if(high) { this.press(); } else { this.release(); }
+        },
+
+        /**
+         * press - out goes to the on value and next pulses. With send off
+         * unchecked out may still hold the same value from the last
+         * press; it's cleared quietly first, so every press sends again.
+         *
+         * @return {void}
+         */
+        press: function() {
+            var value = this.onValue();
+            if(this.model.get('sendOff') === false && this.model.get('in') === value) {
+                this.model.set({in: null, out: null}, {silent: true});
+            }
+            this.model.set('in', value);
+            this.pulseDone();
+            this.showState(true);
+        },
+
+        /**
+         * release - out goes back to the off value, unless send off is
+         * unchecked: then nothing is sent and the on box stays lit.
+         *
+         * @return {void}
+         */
+        release: function() {
+            if(this.model.get('sendOff') === false) { return; }
+            this.model.set('in', parseInt(this.model.get('outputFloor'),10));
+            this.showState(false);
+        },
+
+        showState: function(on) {
+            if(app.server) { return; }
+            this.$('.buttonOn').css('background-color', on ? this.stateHighlight : '#fff');
+            this.$('.buttonOff').css('background-color', on ? '#fff' : this.stateHighlight);
+        },
+
+        /**
+         * onValue - what out sends while the button is held: the more
+         * panel's on text if there is one, otherwise the on number.
+         *
+         * @return {number|string}
+         */
+        onValue: function() {
+            var text = this.model.get('onText');
+            if(typeof text === 'string' && text.trim() !== '') { return text; }
+            return parseInt(this.model.get('outputCeiling'), 10);
+        },
+
+        /**
          * setFromModel - a patch saved mid-pulse stores done at 1023,
          * with no timer left to bring it back down, so done always loads
          * as 0.
@@ -215,6 +256,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
         setFromModel: function(model) {
             var result = WidgetView.prototype.setFromModel.call(this, model);
             this.model.set('done', 0);
+            this.triggerHigh = parseFloat(this.model.get('trigger')) >= 512;
             return result;
         },
 

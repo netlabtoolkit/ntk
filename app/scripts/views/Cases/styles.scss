@@ -33,7 +33,9 @@
 		padding-left: 1px;
 		&:hover { background-color: #eef3ea; }
 		&:hover .caseRowGrip:not(.fixed) { color: #444; }
-		&.matched { background-color: #b9e0a5; color: #222; }
+		// The orange other widgets light the value being sent with
+		// (stateHighlight, Phil 2026-12-24 - it was green).
+		&.matched { background-color: #f8c885; color: #222; }
 		// Can never match (hidden by a row above, or no value yet).
 		&.never { color: #aaa; text-decoration: line-through; }
 	}

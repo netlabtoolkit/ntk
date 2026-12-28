@@ -2,6 +2,12 @@ Happy holidays from NetLab Toolkit! Thanks for trying the alphas, and best wishe
 
 Every board now keeps the time, NTK tells you when a board's firmware is out of date, and GroveIn gets a dial, bars and readings you can fake with no sensor plugged in.
 
+## Will this change my patches?
+- **[Pulse](https://www.netlabtoolkit.org/documentation/widgets/pulse/)**: a time under 50 ms now runs at 50. A burst whose time was 0 used to run at 1 second per pulse, and now runs at 50 ms: set the time to 1000 to get the old speed back
+- **[Tween](https://www.netlabtoolkit.org/documentation/widgets/tween/)**: going back to the start value from partway is quicker, in proportion to the distance. It used to take the full time
+- **Boards**: update the firmware before pushing a patch that has a [GroveIn](https://www.netlabtoolkit.org/documentation/widgets/grovein/), or an output on pin **LED**
+- **Going back to an older NTK**: patches with a GroveSensor open as before, but are saved with its new name, GroveIn, which older versions don't know. Keep a copy if you may need to go back
+
 ## New
 - **Board clock**: NTK sets the board's clock from your computer whenever it connects, time zone and daylight saving included. The board keeps it right by itself: the Seeed XIAO expansion board's clock chip carries it through a power cut, and with internet on its WiFi network the board checks an internet time server when it starts and every 2 hours. **[GroveIn](https://www.netlabtoolkit.org/documentation/widgets/grovein/)**'s **Clock** reading now works on any board, the Pico 2 W included, with nothing plugged in. No more `test_rtc.py`
 - **Firmware check**: when NTK connects to a board with older firmware, it says so, with a link to the update steps. Firmware too old for this NTK is flagged every time; a newer version available is mentioned once per board, until **Not now**. **Push** says so too, before sending a patch to a board with older firmware

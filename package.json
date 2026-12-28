@@ -1,6 +1,6 @@
 {
   "name": "NTK",
-  "version": "2.0.0-alpha.5",
+  "version": "2.0.0-alpha.5.1",
   "dependencies": {
     "underscore": "^1.13.8"
   },
@@ -15,7 +15,7 @@
   },
   "scripts": {
     "electron": "./buildScripts/patchDevElectronPlist.sh && electron ./server",
-    "test": "node test/scene-test.js && node test/withrottle-test.js && node test/decide-test.js",
+    "test": "node test/scene-test.js && node test/withrottle-test.js && node test/decide-test.js && node test/llm-key-test.js",
     "setup": "./buildScripts/setup.sh",
     "build": "npm run clean && cp ./server/emptyPatch.ntk ./server/currentPatch.ntk && npm run optimizeRequire && npm run compileSCSS && npm run buildSpeechHelper && cp ./package.json ./server/dist",
     "buildSpeechHelper": "./buildScripts/buildSpeechHelper.sh",

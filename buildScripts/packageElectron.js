@@ -364,7 +364,10 @@ async function main() {
 		overwrite: true,
 		out: 'packaged',
 		icon: path.join('server', 'icons', platform === 'win32' ? 'icon.ico' : 'icon.icns'),
-		appVersion: pkg.version,
+		// Windows' .exe version takes at most four numbers, so a
+		// prerelease like 2.0.0-alpha.5.1 becomes 2.0.0 there (NTK itself
+		// reads package.json, so it still shows the full version).
+		appVersion: platform === 'win32' ? pkg.version.replace(/-.*/, '') : pkg.version,
 		appCopyright: `Commotion New Media, Inc`,
 		// Satisfies @electron/packager's "author required for win32" check
 		// (server/package.json has no author field) and sets the .exe's

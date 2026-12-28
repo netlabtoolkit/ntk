@@ -21,6 +21,10 @@ const DEFAULT_OLLAMA_BASE = 'http://localhost:11434';
 // off, so a base_url override must too (the US one is
 // https://api.us.greenpt.ai/v1).
 const DEFAULT_GREENPT_BASE = 'https://api.greenpt.ai/v1';
+// The only addresses a key goes to, besides the user's own base_url in
+// ai-keys.toml - see keyedBase.
+const ANTHROPIC_ORIGINS = ['https://api.anthropic.com'];
+const GREENPT_ORIGINS = ['https://api.greenpt.ai', 'https://api.us.greenpt.ai'];
 // What "set up key" adds to an ai-keys.toml that predates GreenPT (the
 // file is only ever created from the example once). A live section with
 // a placeholder key, like the example's [anthropic] one - resolveGreenPT
@@ -98,6 +102,39 @@ function resolveGreenPT() {
 
 function trimSlash(u) { return String(u || '').replace(/\/+$/, ''); }
 
+function originOf(u) {
+	try { return new URL(String(u)).origin; } catch (e) { return null; }
+}
+
+/**
+ * keyedBase - the address for a request that carries the user's API key,
+ * or null when the key must not go there. The widget's base URL is saved
+ * in the patch, and a patch can come from someone else: sending the key
+ * to whatever address it holds would hand them the key (2026-12-28). So
+ * the widget may only pick one of the provider's own addresses, or the
+ * base_url the user put in ai-keys.toml.
+ *
+ * @param {string} asked - the widget's base URL, blank for the default
+ * @param {string} section - the provider's section in ai-keys.toml
+ * @param {string} fallback - the base when the widget's is blank
+ * @param {string[]} origins - the provider's own addresses
+ * @return {string|null}
+ */
+function keyedBase(asked, section, fallback, origins) {
+	if (!asked) return trimSlash(fallback);
+	const own = (readToml(keysFilePath())[section] || {}).base_url;
+	const origin = originOf(asked);
+	const ok = origin && origin !== 'null' && (origins.indexOf(origin) >= 0 || (own && origin === originOf(own)));
+	return ok ? trimSlash(asked) : null;
+}
+
+function keyNotSent(provider) {
+	return {
+		error: 'Not sent: this base URL isn\'t ' + provider + '\'s, so it doesn\'t get your key. Clear it, or set base_url in ai-keys.toml ("set up key")',
+		code: 'key-address',
+	};
+}
+
 function greenptErrorMessage(status, text) {
 	let detail = '';
 	try {
@@ -128,7 +165,8 @@ async function anthropicComplete(opts) {
 	if (!cfg.key) {
 		return { error: 'No Anthropic API key. Use "set up key" to add one.', code: 'no-key' };
 	}
-	const base = trimSlash(opts.baseURL || cfg.baseURL || DEFAULT_ANTHROPIC_BASE);
+	const base = keyedBase(opts.baseURL, 'anthropic', cfg.baseURL || DEFAULT_ANTHROPIC_BASE, ANTHROPIC_ORIGINS);
+	if (!base) return keyNotSent('Anthropic');
 	const wantTemp = typeof opts.temperature === 'number' && !isNaN(opts.temperature);
 
 	const body = {
@@ -191,7 +229,8 @@ async function greenptComplete(opts) {
 	if (!cfg.key) {
 		return { error: 'No GreenPT API key. Use "set up key" to add one.', code: 'no-key' };
 	}
-	const base = trimSlash(opts.baseURL || cfg.baseURL || DEFAULT_GREENPT_BASE);
+	const base = keyedBase(opts.baseURL, 'greenpt', cfg.baseURL || DEFAULT_GREENPT_BASE, GREENPT_ORIGINS);
+	if (!base) return keyNotSent('GreenPT');
 	const messages = [];
 	if (opts.system) messages.push({ role: 'system', content: String(opts.system) });
 	messages.push({ role: 'user', content: String(opts.user || '') });
@@ -357,7 +396,8 @@ async function anthropicModels() {
 async function greenptModels(baseURL) {
 	const cfg = resolveGreenPT();
 	if (!cfg.key) return { error: 'no-key' };
-	const base = trimSlash(baseURL || cfg.baseURL || DEFAULT_GREENPT_BASE);
+	const base = keyedBase(baseURL, 'greenpt', cfg.baseURL || DEFAULT_GREENPT_BASE, GREENPT_ORIGINS);
+	if (!base) return { error: 'key-address' };
 	try {
 		const res = await fetch(base + '/models', { headers: { 'authorization': 'Bearer ' + cfg.key } });
 		if (!res.ok) return { error: String(res.status) };

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servo simulator prototype</title>
+<!-- A sketch of the idea in servo-simulator.md (2026-12-24), not NTK code.
+     Open it in a browser; it needs nothing else and saves nothing. -->
+<style>
+:root { color-scheme: light dark; --bg: #fff; --stage: #f0f0ee; --text: #191919; --soft: #5e5e5e; --line: #b3b3b3; --on: #cfe2f7; --error: #a32d2d; }
+@media (prefers-color-scheme: dark) { :root { --bg: #191919; --stage: #2a2a2a; --text: #efefef; --soft: #b3b3b3; --line: #5e5e5e; --on: #0c447c; --error: #f09595; } }
+body { margin: 0 auto; padding: 16px; max-width: 520px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+h1 { font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+p { margin: 0 0 12px; color: var(--soft); font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+button { font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--on); }
+.soft, label { color: var(--soft); font-size: 14px; }
+#err { color: var(--error); font-size: 13px; min-height: 20px; }
+#stage { display: block; width: 100%; background: var(--stage); border-radius: 12px; touch-action: none; cursor: crosshair; }
+#pic { cursor: move; }
+.sliders { display: grid; grid-template-columns: auto minmax(0, 1fr) 48px; gap: 10px 12px; align-items: center; margin-top: 14px; font-size: 14px; }
+.sliders span { text-align: right; }
+input[type="range"] { width: 100%; }
+</style>
+</head>
+<body>
+<h1>Servo simulator prototype</h1>
+<p>Draw paper or a wire on the servo, or add a picture, then turn it. Drag the picture to choose which part of it is held at the orange pin.</p>
+<div class="row">
+<button id="mWire" aria-pressed="true">Draw wire</button>
+<button id="mPaper" aria-pressed="false">Draw paper</button>
+<button id="pick">Add picture</button>
+<button id="clr">Clear</button>
+<button id="swp">Sweep</button>
+</div>
+<div class="row" role="group" aria-label="Connect picture at">
+<span class="soft">Connect at</span>
+<button id="cCenter" aria-pressed="true">Center</button>
+<button id="cTip" aria-pressed="false">Horn tip</button>
+<button id="cWire" aria-pressed="false">Wire end</button>
+</div>
+<input type="file" id="file" accept="image/*" aria-label="Picture file" hidden>
+<div id="err" aria-live="polite"></div>
+<svg id="stage" viewBox="0 0 340 340" role="img" aria-label="Servo at 90 degrees">
+<rect x="138" y="206" width="64" height="96" rx="4" fill="#378ADD" stroke="#0C447C"/>
+<rect x="150" y="194" width="40" height="12" rx="2" fill="#378ADD" stroke="#0C447C"/>
+<rect x="150" y="302" width="40" height="10" rx="2" fill="#378ADD" stroke="#0C447C"/>
+<circle cx="170" cy="234" r="22" fill="#85B7EB" stroke="#0C447C"/>
+<g id="arm">
+<path d="M-8 0 L-5 -46 A5 5 0 0 1 5 -46 L8 0 A8 8 0 0 1 -8 0 Z" fill="#EFEFEF" stroke="#5E5E5E"/>
+<circle r="4" fill="#5E5E5E"/>
+<g id="parts"></g>
+<g id="pic"></g>
+<circle id="pin" r="3.5" fill="#D85A30" stroke="#FFFFFF"/>
+</g>
+</svg>
+<div class="sliders">
+<label for="ang">Angle</label><input type="range" id="ang" min="0" max="180" value="90"><span id="angO">90°</span>
+<label for="siz">Picture size</label><input type="range" id="siz" min="20" max="300" value="130"><span id="sizO">130%</span>
+<label for="rot">Picture turn</label><input type="range" id="rot" min="-180" max="180" value="0"><span id="rotO">0°</span>
+</div>
+<script>
+(function () {
+	'use strict';
+	var NS = 'http://www.w3.org/2000/svg';
+	var CX = 170, CY = 234;            // the servo's shaft on the stage
+	var HORN_TIP = [0, -46];           // relative to the shaft, arm pointing up
+	var DEGREES_PER_S = 600;           // a small servo: 0.1 s for 60 degrees
+	var $ = function (id) { return document.getElementById(id); };
+	var stage = $('stage'), arm = $('arm'), parts = $('parts'), picG = $('pic'), pin = $('pin');
+	var mode = 'wire', conn = 'Center';
+	var shown = 90, target = 90, last = 0, running = false, sweep = null;
+	var cur = null, pts = [], wireEnd = null;   // the line being drawn, the last wire's end
+	var pic = null, drag = null, url = null;
+
+	// --- the servo ---
+	function draw() { arm.setAttribute('transform', 'translate(' + CX + ' ' + CY + ') rotate(' + (90 - shown).toFixed(2) + ')'); }
+	function tick(t) {
+		var dt = Math.min(0.05, (t - last) / 1000), d = target - shown, step = DEGREES_PER_S * dt;
+		last = t;
+		if (Math.abs(d) <= step) { shown = target; draw(); running = false; return; }
+		shown += d > 0 ? step : -step;
+		draw();
+		requestAnimationFrame(tick);
+	}
+	function go(a) {
+		target = a;
+		$('ang').value = a;
+		$('angO').textContent = Math.round(a) + '°';
+		stage.setAttribute('aria-label', 'Servo at ' + Math.round(a) + ' degrees');
+		if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
+	}
+	function stopSweep() { if (sweep) { clearInterval(sweep); sweep = null; $('swp').textContent = 'Sweep'; } }
+
+	// --- paper and wire, stored relative to the shaft ---
+	function addPart(kind) {
+		var p = document.createElementNS(NS, 'path'), a = kind === 'paper' ?
+			{ fill: '#FAC775', 'fill-opacity': '0.92', stroke: '#854F0B', 'stroke-width': '1.5' } :
+			{ fill: 'none', stroke: '#878787', 'stroke-width': '4' };
+		a['stroke-linejoin'] = a['stroke-linecap'] = 'round';
+		Object.keys(a).forEach(function (k) { p.setAttribute(k, a[k]); });
+		return parts.appendChild(p);
+	}
+	function local(el, e) {
+		var q = stage.createSVGPoint();
+		q.x = e.clientX; q.y = e.clientY;
+		q = q.matrixTransform(el.getScreenCTM().inverse());
+		return [q.x, q.y];
+	}
+	function drawPart() {
+		cur.setAttribute('d', 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L') + (mode === 'paper' ? ' Z' : ''));
+	}
+
+	// --- the picture: ax, ay is the point of it held at the pin (0-1) ---
+	function pinAt() { return conn === 'Center' ? [0, 0] : conn === 'Wire' && wireEnd ? wireEnd : HORN_TIP; }
+	function place() {
+		var t = pinAt();
+		pin.setAttribute('cx', t[0]);
+		pin.setAttribute('cy', t[1]);
+		picG.setAttribute('transform', 'translate(' + t[0].toFixed(1) + ' ' + t[1].toFixed(1) + ') rotate(' + $('rot').value + ')');
+		if (!pic) { return; }
+		var k = $('siz').value / 100, w = pic.w * k, h = pic.h * k;
+		pic.el.setAttribute('width', w);
+		pic.el.setAttribute('height', h);
+		pic.el.setAttribute('x', -pic.ax * w);
+		pic.el.setAttribute('y', -pic.ay * h);
+	}
+	function press(id, on) { $(id).setAttribute('aria-pressed', on); }
+	function hold() { if (pic) { pic.ax = 0.5; pic.ay = conn === 'Center' ? 0.5 : pic.foot; } }
+	function connect(c) {
+		$('err').textContent = '';
+		if (c === 'Wire' && !wireEnd) { $('err').textContent = 'Draw a wire first.'; return; }
+		conn = c;
+		['Center', 'Tip', 'Wire'].forEach(function (n) { press('c' + n, n === c); });
+		hold();
+		place();
+	}
+	function setPicture(href, w, h, foot) {
+		picG.textContent = '';
+		var im = document.createElementNS(NS, 'image'), f = 90 / Math.max(w, h);
+		im.setAttribute('href', href);
+		picG.appendChild(im);
+		pic = { el: im, w: w * f, h: h * f, foot: foot };
+		hold();
+		place();
+	}
+	function setMode(m) { mode = m; press('mWire', m === 'wire'); press('mPaper', m === 'paper'); }
+
+	// --- drawing, and dragging the picture ---
+	stage.addEventListener('pointerdown', function (e) {
+		e.preventDefault();
+		stopSweep();
+		go(Math.round(shown));
+		stage.setPointerCapture(e.pointerId);
+		$('err').textContent = '';
+		if (pic && e.target === pic.el) { drag = { p: local(picG, e), ax: pic.ax, ay: pic.ay }; return; }
+		cur = addPart(mode);
+		pts = [local(arm, e)];
+		drawPart();
+	});
+	stage.addEventListener('pointermove', function (e) {
+		if (drag) {
+			var q = local(picG, e), k = $('siz').value / 100;
+			pic.ax = Math.max(0, Math.min(1, drag.ax - (q[0] - drag.p[0]) / (pic.w * k)));
+			pic.ay = Math.max(0, Math.min(1, drag.ay - (q[1] - drag.p[1]) / (pic.h * k)));
+			place();
+		} else if (cur) {
+			pts.push(local(arm, e));
+			drawPart();
+		}
+	});
+	function end() {
+		if (drag) { drag = null; return; }
+		if (!cur) { return; }
+		if (pts.length < 4) { cur.remove(); }
+		else if (mode === 'wire') { wireEnd = pts[pts.length - 1]; if (conn === 'Wire') { place(); } else { connect('Wire'); } }
+		cur = null;
+	}
+	stage.addEventListener('pointerup', end);
+	stage.addEventListener('pointercancel', end);
+
+	// --- controls ---
+	$('ang').addEventListener('input', function () { stopSweep(); go(+this.value); });
+	$('siz').addEventListener('input', function () { $('sizO').textContent = this.value + '%'; place(); });
+	$('rot').addEventListener('input', function () { $('rotO').textContent = this.value + '°'; place(); });
+	$('mWire').onclick = function () { setMode('wire'); };
+	$('mPaper').onclick = function () { setMode('paper'); };
+	['Center', 'Tip', 'Wire'].forEach(function (n) { $('c' + n).onclick = function () { connect(n); }; });
+	$('clr').onclick = function () { parts.textContent = ''; picG.textContent = ''; pic = null; wireEnd = null; connect('Center'); };
+	$('swp').onclick = function () {
+		if (sweep) { stopSweep(); return; }
+		this.textContent = 'Stop';
+		var a = target > 90 ? 20 : 160;
+		go(a);
+		sweep = setInterval(function () { a = a > 90 ? 20 : 160; go(a); }, 900);
+	};
+	$('pick').onclick = function () { $('err').textContent = ''; $('file').click(); };
+	$('file').addEventListener('change', function () {
+		var f = this.files[0];
+		if (!f) { return; }
+		var u = URL.createObjectURL(f), im = new Image();
+		this.value = '';
+		im.onload = function () {
+			if (url) { URL.revokeObjectURL(url); }
+			url = u;
+			setPicture(u, im.naturalWidth || 100, im.naturalHeight || 100, 1);
+		};
+		im.onerror = function () { URL.revokeObjectURL(u); $('err').textContent = 'That picture could not be opened. Try a PNG or JPG.'; };
+		im.src = u;
+	});
+
+	// A sample cut-out to start with.
+	var bird = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='90' viewBox='0 0 120 90'><path d='M6 44 L34 34 Q40 16 58 18 Q74 20 78 36 L114 22 L98 50 L112 66 L80 60 Q62 80 40 66 Q28 58 28 50 Z' fill='#9FE1CB' stroke='#0F6E56' stroke-width='2' stroke-linejoin='round'/><path d='M50 42 L74 44 L60 62 Z' fill='#5DCAA5' stroke='#0F6E56' stroke-width='1.5' stroke-linejoin='round'/><circle cx='44' cy='32' r='3' fill='#04342C'/></svg>";
+	setPicture('data:image/svg+xml,' + encodeURIComponent(bird), 120, 90, 0.76);
+	connect('Center');
+	draw();
+})();
+</script>
+</body>
+</html>

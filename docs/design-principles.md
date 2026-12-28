@@ -13,7 +13,8 @@ The ideas that shape NTK, its widgets and its help pages. Use them when you chan
 ## Mission
 
 - **Quick, easy prototyping for people who don't code.** Designers and other non-technical people build tangible, IoT and AI-assisted interactions by dragging widgets and wiring them, with no code for the common case.
-- **Simplify rather than preserve.** NTK has no installed base to protect. Keeping something only because the 2014-2017 architecture had it is not a reason on its own.
+- **Protect people's patches.** A saved patch or macro opens and behaves the same in a new version of NTK. When a change can't avoid affecting one, the release notes say so, in plain words.
+- **Simplify rather than preserve, inside NTK.** Keeping something only because the 2014-2017 architecture had it is not a reason on its own.
 
 ## Widgets
 
@@ -37,4 +38,4 @@ The ideas that shape NTK, its widgets and its help pages. Use them when you chan
 
 - **Every widget has a help page,** linked from its more panel.
 - **Page format:** a Contents list whose links match the heading text, no punctuation in headings, screenshots of the widget and its more panel at 2x, and one line per paragraph with no hard line breaks.
-- **Release notes** link every widget they mention to its help page.
+- **Release notes** link every widget they mention to its help page, and start with **Will this change my patches?**, even when the answer is "No".
