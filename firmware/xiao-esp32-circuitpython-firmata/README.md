@@ -225,12 +225,11 @@ A patch can run on the board with NTK closed. Click **Push** in NTK's toolbar to
 | 6-10 | D6-D10 | no |
 | 11 | D11, the board LED | no (dimmable) |
 
-`pins_s3.py` and `pins_c6.py` hold the tables.
+`pins_s3.py` and `pins_c6.py` in the repo's firmware folder hold the tables (the download has them compiled, as `.mpy`).
 
 ## Limits
 
 - **PWM**: at most 8 pins at once used for AnalogOut or Servo on an S3, 6 on a C6.
-- **C6 speed**: the C6's WiFi can't keep up with NTK's fastest reporting, so it reports inputs at most every 50 ms (20 times a second). `NTK_MIN_SAMPLING_MS` in `settings.toml` changes this.
 
 ## Troubleshooting
 

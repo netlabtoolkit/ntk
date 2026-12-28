@@ -1047,20 +1047,21 @@ SEND_RETRY_TIMEOUT_S = 5
 
 
 # Shortest analog/digital reporting interval a client may ask for.
-# The XIAO ESP32-C6's WiFi stalls (and doesn't recover without a
-# reboot) under NTK's default 19ms reporting - found 2026-11-02 - so
-# it gets a slower floor by default. Override with NTK_MIN_SAMPLING_MS
-# in settings.toml (1 = no floor).
+# No floor by default. The XIAO ESP32-C6 had a 50 ms one from
+# 2026-11-02, when its WiFi stalled under NTK's 19 ms reporting; that
+# was the C6 running out of WiFi memory (compiling .py on the board -
+# plans/alpha-6.md), and with the firmware shipped as .mpy both C6s ran
+# NTK without it (2026-12-28). NTK_MIN_SAMPLING_MS in settings.toml
+# still sets one.
 def _min_sampling_interval_ms():
     import os
-    import board
     value = os.getenv("NTK_MIN_SAMPLING_MS")
     if value is not None:
         try:
             return int(value)
         except (TypeError, ValueError):
             print("Ignoring NTK_MIN_SAMPLING_MS =", value, "(not a whole number)")
-    return 50 if "c6" in board.board_id.lower() else 1
+    return 1
 
 
 MIN_SAMPLING_INTERVAL_MS = _min_sampling_interval_ms()
