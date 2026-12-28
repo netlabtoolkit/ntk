@@ -41,17 +41,12 @@ const PICO2W_FIRMWARE_SRC_DIR = path.join(__dirname, '..', 'firmware', 'pico2w-c
 // firmware/common/ holds everything verbatim-identical across every
 // firmware tree (confirmed via diff 2026-10-02, when it was split out of
 // what had been two hand-synced copies) - only the genuinely board-
-// specific files (code.py, ntk_firmata_main.py, pins.py, oled_display.py,
-// and the compiled standalone_interpreter.mpy / withrottle.mpy) still live under
-// FIRMWARE_SRC_DIR above.
+// specific files (code.py, ntk_firmata_main.py, pins.py, oled_display.py)
+// still live under FIRMWARE_SRC_DIR above.
 const COMMON_FIRMWARE_SRC_DIR = path.join(__dirname, '..', 'firmware', 'common');
-// standalone_interpreter.mpy, not the .py source (that source lives in
-// firmware/common/, but only ever gets bundled compiled) - importing it
-// as raw source on-device fragments the heap enough to degrade WiFi
-// reliability (see circuitpython_firmata_firmware notes / CLAUDE.md's
-// mpy-cross rule). Never bundle both - CircuitPython's import
-// resolution between a same-named .py and .mpy in one directory isn't
-// something to rely on; ship only the one that's actually safe.
+// standalone_interpreter, withrottle and scene_script are shipped
+// compiled like everything else (see NEVER_COMPILED below); before
+// 2026-12-28 they were the only ones, from .mpy files kept in the repo.
 // pins.py auto-detects which XIAO board this actually is at boot and
 // imports whichever of pins_s3.py/pins_c6.py matches (see pins.py's
 // own docstring) - all three are bundled unchanged; nothing here picks
@@ -62,8 +57,21 @@ const PICO2W_FIRMWARE_FILES = ['code.py', 'ntk_firmata_main.py', 'oled_display.p
 // board's bundle takes them from the XIAO folder - one source, so the
 // boards can't drift apart (the Pico's copy had fallen two changes
 // behind by 2026-11-29).
-const COMPILED_FIRMWARE_FILES = ['standalone_interpreter.mpy', 'withrottle.mpy', 'scene_script.mpy'];
-const COMMON_FIRMWARE_FILES = ['boot.py', 'board_clock.py', 'firmata_server.py', 'neopixel_output.py', 'settings-example.toml'];
+const COMMON_FIRMWARE_FILES = ['boot.py', 'board_clock.py', 'firmata_server.py', 'neopixel_output.py', 'settings-example.toml',
+	'standalone_interpreter.py', 'withrottle.py', 'scene_script.py'];
+// Every firmware .py is shipped compiled to .mpy (Phil, 2026-12-28),
+// except these: code.py and boot.py are what CircuitPython runs by name,
+// and each board's KEEP_AS_SOURCE below. Compiling a .py on the board
+// takes far more memory than the module keeps - firmata_server.py keeps
+// 22 KB but took 98 KB - and on a XIAO ESP32-C6 (no PSRAM) that memory
+// is taken from WiFi for good: it left WiFi 9-11 KB at boot and dropped
+// NTK's connections. Shipped as .mpy, WiFi had 133 KB (plans/alpha-6.md).
+const NEVER_COMPILED = ['code.py', 'boot.py'];
+// mpy-cross from the CircuitPython the firmware is shipped for: an .mpy
+// only loads on a CircuitPython that reads its format. Set NTK_MPY_CROSS
+// to use another copy.
+const MPY_CROSS = process.env.NTK_MPY_CROSS || path.join(require('os').homedir(), 'bin', 'mpy-cross-11');
+const MPY_CROSS_CP_MAJOR = 11;
 // Run-once utility scripts from firmware/test that a user of the
 // download needs, not just a developer with the repo - copied in beside
 // the firmware files. They are NOT part of the firmware: nothing imports
@@ -82,9 +90,13 @@ const CIRCUITPYTHON_README = fs.readFileSync(path.join(FIRMWARE_SRC_DIR, 'README
 const PICO2W_README = fs.readFileSync(path.join(PICO2W_FIRMWARE_SRC_DIR, 'README.md'), 'utf8');
 
 // One subfolder of the zip's CircuitPython/ folder per supported board.
+// keepAsSource: files left as .py on top of NEVER_COMPILED - the Pico's
+// pins.py, which its readme says to edit to match your hardware (the
+// Pico has the memory to compile it). Utilities are run by hand, so
+// they stay .py too.
 const BOARD_FIRMWARE = [
-	{ folder: 'XIAO', srcDir: FIRMWARE_SRC_DIR, files: FIRMWARE_FILES, utilities: FIRMWARE_UTILITY_FILES, readme: CIRCUITPYTHON_README },
-	{ folder: 'Pico 2 W', srcDir: PICO2W_FIRMWARE_SRC_DIR, files: PICO2W_FIRMWARE_FILES, utilities: [], readme: PICO2W_README },
+	{ folder: 'XIAO', srcDir: FIRMWARE_SRC_DIR, files: FIRMWARE_FILES, utilities: FIRMWARE_UTILITY_FILES, readme: CIRCUITPYTHON_README, keepAsSource: [] },
+	{ folder: 'Pico 2 W', srcDir: PICO2W_FIRMWARE_SRC_DIR, files: PICO2W_FIRMWARE_FILES, utilities: [], readme: PICO2W_README, keepAsSource: ['pins.py'] },
 ];
 const FIRMWARE_INDEX_README = `# NTK board firmware
 
@@ -198,9 +210,6 @@ function bundleBoardFirmware(board, destDir) {
 	for (const file of board.files) {
 		fs.copyFileSync(path.join(board.srcDir, file), path.join(destDir, file));
 	}
-	for (const file of COMPILED_FIRMWARE_FILES) {
-		fs.copyFileSync(path.join(FIRMWARE_SRC_DIR, file), path.join(destDir, file));
-	}
 	for (const file of board.utilities) {
 		fs.copyFileSync(path.join(FIRMWARE_UTILITY_SRC_DIR, file), path.join(destDir, file));
 	}
@@ -220,6 +229,7 @@ function bundleBoardFirmware(board, destDir) {
 	codePy = codePy.replace(/oled_display\.set_version\(".+?"\)/, `oled_display.set_version(${JSON.stringify(buildStamp)})`);
 	codePy = codePy.replace(/firmata_server\.FIRMWARE_BUILD = ".+?"/, `firmata_server.FIRMWARE_BUILD = ${JSON.stringify(buildStamp)}`);
 	fs.writeFileSync(codePyPath, codePy);
+	compileFirmware(destDir, NEVER_COMPILED.concat(board.keepAsSource, board.utilities));
 	// Third-party CircuitPython driver .mpy files (adafruit_dht,
 	// adafruit_lis3dh, and their own dependencies) - a real directory
 	// tree, not flat files, so copied wholesale rather than listed
@@ -237,6 +247,28 @@ function bundleBoardFirmware(board, destDir) {
 		fs.cpSync(boardLibDir, path.join(destDir, 'lib'), { recursive: true });
 	}
 	fs.writeFileSync(path.join(destDir, 'readme.md'), board.readme);
+}
+
+// Replaces every .py at the top of destDir, except those in keep, with
+// an .mpy from MPY_CROSS (see NEVER_COMPILED). Stops the build if that
+// mpy-cross is missing or from another CircuitPython: a bundle of .py
+// files would bring back the C6's WiFi failure without any error.
+function compileFirmware(destDir, keep) {
+	let version;
+	try {
+		version = execFileSync(MPY_CROSS, ['--version'], { encoding: 'utf8' });
+	} catch (err) {
+		throw new Error(`mpy-cross not found at ${MPY_CROSS} (set NTK_MPY_CROSS): the firmware must ship compiled`);
+	}
+	if (!new RegExp(`CircuitPython ${MPY_CROSS_CP_MAJOR}\\.`).test(version)) {
+		throw new Error(`${MPY_CROSS} is "${version.trim()}", not CircuitPython ${MPY_CROSS_CP_MAJOR}.x`);
+	}
+	for (const file of fs.readdirSync(destDir)) {
+		if (!file.endsWith('.py') || keep.includes(file)) continue;
+		const src = path.join(destDir, file);
+		execFileSync(MPY_CROSS, ['-o', src.replace(/\.py$/, '.mpy'), src], { stdio: 'inherit' });
+		fs.unlinkSync(src);
+	}
 }
 
 function identityIsAvailable(identity) {

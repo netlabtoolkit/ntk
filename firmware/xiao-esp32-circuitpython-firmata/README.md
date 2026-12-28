@@ -1,6 +1,6 @@
 # NTK firmware for the Seeed XIAO ESP32-S3 and ESP32-C6
 
-This firmware turns a Seeed XIAO ESP32-S3 or ESP32-C6 into an NTK device that NTK talks to over WiFi. It runs on CircuitPython: no Arduino IDE and no C++. The same files work on both boards, because `pins.py` detects which one it's running on.
+This firmware turns a Seeed XIAO ESP32-S3 or ESP32-C6 into an NTK device that NTK talks to over WiFi. It runs on CircuitPython: no Arduino IDE and no C++. The same files work on both boards, because the firmware detects which one it's running on.
 
 The easiest way to set up a board is the **board loader**, which does every step below for you. This page also has the steps for doing it by hand, and everything you need to know once the board is running.
 
@@ -55,7 +55,7 @@ On the expansion base, seat the XIAO with its USB-C port facing outward, toward 
 
 1. Open Terminal and go to the `CircuitPython` folder, e.g. `cd ~/Downloads/NTK-darwin-arm64/CircuitPython`.
 2. Run `python3 load_board.py --circuitpython`.
-3. Plug in the board and follow what it says. An S3 already running CircuitPython 10.3.1 is loaded straight away (on another version, the loader installs 10.3.1 first, keeping the board's files). A new S3: double-tap **R** so its `XIAOS3BOOT` drive appears. A new C6: unplug it, hold **B**, plug it back in, then let go. The loader shows these steps when it needs them.
+3. Plug in the board and follow what it says. An S3 already running CircuitPython 11.0.1 is loaded straight away (on another version, the loader installs 11.0.1 first, keeping the board's files). A new S3: double-tap **R** so its `XIAOS3BOOT` drive appears. A new C6: unplug it, hold **B**, plug it back in, then let go. The loader shows these steps when it needs them.
 4. Reset the board (press **R**, or unplug and replug).
 
 A C6 needs two extra Python packages, once: `pip3 install esptool` (this brings pyserial too). An S3 whose double-tap brings up no `XIAOS3BOOT` drive needs the TinyUF2 bootloader, once: `python3 load_board.py --install-tinyuf2` (this erases the board).
@@ -72,7 +72,7 @@ The S3 shows up on the Mac as a drive named **CIRCUITPY**, so everything is done
 
 1. **Start the board in download mode.** Hold **B** while you plug in the USB cable, then let go. (Already plugged in: hold **B**, tap **R**, let go of **B**.) Nothing visible happens and no drive appears; that's normal. If macOS opens the Keyboard Setup Assistant, close it.
 2. In Chrome or Edge, open [circuitpython.org/board/seeed_xiao_esp32s3](https://circuitpython.org/board/seeed_xiao_esp32s3/) and click **Open Installer**.
-3. Choose **Full CircuitPython Install**. The installer names the build **XIAO ESP32S3 Sense**: that's correct for the plain S3 too. CircuitPython uses one build for both, and NTK doesn't need the Sense camera. Use version 10.3.1 if it's offered (the version NTK is tested with); 10.x and 11.x both work.
+3. Choose **Full CircuitPython Install**. The installer names the build **XIAO ESP32S3 Sense**: that's correct for the plain S3 too. CircuitPython uses one build for both, and NTK doesn't need the Sense camera. Use version 11.0.1 if it's offered (the version NTK is tested with); any 11.x works.
 4. When the browser asks for a serial port, pick **USB JTAG/serial debug unit** (`cu.usbmodem...`) and click Connect. Let it erase the board when it offers.
 5. Partway through, the installer asks for the **XIAOS3BOOT** drive: click **Select XIAOS3BOOT Drive**, pick it (it's in Finder's sidebar), and choose **Allow**.
 6. **Success is a drive named CIRCUITPY appearing in Finder.** The installer's progress bar can stay at "Flashing... 100%" even though it worked; once you see CIRCUITPY, close the installer.
@@ -99,7 +99,7 @@ Copy **everything** in the `CircuitPython/XIAO` folder onto CIRCUITPY, except `r
 
 Then, **last**, copy `code.py` and choose **Replace** (CircuitPython comes with a "Hello World!" `code.py`). If `code.py` went on first, the board would keep restarting and stopping on the files that aren't there yet.
 
-If the board already had an older NTK firmware, delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on it: a `.py` with the same name as an `.mpy` is used instead of it.
+If the board already had an older NTK firmware, delete every `.py` on it that has the same name as an `.mpy` in the folder (`firmata_server.py`, `pins.py` and so on): a `.py` is used instead of the `.mpy` beside it. Only `code.py` and `boot.py` stay as `.py`.
 
 ### 4 Wait, eject, then reset
 
@@ -124,7 +124,7 @@ When NTK says a board has older firmware, or a release's notes say the board fir
 
 - **Easiest:** run the [board loader](#easy-setup-with-the-board-loader) again - it copies everything and keeps your WiFi settings.
 - **By hand:** copy everything in the `CircuitPython/XIAO` folder onto the board, including the `lib` folder, with **`code.py` last** - the same as a first setup, minus CircuitPython and `settings.toml`. The folder has `settings-example.toml`, not `settings.toml`, so your WiFi name and password are kept.
-- Delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on the board: a `.py` with the same name as an `.mpy` is used instead of it.
+- Delete every `.py` on the board that has the same name as an `.mpy` in the folder: a `.py` is used instead of the `.mpy` beside it.
 - Wait, eject, then reset, as in [step 4](#4-wait-eject-then-reset).
 
 Why the whole folder: the board tells NTK its firmware version from the stamp in `code.py`, so a board with some files new and some old reports the wrong version - and a file missing from a partial copy stops the board with an `ImportError`.

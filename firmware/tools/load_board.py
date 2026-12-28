@@ -113,8 +113,9 @@ BOARD_FOLDERS = [
 ]
 
 # CircuitPython to install with --circuitpython: the version the firmware's
-# .mpy files are compiled with (~/bin/mpy-cross, 10.3.1).
-CP_VERSION = '10.3.1'
+# .mpy files are compiled with (~/bin/mpy-cross-11, 11.0.1 - see
+# buildScripts/packageElectron.js's compileFirmware).
+CP_VERSION = '11.0.1'
 CP_BUILDS = {'XIAO': 'seeed_xiao_esp32_s3_sense', 'Pico 2 W': 'raspberry_pi_pico2_w'}
 CP_URL = 'https://downloads.circuitpython.org/bin/{b}/en_US/adafruit-circuitpython-{b}-en_US-{v}.uf2'
 # Boards with no UF2 bootloader get CircuitPython as a .bin written with
@@ -130,8 +131,8 @@ TINYUF2_URL = ('https://adafruit-circuit-python.s3.amazonaws.com/bootloaders/esp
                'seeed_xiao_esp32s3/tinyuf2-seeed_xiao_esp32s3-0.35.0-combined.bin')
 CACHE_DIR = os.path.join(os.path.expanduser('~'), 'Library', 'Caches', 'ntk-load-board') \
     if sys.platform == 'darwin' else os.path.join(os.path.expanduser('~'), '.cache', 'ntk-load-board')
-# The .mpy files are compiled for CircuitPython 10.x; 11 reads the same .mpy
-# format (Adafruit, and Phil's S3 on 11 alpha, 2026-12-04).
+# The .mpy files are compiled for CircuitPython 11.x; 10 reads the same .mpy
+# format (v6.3), but the firmware is tested on 11 since 2026-12-28.
 EXPECTED_CP_MAJORS = (10, 11)
 SKIP_FILES = {'readme.md', 'settings.toml'}   # never copied
 SHADOW_CHECK_DIRS = ['', 'lib']     # where a stray .py could shadow a copied .mpy
