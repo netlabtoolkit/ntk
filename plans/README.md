@@ -381,6 +381,8 @@ and shipped. Its historical step-by-step plan is at
 
 - **Next: 2.0.0-alpha.6** — the list is in [alpha-6.md](alpha-6.md)
   (Phil, 2026-12-24).
+- **[Road to 2.0.0](road-to-2.0.md)** — everything left before the
+  launch, phased by release (alpha.6 to rc.1), suggested 2026-12-28.
 - **2.0.0-alpha.5** is mostly bugs and testing (Phil, 2026-12-24):
   what's left is at the top of
   [monday-2026-12-21.md](monday-2026-12-21.md). Grove sensors on the Pico,
