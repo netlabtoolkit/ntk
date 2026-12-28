@@ -86,6 +86,8 @@ A Pulse in NTK faster than about 70 ms per cycle, wired to a board's output, can
 
 Patches from Phil and, if they agree, other users, opened in the new version before each release. It backs the "Will this change my patches?" section in the release notes.
 
+**Started 2026-12-28:** [test/patches](../test/patches/README.md) holds 8 patches (from Phil's Downloads and `test/`; Cloud passwords blanked), and `node test/patches/check.js` opens them and `server/examplePatches` in a test NTK and reports what opening changed. First run: 12 of 13 unchanged; the AI demo's LLM swaps its saved model for an installed one when the saved one isn't on the computer (deliberate, in `populateModelSelect`). Still to do: more patches - other users', and ones with macros, Scene, DCC, Grove and Encoder widgets.
+
 ## At release
 
 - Release notes start with **Will this change my patches?**
