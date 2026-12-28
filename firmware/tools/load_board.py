@@ -553,13 +553,34 @@ class SerialBoard:
         self.run('os.remove(%r)' % self._abs(rel))
 
     def finish(self, args, new):
-        # Leave the raw REPL and soft-reset, so code.py starts - then show
-        # what the board says while it starts up and joins WiFi.
+        # Leave the raw REPL and reset the board for real, so code.py
+        # starts - then show what the board says while it starts up and
+        # joins WiFi. Not a soft reset (Ctrl-D): on CircuitPython 11 a
+        # C6's WiFi then joins and gets an IP but answers nothing
+        # (2026-12-28), as a Pico 2 W's can after one.
         self.ser.write(b'\x02')
-        time.sleep(0.2)
-        self.ser.write(b'\x04')
+        self._wait_for(b'>>> ', 3)
+        self.ser.write(b'import microcontroller; microcontroller.reset()\r')
+        time.sleep(0.5)
+        port = self.ser.port
+        try:
+            self.ser.close()
+        except Exception:
+            pass
         say('Restarted.    Watching the board start (up to 40 s) ...')
-        end, buf, shown = time.time() + 40, self.buf, 0
+        serial = need_pyserial()
+        end, buf, shown = time.time() + 40, b'', 0
+        time.sleep(1.5)
+        while time.time() < end:            # the port comes back after the reset
+            try:
+                self.ser = serial.Serial(port, 115200, timeout=0.1)
+                break
+            except Exception:
+                time.sleep(0.5)
+        else:
+            say('  (the serial port didn\'t come back - open the serial console to see what it prints)')
+            say('Done. The board is running firmware %s.' % new)
+            return
         keys = ('Firmware build', 'IP address', 'Connected', 'listening', 'Error', 'error', 'WiFi', 'AP')
         while time.time() < end:
             buf += self.ser.read(512)

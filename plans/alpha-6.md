@@ -36,6 +36,7 @@ Issues #149 and #156, and "Move to CircuitPython 11" in [README.md](README.md). 
 - **Pico screen and clock:** fixed ahead of the testing (2026-12-24), not yet run on a board. `oled_display.py` tried `board.I2C()` before the Grove shield's sockets; 10.3.1 doesn't have it on the Pico, 11 does, on other pins, so the screen would have stayed blank. `board_clock.py` would have opened those pins too. Check on a Pico, on 10.3.1 and on 11: the screen in either I2C socket, and GroveIn's Clock.
 - **XIAO S3 and C6:** live, Push, standalone, the screen.
 - **C6:** `rotaryio` for the Encoder again; D6 as an output.
+- **Found 2026-12-28:** both XIAOs installed on 11.0.1 with the loader, firmware unchanged (11's `.mpy` format is the same v6.3). The S3 works. After a soft restart (Ctrl-D) the C6's WiFi joined and got an IP but answered nothing; after a real reset it works. The loader now ends with a real reset. Anything else that soft-restarts a board (Push, Thonny's Run) may need checking on the C6 too. On 11 the S3's USB serial number is its MAC, not its UID.
 - **All:** how soon a board notices NTK has gone; `displayio.release_displays()` is deprecated in 11.
 - **If it passes:** recompile the `.mpy` files, make 11.0.1 the loader's default, update the readmes.
 
