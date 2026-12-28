@@ -1144,6 +1144,22 @@ def _print_rssi():
         print("(RSSI check failed:", e, ")")
 
 
+
+def _memory_report():
+    """Python heap free, and on ESP32 boards the ESP-IDF heap WiFi and
+    the network stack use (free, largest block). On a board without
+    PSRAM (the C6) the Python heap grows into the ESP-IDF one and never
+    gives it back; WiFi fails when that runs low (plans/alpha-6.md)."""
+    gc.collect()
+    text = "Python %d free" % gc.mem_free()
+    try:
+        import espidf
+        text += ", WiFi/network %d free (largest block %d)" % (
+            espidf.heap_caps_get_free_size(), espidf.heap_caps_get_largest_free_block())
+    except Exception:
+        pass
+    return text
+
 def _check_keypress():
     """Non-blocking serial keystroke check for on-demand diagnostic
     prints - same serial_bytes_available pattern as code.py's escape
@@ -1180,7 +1196,7 @@ def _check_keypress():
         _print_rssi()
     elif key == "m":
         gc.collect()
-        print("Free memory:", gc.mem_free(), "bytes")
+        print("Free memory:", _memory_report())
     elif key == "g":
         # Look for Grove sensors plugged in since boot, then start any
         # the standalone patch was waiting for.
@@ -1423,7 +1439,7 @@ def run_server():
     # inside the running loop, not via a REPL interrupt, to mean
     # anything.
     gc.collect()
-    print("Free memory at boot:", gc.mem_free(), "bytes")
+    print("Free memory at boot:", _memory_report())
 
     read_buffer = bytearray(128)
 
@@ -1670,6 +1686,7 @@ def run_server():
                     else:
                         disconnected = True
                         print("(disconnect reason: recv_into errno", e.errno, "in_grace_period", in_grace_period, ")")
+                        print("(memory at disconnect:", _memory_report(), ")")
 
                 if not disconnected and time.monotonic() - last_heard_at > CLIENT_SILENCE_TIMEOUT_S:
                     disconnected = True
