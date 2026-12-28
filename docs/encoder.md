@@ -121,7 +121,7 @@ The two pin fields on the left edge, under the **set** inlet, are pin A (top) an
 - Encoder runs on the board in standalone patches, with all its settings.
 - **The value doesn't change when I turn the knob.** Check that the checkbox is ticked and the dot is green. If the dot stays amber, the board isn't answering; check its address. If it turns red, hover over it for the reason, usually a pin that doesn't exist on the board.
 - **The value only changes every few clicks.** **edges** is set too high. See **Setting edges**.
-- **On a Seeed XIAO ESP32-C6, a very fast spin can drop a few clicks.** CircuitPython's encoder counter doesn't work on the C6, so the firmware reads the encoder's pins itself instead, and the console says "decoded in software" when it starts. Ordinary turning, slow or quick, is counted fully. The ESP32-S3 doesn't have this limit.
+- **On a Seeed XIAO ESP32-C6 with CircuitPython 10, a very fast spin can drop a few clicks.** CircuitPython 10's encoder counter doesn't work on the C6, so the firmware reads the encoder's pins itself instead, and the console says "decoded in software" when it starts. Ordinary turning, slow or quick, is counted fully. CircuitPython 11 fixes the counter, and the firmware uses it there; the ESP32-S3 doesn't have this limit.
 - **The value jumps several steps per click.** **edges** is set too low, or **step** is larger than 1.
 - **It counts the wrong way.** Turn on **rev**, or swap the wires on D6 and D7.
 - **The count jumps around on its own.** The signal pins are floating: add the 10k resistors described under **Wiring**, or use an encoder module, which has them built in.

@@ -457,7 +457,8 @@ class _Pin:
 
 def _software_encoders_default():
     """Whether encoders are decoded in software (_SoftwareEncoder) on
-    this board: on the XIAO ESP32-C6, whose rotaryio doesn't count, or
+    this board: on the XIAO ESP32-C6 under CircuitPython 10, whose
+    rotaryio doesn't count (fixed in 11 - CircuitPython #11917), or
     as NTK_SOFTWARE_ENCODERS = 1 / 0 in settings.toml says. Decided here,
     not by the caller, so live connections and standalone patches (which
     make their own FirmataServer) both get it."""
@@ -467,7 +468,8 @@ def _software_encoders_default():
         if value is not None:
             return str(value).strip() not in ("0", "false", "False", "")
         import board
-        return "c6" in board.board_id.lower()
+        import sys
+        return "c6" in board.board_id.lower() and sys.implementation.version[0] < 11
     except Exception:
         return False
 
