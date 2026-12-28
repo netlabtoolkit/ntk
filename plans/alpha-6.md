@@ -26,6 +26,8 @@
 7. Fast live pulses
 8. A folder of real patches to open before each release. Suggested (Claude) to start with this: it's small, and helps check the rest
 
+After alpha.6 (Phil, 2026-12-28): [a code per board, and Let someone help](board-access.md).
+
 ## CircuitPython 11.0.1 testing
 
 Issues #149 and #156, and "Move to CircuitPython 11" in [README.md](README.md). Boards run 10.3.1 now.

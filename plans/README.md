@@ -373,6 +373,10 @@ and shipped. Its historical step-by-step plan is at
   this NTK) - Set Up Board's "Update now" goes where its "How to
   update" link is.
 
+- **[Who can use a board](board-access.md)** — a code per board, and
+  **Let someone help** to let a teacher or another student in for a few
+  minutes. After alpha.6 (Phil, 2026-12-28). Plan only.
+
 ## Releases
 
 - **Next: 2.0.0-alpha.6** — the list is in [alpha-6.md](alpha-6.md)
