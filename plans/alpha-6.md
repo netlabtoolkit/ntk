@@ -52,8 +52,10 @@ Issues #149 and #156, and "Move to CircuitPython 11" in [README.md](README.md). 
 
 Before building Set Up Board, since the answers could change its design. Throwaway code, about a day. The result is a yes or no for each board.
 
+**No serial on Windows (Phil, 2026-12-28):** Set Up Board leaves out the C6 at first (below), so the spike drops the C6 and serial. On Windows a board goes into its BOOT drive by hand (double-tap on the S3, BOOTSEL while plugging in on the Pico); the Mac keeps the serial reset.
+
 - **S3 and Pico:** find the board's drive, copy the firmware, tell when it's done.
-- **C6, the riskiest:** it has no drive, so setup goes over USB serial, which NTK's Windows build leaves out. Can that part be included, or does it need a separate helper?
+- ~~**C6, the riskiest:**~~ dropped from the spike, with the C6 out of Set Up Board for now.
 - **Installing CircuitPython:** does the BOOT drive show up reliably? Any drivers needed?
 - **Warnings:** NTK is unsigned on Windows. Does Windows or antivirus software block it from writing to a board?
 - **Locked-down PCs:** does it work without admin rights?
@@ -62,7 +64,9 @@ Use a real PC if possible: a virtual machine can handle USB differently when a b
 
 ## Set Up Board
 
-All of it, including a brand-new board (Phil, 2026-12-24): [installer-and-firmware-update.md](installer-and-firmware-update.md), section 3. Items 1 and 2 come first: which CircuitPython it installs, and what works on Windows.
+All of it, including a brand-new board (Phil, 2026-12-24): [installer-and-firmware-update.md](installer-and-firmware-update.md), section 3. Items 1 and 2 come first: which CircuitPython it installs (11.0.1, settled 2026-12-28), and what works on Windows.
+
+**Without the C6 at first (Phil, 2026-12-28):** Set Up Board handles the S3 and the Pico; a C6 is set up with `load_board.py` for a few versions. The C6 stays a supported board - its firmware works fully on 11 - only the in-app setup skips it. That leaves out the ESP flasher's C6 install and the serial-REPL file copy; the S3's one-time TinyUF2 step still needs the flasher. Estimate without the C6: about 2-3 days.
 
 ## Pico
 

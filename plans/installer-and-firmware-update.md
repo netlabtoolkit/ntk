@@ -157,6 +157,8 @@ version changes that kept every file and `settings.toml`.
 
 ### Boards without a USB drive (XIAO ESP32-C6)
 
+**Not in the first version (Phil, 2026-12-28):** a C6 is set up with `load_board.py` for a few versions, and the Windows build stays without serial. The plan below is kept for when it's added.
+
 Required, not a later extra (2026-12-04): the C6 is one of the boards
 NTK supports, and today it's the only one that still needs Thonny. Its
 USB is a serial port only - no CIRCUITPY drive and no UF2 bootloader
