@@ -46,10 +46,10 @@ import microcontroller
 import oled_display
 import neopixel_output
 
-try:
-    import watchdog as _watchdog
-except ImportError:  # not every CircuitPython build ships it
-    _watchdog = None
+# No watchdog on the Pico (Phil, 2026-12-28): it caps at 8 s, shorter
+# than a WiFi join, so code.py never arms one. Kept as None so feed()
+# and the reset-loop guard below stay shared with the XIAO tree.
+_watchdog = None
 
 
 # ---------------------------------------------------------------------------
