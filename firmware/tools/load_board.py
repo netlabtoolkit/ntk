@@ -24,8 +24,9 @@ With --circuitpython it also installs CircuitPython itself on a board in
 its UF2 bootloader (a BOOT drive: double-tap reset on a XIAO ESP32-S3,
 hold BOOTSEL while plugging in a Pico 2 W), then loads the NTK firmware
 when the board restarts as CIRCUITPY. On a board already running a
-different CircuitPython (10.x and 11.x both work), it asks for the BOOT
-drive and installs there - a .uf2 replaces only CircuitPython, so the
+different CircuitPython (10.x and 11.x both work), it restarts the board
+into its BOOT drive over the serial port (or, failing that, asks for a
+double-tap) and installs there - a .uf2 replaces only CircuitPython, so the
 board's files stay. A XIAO that has never had the
 TinyUF2 bootloader needs it once: --install-tinyuf2 (uses esptool, erases
 the board).
@@ -1081,6 +1082,53 @@ def load_serial(port, args, hostname=None):
         board.close()
 
 
+def reset_to_uf2(boot_out_text):
+    """Restart a running board into its UF2 bootloader (the BOOT drive)
+    over its serial port, so nobody has to time a double-tap: the REPL's
+    microcontroller.on_next_reset(RunMode.UF2), then a reset. The port is
+    the one whose USB serial number is the UID or MAC in boot_out.txt, or the
+    only CircuitPython port there is. Returns True once the reset is sent;
+    False (nothing done) without pyserial or a port to match."""
+    try:
+        import serial
+        import serial.tools.list_ports
+    except ImportError:
+        return False
+    # CircuitPython 10 gives the UID as the USB serial number, 11 (on the
+    # XIAO S3 at least) the MAC address without colons; boot_out.txt has both.
+    ids = [m.group(1).replace(':', '').upper() for m in
+           re.finditer(r'(?:UID|MAC):\s*([0-9A-Fa-f:]+)', boot_out_text)]
+    ports = [p for p in serial.tools.list_ports.comports() if p.vid in SERIAL_VIDS]
+    match = [p for p in ports if any((p.serial_number or '').replace(':', '').upper().startswith(i) for i in ids)]
+    if not match and len(ports) == 1:
+        match = ports
+    if len(match) != 1:
+        return False
+    port = match[0].device
+    say('Serial:       %s - restarting the board into its BOOT drive' % port)
+    try:
+        ser = serial.Serial(port, 115200, timeout=0.2)
+        for _ in range(2):
+            ser.write(b'\x03')
+            time.sleep(0.1)
+        ser.write(b'\r')
+        time.sleep(0.5)
+        ser.reset_input_buffer()
+        ser.write(b'import microcontroller; '
+                  b'microcontroller.on_next_reset(microcontroller.RunMode.UF2); '
+                  b'microcontroller.reset()\r')
+        ser.flush()
+        time.sleep(0.5)
+        try:
+            ser.close()
+        except Exception:
+            pass   # the board's reset takes the port away
+    except Exception as e:
+        say('Serial:       couldn\'t use %s (%s)' % (port, e))
+        return False
+    return True
+
+
 def upgrade_drive_board(volume, args):
     """--circuitpython on a board already showing CIRCUITPY: if it runs a
     different CircuitPython, have the user bring up its BOOT drive, install
@@ -1094,16 +1142,27 @@ def upgrade_drive_board(volume, args):
     if args.dry_run:
         say('(dry run - nothing written)')
         return volume
-    say('Bring up its BOOT drive: XIAO - double-tap RESET; Pico 2 W - hold BOOTSEL while plugging it in.')
-    say('Waiting for the BOOT drive (up to 2 minutes) ...')
-    end = time.time() + 120
-    while time.time() < end:
-        time.sleep(2)
-        _, bootloaders = find_boards()
-        if bootloaders:
-            break
-    else:
-        sys.exit('No BOOT drive appeared. Run again once it shows.')
+    bootloaders = []
+    if reset_to_uf2(read_local(os.path.join(volume, 'boot_out.txt')) or ''):
+        say('Waiting for the BOOT drive ...')
+        end = time.time() + 20
+        while time.time() < end and not bootloaders:
+            time.sleep(1)
+            _, bootloaders = find_boards()
+        if not bootloaders:
+            say('No BOOT drive came up from the serial reset.')
+    if not bootloaders:
+        say('Bring up its BOOT drive: XIAO - double-tap RESET (two quick taps); '
+            'Pico 2 W - hold BOOTSEL while plugging it in.')
+        say('Waiting for the BOOT drive (up to 2 minutes) ...')
+        end = time.time() + 120
+        while time.time() < end:
+            time.sleep(2)
+            _, bootloaders = find_boards()
+            if bootloaders:
+                break
+        else:
+            sys.exit('No BOOT drive appeared. Run again once it shows.')
     if len(bootloaders) > 1:
         sys.exit('More than one BOOT drive: %s - plug in one board at a time' % ', '.join(bootloaders))
     if not install_circuitpython(bootloaders[0], args):
