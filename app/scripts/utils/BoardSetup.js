@@ -35,6 +35,7 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 	var CIRCUITPY_WAIT_MS = 90000;     // CircuitPython starting after its .uf2
 	var REPL_WAIT_MS = 60000;          // a C6 starting CircuitPython after esptool (first start makes its file system)
 	var ESPRESSIF_VID = 0x303A;
+	var HELP_URL = 'https://www.netlabtoolkit.org/set-up-board/';   // docs/set-up-board.md
 	var ESPTOOL_URL = '/esptool/esptool-bundle.js';
 	var pollTimer = null;
 	var running = false;
@@ -65,7 +66,7 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 		$('body').append('<div class="ntkUpdateShade ntkBoardSetupShade"></div>' +
 			'<div class="ntkUpdatePanel ntkBoardSetup" role="dialog" aria-label="Set Up Board">' +
 			'<button type="button" class="ntkUpdateClose" title="Close (Esc)">&times;</button>' +
-			'<h2>Set Up Board</h2>' +
+			'<h2>Set Up Board <a class="ntkBoardSetupHelp" href="' + HELP_URL + '" target="_blank" title="Set Up Board help">help</a></h2>' +
 			'<div class="ntkBoardSetupBody"><p class="ntkUpdateHave">Looking for a board…</p></div>' +
 			'</div>');
 		$('.ntkBoardSetupShade, .ntkBoardSetup .ntkUpdateClose').on('click', close);
