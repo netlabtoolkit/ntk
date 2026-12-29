@@ -907,11 +907,22 @@ app.on('ready', function() {
   if(pinoutMenuItems.length === 0) {
 	  pinoutMenuItems = [{ label: "No pinouts found", enabled: false }];
   }
-  // The toolbar's Pinouts button (ToolBar.js): the same menu, beside it.
-  ipcMain.removeAllListeners('pinout-menu');
-  ipcMain.on('pinout-menu', function(event, at) {
-	  var win = BrowserWindow.fromWebContents(event.sender);
-	  Menu.buildFromTemplate(pinoutMenuItems).popup({ window: win, x: at.x, y: at.y });
+  // The toolbar's Pinouts button (ToolBar.js) shows these in its own
+  // flyout, on hover: the list, then open one by its place in the list.
+  var pinoutFiles = [];
+  try {
+	  pinoutFiles = fs.readdirSync(pinoutsDir)
+		  .filter(function(n) { return n.charAt(0) !== '.' && /\.(png|jpe?g|gif|svg|webp|pdf)$/i.test(n); })
+		  .sort(function(a, b) { return (/pico/i.test(a) - /pico/i.test(b)) || byName(a, b); })
+		  .map(function(n) { return path.join(pinoutsDir, n); });
+  } catch(e) {}
+  ipcMain.removeHandler('pinout-list');
+  ipcMain.handle('pinout-list', function() {
+	  return pinoutFiles.map(function(f) { return path.basename(f).replace(/\.[^.]+$/, ''); });
+  });
+  ipcMain.removeAllListeners('pinout-open');
+  ipcMain.on('pinout-open', function(event, i) {
+	  if(pinoutFiles[i]) { openPinout(pinoutFiles[i]); }
   });
 
   if(exampleMenuItems.length === 0) {

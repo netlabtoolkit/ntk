@@ -38,7 +38,7 @@ The disk image also has a **CircuitPython** folder with the board firmware and r
 
 ## Set up your board
 
-1. Plug the board into your computer with the USB cable. A new Pico 2 W: hold its **BOOTSEL** button while plugging it in.
+1. Plug the board into your computer with the USB cable. A new Pico 2 W: hold its **BOOTSEL** button while plugging it in. If macOS asks whether to allow the accessory to connect, click **Allow** (it may ask again during setup).
 2. In NTK, choose **Device > Set Up Board…**.
 3. Click the button the window shows. NTK installs CircuitPython and its firmware on the board, showing each step as it goes.
 4. Type your WiFi network, its password, and a name for the board (`ntk-01` is fine for your first), then click **Save to the Board**.

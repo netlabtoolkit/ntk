@@ -28,6 +28,7 @@ Each NTK carries the CircuitPython version and the NTK firmware made for it, so 
 
 - Plug in **one board** with a USB cable that carries data. Some cables only charge: if nothing shows up, try another cable.
 - Close anything else that talks to the board over USB, like Thonny or a serial monitor.
+- On a Mac, macOS may ask whether to **allow the accessory to connect** when you plug in a board: click **Allow**. It can ask again when the board restarts in another mode during setup (its BOOT drive, or the installer); allow each one. Clicking **Don't Allow** hides the board from NTK until you unplug it and plug it back in.
 - Open **Device > Set Up Board…**. The window finds the board by itself and says what it will do before it does anything.
 
 ## Updating a board

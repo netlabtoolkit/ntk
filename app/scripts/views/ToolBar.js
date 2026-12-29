@@ -19,7 +19,9 @@ function( app, Backbone, Template, Widgets ) {
             'click .hideWidgets': 'hideWidgets',
             'click .fullScreen': 'fullScreen',
             'click .monitorDevice': 'toggleMonitor',
+            'mouseenter .showPinouts': 'showPinouts',
             'click .showPinouts': 'showPinouts',
+            'mouseleave .showPinouts': 'hidePinoutsSoon',
             'click .openAddWidgets': 'toggleAddWidgetsPanel',
             'click .showOverview': 'showOverview',
             'click .toggleStage': 'toggleStage',
@@ -305,13 +307,35 @@ function( app, Backbone, Template, Widgets ) {
 		// Bound to both the ip text input (Network mode) and the serial port
 		// select (Serial mode) - like a widget's own Device panel, both
 		// write into the same underlying "server" field.
-		// The Device group's Pinouts: a menu of the board diagrams (the
-		// same as Help > Board Pinouts), under the button (Phil,
-		// 2026-12-29: surface the pinouts more).
+		// The Device group's Pinouts: a flyout of the board diagrams (the
+		// same as Help > Board Pinouts) beside the button, on hover (Phil,
+		// 2026-12-29). In <body>, since the toolbar's groups clip.
 		showPinouts: function(e) {
-			if(!window.ntkElectron || !window.ntkElectron.pinoutMenu) { return; }
+			var self = this;
+			var api = window.ntkElectron;
+			if(!api || !api.pinoutList) { return; }
+			clearTimeout(this.pinoutHideTimer);
 			var r = e.currentTarget.getBoundingClientRect();
-			window.ntkElectron.pinoutMenu({ x: Math.round(r.right), y: Math.round(r.top) });
+			var $fly = $('.ntkPinoutFlyout');
+			if(!$fly.length) {
+				$fly = $('<div class="ntkPinoutFlyout"></div>').appendTo('body');
+				$fly.on('mouseenter', function() { clearTimeout(self.pinoutHideTimer); });
+				$fly.on('mouseleave', function() { self.hidePinoutsSoon(); });
+				$fly.on('click', '.ntkPinoutItem', function() {
+					api.openPinout(parseInt($(this).attr('data-i'), 10));
+					$fly.hide();
+				});
+			}
+			$fly.css({ left: Math.round(r.right) + 'px', top: Math.round(r.top) + 'px' }).show();
+			api.pinoutList().then(function(names) {
+				$fly.html(names.length ? names.map(function(n, i) {
+					return '<div class="ntkPinoutItem" data-i="' + i + '">' + $('<div>').text(n).html() + '</div>';
+				}).join('') : '<div class="ntkPinoutNone">No pinouts found</div>');
+			});
+		},
+		hidePinoutsSoon: function() {
+			clearTimeout(this.pinoutHideTimer);
+			this.pinoutHideTimer = setTimeout(function() { $('.ntkPinoutFlyout').hide(); }, 250);
 		},
 		defaultDeviceServerChange: function(e) {
 			// Trimmed for the same reason as a widget's own server field
