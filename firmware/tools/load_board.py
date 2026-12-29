@@ -1011,8 +1011,16 @@ def install_circuitpython_serial(port, args, erase=False):
     chip = m.group(1)
     build = serial_build_for_chip(chip)
     if not build:
-        say('!! %s: CircuitPython over serial is only set up for the XIAO ESP32-C6. A XIAO ESP32-S3'
-            ' or Pico 2 W gets it through its BOOT drive: --circuitpython without --serial.' % chip)
+        if chip.startswith('ESP32-S3'):
+            # A new XIAO S3 (or one erased) has no TinyUF2, so no BOOT
+            # drive to take the .uf2 - found on a factory S3, 2026-12-29.
+            say('!! This is a XIAO ESP32-S3 without CircuitPython or its TinyUF2 bootloader (a new board,')
+            say('   or an erased one). Install TinyUF2 once - it erases the board:')
+            say('     python3 load_board.py --install-tinyuf2')
+            say('   then press R and run with --circuitpython: the BOOT drive takes it from there.')
+        else:
+            say('!! %s: CircuitPython over serial is only set up for the XIAO ESP32-C6. A XIAO ESP32-S3'
+                ' or Pico 2 W gets it through its BOOT drive: --circuitpython without --serial.' % chip)
         return False
     if erase:
         say('Installing:   CircuitPython %s (%s) - this ERASES the board' % (args.cp_version, build))
@@ -1201,8 +1209,14 @@ def install_tinyuf2(args):
     cmd = esptool_cmd()
     say('This installs the TinyUF2 bootloader on a XIAO ESP32-S3, so it can take CircuitPython as a .uf2.')
     say('It ERASES EVERYTHING on the board. Only one board plugged in.')
-    say('Put the board in ROM bootloader mode: hold BOOT, press and release RESET, release BOOT.')
+    say('A new board is usually ready as it is. Otherwise put it in ROM bootloader mode: hold B,')
+    say('press and release R, let go of B.')
+    if args.dry_run:
+        say('(dry run - nothing written)')
+        return
     if not args.yes:
+        if not sys.stdin.isatty():
+            sys.exit('Stopped - nothing written: this isn\'t a terminal window, so it can\'t ask. Run it in Terminal, or add --yes.')
         if input('Ready? Type yes: ').strip().lower() != 'yes':
             sys.exit('Stopped - nothing written.')
     binfile = download(TINYUF2_URL)
@@ -1338,8 +1352,8 @@ def main():
             if not boards:
                 c6_ports = espressif_serial_ports()
                 if len(c6_ports) == 1:
-                    say('No board drive, but %s looks like a XIAO ESP32-C6 (it has no drive) - loading it'
-                        ' over the serial port.' % c6_ports[0])
+                    say('No board drive, but %s is an Espressif board with no drive (a XIAO ESP32-C6, or a'
+                        ' new XIAO ESP32-S3) - trying it over the serial port.' % c6_ports[0])
                     args.serial = True
                     row = load_serial(c6_ports[0], args, args.hostname)
                     if row and args.log:
