@@ -1,4 +1,4 @@
-# Firmware build: 2.0.0-alpha.5.1 (packaged 2026-12-28) - update this (and the matching
+# Firmware build: 2.0.0-alpha.6 (packaged 2026-12-29) - update this (and the matching
 # print() further down) on every manual/dev deploy to CIRCUITPY, so
 # it's visible both in Thonny's editor view (before even running
 # anything - Thonny doesn't always reload a changed file automatically)
@@ -89,7 +89,7 @@ import microcontroller
 # re-reading every file's own content over serial. Previously paired
 # with a separate ntk_version.py (dropped 2026-10-02 as redundant once
 # this line started covering the packaged-release case too).
-print("Firmware build:", "2.0.0-alpha.5.1 (packaged 2026-12-28)")
+print("Firmware build:", "2.0.0-alpha.6 (packaged 2026-12-29)")
 
 # A byte on the serial console in the next few seconds drops straight
 # to the REPL, before anything below can hang or crash. Kept here,
@@ -144,7 +144,7 @@ wifi_error = None
 # assumption first, same as the original bug's own history.
 import oled_display
 oled_display.init()
-oled_display.set_version("2.0.0-alpha.5.1 (packaged 2026-12-28)")  # stamped with the print() above
+oled_display.set_version("2.0.0-alpha.6 (packaged 2026-12-29)")  # stamped with the print() above
 oled_display.set_mode("connecting")
 
 # Every NTK board advertises under this same service type (see
@@ -491,6 +491,6 @@ except ImportError as e:
 # The build, for NTK's firmware check (firmata_server sends it with its
 # name). Already imported by ntk_firmata_main - no new code loads here.
 import firmata_server
-firmata_server.FIRMWARE_BUILD = "2.0.0-alpha.5.1 (packaged 2026-12-28)"  # stamped with the print() above
+firmata_server.FIRMWARE_BUILD = "2.0.0-alpha.6 (packaged 2026-12-29)"  # stamped with the print() above
 
 ntk_firmata_main.run(ap_started, FIRMATA_PORT, wifi_error)
