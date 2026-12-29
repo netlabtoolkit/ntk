@@ -250,7 +250,10 @@ async function copyFirmware(root, folder, progress) {
 		if (files[i] !== 'code.py' && await sameFile(dst, data)) {
 			skipped++;
 		} else {
-			await fsp.mkdir(path.dirname(dst), { recursive: true });
+			// Not for the drive itself: Windows refuses mkdir 'E:\' with
+			// EPERM instead of saying it exists (Windows test 2026-12-29).
+			const dir = path.dirname(dst);
+			if (path.resolve(dir) !== path.resolve(root)) await fsp.mkdir(dir, { recursive: true });
 			await writeSynced(dst, data);
 		}
 		if (progress) progress(i + 1, files.length, files[i]);
