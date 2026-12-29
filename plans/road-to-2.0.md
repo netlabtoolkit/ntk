@@ -1,6 +1,6 @@
 # Road to NTK 2.0.0
 
-**Status:** a suggested phasing (Claude, 2026-12-28), built from [alpha-6.md](alpha-6.md), [versioning.md](versioning.md), [installer-and-firmware-update.md](installer-and-firmware-update.md), [board-access.md](board-access.md) and the Releases section of [README.md](README.md). What Phil has decided is marked "decided"; the rest, including which release each item goes in, is for him to change.
+**Status:** a suggested phasing (Claude, 2026-12-28; Set Up Board reordered and the C6 back in, 2026-12-29). Estimates were cut after the Windows spike took half a day, not the day-plus planned, built from [alpha-6.md](alpha-6.md), [versioning.md](versioning.md), [installer-and-firmware-update.md](installer-and-firmware-update.md), [board-access.md](board-access.md) and the Releases section of [README.md](README.md). What Phil has decided is marked "decided"; the rest, including which release each item goes in, is for him to change.
 
 ## Contents
 
@@ -22,11 +22,11 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.6 | Folder of real patches | started | `test/patches` and `check.js`; add patches with macros, Scene, Grove, Encoder, and other people's. |
 | alpha.6 | Release notes start with "Will this change my patches?" | at release | From `check.js`. |
 | alpha.6 | Decide whether to raise `MIN_FIRMWARE` | at release | The compiled firmware still loads on CircuitPython 10 (same `.mpy` format), so maybe not. |
-| **alpha.7** | Windows setup spike, no serial | to do | Decided: no C6, no serial on Windows. About a day, plus an hour to test Chromium's Web Serial, which needs no native module and could carry esptool-js and the serial reset. |
-| alpha.7 | Set Up Board, step 1: update a board with a drive (S3, Pico) | to do | About a day. Decided: without the C6 at first. |
-| alpha.7 | Set Up Board, step 2: install CircuitPython (BOOT drive, serial reset on the Mac) | to do | Half a day. |
-| **alpha.8** | Set Up Board: S3's one-time TinyUF2 step (esptool-js) | to do | The riskiest part left. About a day. |
-| alpha.8 | Set Up Board: WiFi and name form, watch the board start, **Use this board** | to do | Half a day. |
+| **alpha.7** | Windows setup spike | done | 2026-12-29, in about half a day. Every step works on Windows inside Electron with Web Serial and esptool-js, no Python, no native module, standard user: drives, serial reset, `.uf2` install, TinyUF2 on a factory S3, a raw C6 (`.bin` plus a serial file copy). Results in [alpha-6.md](alpha-6.md). |
+| alpha.7 | Set Up Board, step 1: **update to CircuitPython 11.0.1 and the new firmware** on a board with a drive (S3, Pico) | to do | First, because most users will need 11.0.1 in this release (Phil, 2026-12-29). One flow: serial reset into BOOT, the `.uf2`, then NTK's files, keeping `settings.toml`. Mac and Windows together, on Web Serial. A few hours. |
+| alpha.7 | Set Up Board, step 2: firmware only, when CircuitPython is already current | to do | The same flow without its first half. An hour or two. |
+| **alpha.8** | Set Up Board: serial boards with esptool-js - the S3's one-time TinyUF2 step, and the **C6** (`.bin`, then the files over the REPL) | to do | C6 back in (Phil, 2026-12-29): the spike's `c6.js` is the start. A few hours each. |
+| alpha.8 | Set Up Board: WiFi and name form, watch the board start, **Use this board** | to do | A few hours. |
 | alpha.8 | Pull leaves passwords out, and a code per board | plan | Steps 1-2 of [board-access.md](board-access.md). The code touches the board protocol, so before beta.1. |
 | **beta.1** | Feature freeze | | Patch format and board protocol fixed from here. |
 | beta.1 | Dependabot alerts | to do | 7 open on the default branch (2026-12-28). |
@@ -46,7 +46,6 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 |---|---|
 | **2.1: classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). |
 | DCC widgets | Decided: deferred until after 2.0 is fully released. [dcc-ex-widgets.md](dcc-ex-widgets.md) |
-| C6 in Set Up Board | Serial-REPL copy and the C6 CircuitPython install; Windows would need serial back. |
 | Camera widget (S3 Sense) | [device-camera-widget.md](device-camera-widget.md) |
 | 3.0: serial and Firmata removed | [drop-serial.md](drop-serial.md) |
 
@@ -54,5 +53,4 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 
 - Launch date, and how many weeks of beta.
 - What else goes in 2.1's classroom features.
-- Whether Set Up Board's TinyUF2 step can wait for a 2.x (new S3s would then need the loader once).
 - Who the beta testers are.

@@ -1,6 +1,6 @@
 # Mac installer and in-app board firmware update
 
-**Status:** section 1 (DMG) BUILT 2026-12-14: `packageElectron.js` makes `NTK-<version>-mac-arm64.dmg` (NTK.app, Applications alias, CircuitPython/), signed, notarized and stapled in a release build; `--dmg` makes one from a dev build. A test DMG was notarized (Accepted). Plain window, no background picture yet. Website button and in-app update prefer the .dmg on a Mac. Sections 2-3 plan only, written 2026-12-01; section 3 (Set Up Board,
+**Status:** section 1 (DMG) BUILT 2026-12-14: `packageElectron.js` makes `NTK-<version>-mac-arm64.dmg` (NTK.app, Applications alias, CircuitPython/), signed, notarized and stapled in a release build; `--dmg` makes one from a dev build. A test DMG was notarized (Accepted). Plain window, no background picture yet. Website button and in-app update prefer the .dmg on a Mac. Build on **Web Serial** in the page (Windows spike, 2026-12-29), not the serialport package: one code path for Mac and Windows, nothing native. Update to CircuitPython 11.0.1 comes first. Sections 2-3 plan only, written 2026-12-01; section 3 (Set Up Board,
 installing CircuitPython too) added 2026-12-04. Nothing built in the app.
 Part of the [NTK plans](README.md).
 
@@ -157,7 +157,7 @@ version changes that kept every file and `settings.toml`.
 
 ### Boards without a USB drive (XIAO ESP32-C6)
 
-**Not in the first version (Phil, 2026-12-28):** a C6 is set up with `load_board.py` for a few versions, and the Windows build stays without serial. The plan below is kept for when it's added.
+**Back in (Phil, 2026-12-29), in alpha.8:** the Windows spike set up a raw C6 from Windows with esptool-js and a JS port of the loader's raw-REPL copy over Web Serial (47 files in 36 s), so neither the C6 nor Windows needs a native serial module. Earlier (2026-12-28) it was left out of the first version.
 
 Required, not a later extra (2026-12-04): the C6 is one of the boards
 NTK supports, and today it's the only one that still needs Thonny. Its
