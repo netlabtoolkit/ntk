@@ -22,7 +22,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.6 | Folder of real patches | started | `test/patches` and `check.js`; add patches with macros, Scene, Grove, Encoder, and other people's. |
 | alpha.6 | Release notes start with "Will this change my patches?" | at release | From `check.js`. |
 | alpha.6 | Decide whether to raise `MIN_FIRMWARE` | at release | The compiled firmware still loads on CircuitPython 10 (same `.mpy` format), so maybe not. |
-| **alpha.7** | Windows setup spike, no serial | to do | Decided: no C6, no serial on Windows. About a day. |
+| **alpha.7** | Windows setup spike, no serial | to do | Decided: no C6, no serial on Windows. About a day, plus an hour to test Chromium's Web Serial, which needs no native module and could carry esptool-js and the serial reset. |
 | alpha.7 | Set Up Board, step 1: update a board with a drive (S3, Pico) | to do | About a day. Decided: without the C6 at first. |
 | alpha.7 | Set Up Board, step 2: install CircuitPython (BOOT drive, serial reset on the Mac) | to do | Half a day. |
 | **alpha.8** | Set Up Board: S3's one-time TinyUF2 step (esptool-js) | to do | The riskiest part left. About a day. |

@@ -60,6 +60,7 @@ Before building Set Up Board, since the answers could change its design. Throwaw
 - **Installing CircuitPython:** does the BOOT drive show up reliably? Any drivers needed?
 - **Warnings:** NTK is unsigned on Windows. Does Windows or antivirus software block it from writing to a board?
 - **Locked-down PCs:** does it work without admin rights?
+- **Web Serial in NTK (added 2026-12-28):** the Windows build has no serial because the `serialport` package needs a native module that can't be cross-built from the Mac; Chromium's built-in Web Serial (`navigator.serial`, with Electron's `select-serial-port` handler) needs none. Can NTK open a board's serial port that way on Windows - list ports, open one, read the REPL, send Ctrl-C? If yes, it can carry esptool-js (the S3's TinyUF2 step, on both systems), the serial reset into the BOOT drive, and later the C6 in Set Up Board. About an hour.
 
 Use a real PC if possible: a virtual machine can handle USB differently when a board restarts.
 
