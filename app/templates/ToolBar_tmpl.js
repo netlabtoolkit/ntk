@@ -15,6 +15,7 @@
         <div class="pushPatchToDevice">Push</div>
         <div class="pullPatchFromDevice">Pull</div>
         <div class="monitorDevice">Monitor</div>
+        <div class="showPinouts" title="Board pinout diagrams">Pinouts</div>
     </div>
     <div class="toolGroup viewGroup">
         <div class="groupLabel">View</div>

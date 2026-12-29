@@ -49,7 +49,7 @@
 
 
 
-	.downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice,
+	.downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts,
 	.loadPatch, .savePatch, .hideWidgets, .clearPatch, .fullScreen, .logo {
 		float: left;
 		width: calc(75px - 20px);
@@ -63,7 +63,7 @@
 		cursor: pointer;
 	}
 
-	.loadPatch, .savePatch, .downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .hideWidgets, .fullScreen, .clearPatch, .logo {
+	.loadPatch, .savePatch, .downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts, .hideWidgets, .fullScreen, .clearPatch, .logo {
 		background-color: dimgrey;
 		border-bottom: 1px solid grey;
 		margin-bottom: 0;
@@ -102,7 +102,7 @@
 		}
 
 		.savePatch, .downloadPatch, .loadPatch, .clearPatch,
-		.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice,
+		.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts,
 		.hideWidgets, .fullScreen {
 			background-color: transparent;
 			border-bottom: none;
@@ -127,7 +127,7 @@
 	// instant the mouse goes down, and a pulsing busy state for as
 	// long as ToolBar.js's setButtonBusy() has the request out (see
 	// its comment for why these three in particular need it).
-	.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice {
+	.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts {
 		&:active {
 			background-color: LightSlateGray;
 		}

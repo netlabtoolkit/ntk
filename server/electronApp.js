@@ -902,9 +902,17 @@ app.on('ready', function() {
   } catch(e) {
 	  // assets/pinouts missing - fall through to the empty-list case below
   }
+  // The XIAO boards first, the Pico last (Phil, 2026-12-29).
+  pinoutMenuItems.sort(function(a, b) { return /pico/i.test(a.label) - /pico/i.test(b.label); });
   if(pinoutMenuItems.length === 0) {
 	  pinoutMenuItems = [{ label: "No pinouts found", enabled: false }];
   }
+  // The toolbar's Pinouts button (ToolBar.js): the same menu, beside it.
+  ipcMain.removeAllListeners('pinout-menu');
+  ipcMain.on('pinout-menu', function(event, at) {
+	  var win = BrowserWindow.fromWebContents(event.sender);
+	  Menu.buildFromTemplate(pinoutMenuItems).popup({ window: win, x: at.x, y: at.y });
+  });
 
   if(exampleMenuItems.length === 0) {
 	  exampleMenuItems = [{ label: "No examples found", enabled: false }];

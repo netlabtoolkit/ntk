@@ -30,6 +30,10 @@ contextBridge.exposeInMainWorld('ntkElectron', {
 	},
 	// Right-click on a cable (Patcher.cableMenu): resolves to the
 	// choice ('toggleValue', 'delete') or null.
+	// The toolbar's Pinouts button: the Help > Board Pinouts menu, at x, y.
+	pinoutMenu: function(at) {
+		ipcRenderer.send('pinout-menu', at || {});
+	},
 	cableMenu: function(state) {
 		return ipcRenderer.invoke('cable-menu', state || {});
 	},

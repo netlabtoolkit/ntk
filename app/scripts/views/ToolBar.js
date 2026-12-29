@@ -19,6 +19,7 @@ function( app, Backbone, Template, Widgets ) {
             'click .hideWidgets': 'hideWidgets',
             'click .fullScreen': 'fullScreen',
             'click .monitorDevice': 'toggleMonitor',
+            'click .showPinouts': 'showPinouts',
             'click .openAddWidgets': 'toggleAddWidgetsPanel',
             'click .showOverview': 'showOverview',
             'click .toggleStage': 'toggleStage',
@@ -304,6 +305,14 @@ function( app, Backbone, Template, Widgets ) {
 		// Bound to both the ip text input (Network mode) and the serial port
 		// select (Serial mode) - like a widget's own Device panel, both
 		// write into the same underlying "server" field.
+		// The Device group's Pinouts: a menu of the board diagrams (the
+		// same as Help > Board Pinouts), under the button (Phil,
+		// 2026-12-29: surface the pinouts more).
+		showPinouts: function(e) {
+			if(!window.ntkElectron || !window.ntkElectron.pinoutMenu) { return; }
+			var r = e.currentTarget.getBoundingClientRect();
+			window.ntkElectron.pinoutMenu({ x: Math.round(r.right), y: Math.round(r.top) });
+		},
 		defaultDeviceServerChange: function(e) {
 			// Trimmed for the same reason as a widget's own server field
 			// (see WidgetMulti.js's change:server listener).
