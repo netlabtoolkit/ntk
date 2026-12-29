@@ -1,6 +1,6 @@
 # Road to NTK 2.0.0
 
-**Status:** a suggested phasing (Claude, 2026-12-28; Set Up Board reordered and the C6 back in, 2026-12-29). Estimates were cut after the Windows spike took half a day, not the day-plus planned, built from [alpha-6.md](alpha-6.md), [versioning.md](versioning.md), [installer-and-firmware-update.md](installer-and-firmware-update.md), [board-access.md](board-access.md) and the Releases section of [README.md](README.md). What Phil has decided is marked "decided"; the rest, including which release each item goes in, is for him to change.
+**Status:** a suggested phasing (Claude, 2026-12-28; Set Up Board reordered and the C6 back in, 2026-12-29; Set Up Board built the same day, all of it). Estimates were cut after the Windows spike took half a day, not the day-plus planned, built from [alpha-6.md](alpha-6.md), [versioning.md](versioning.md), [installer-and-firmware-update.md](installer-and-firmware-update.md), [board-access.md](board-access.md) and the Releases section of [README.md](README.md). What Phil has decided is marked "decided"; the rest, including which release each item goes in, is for him to change.
 
 ## Contents
 
@@ -23,10 +23,11 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.6 | Release notes start with "Will this change my patches?" | at release | From `check.js`. |
 | alpha.6 | Decide whether to raise `MIN_FIRMWARE` | at release | The compiled firmware still loads on CircuitPython 10 (same `.mpy` format), so maybe not. |
 | **alpha.7** | Windows setup spike | done | 2026-12-29, in about half a day. Every step works on Windows inside Electron with Web Serial and esptool-js, no Python, no native module, standard user: drives, serial reset, `.uf2` install, TinyUF2 on a factory S3, a raw C6 (`.bin` plus a serial file copy). Results in [alpha-6.md](alpha-6.md). |
-| alpha.7 | Set Up Board, step 1: **update to CircuitPython 11.0.1 and the new firmware** on a board with a drive (S3, Pico) | to do | First, because most users will need 11.0.1 in this release (Phil, 2026-12-29). One flow: serial reset into BOOT, the `.uf2`, then NTK's files, keeping `settings.toml`. Mac and Windows together, on Web Serial. A few hours. |
-| alpha.7 | Set Up Board, step 2: firmware only, when CircuitPython is already current | to do | The same flow without its first half. An hour or two. |
-| **alpha.8** | Set Up Board: serial boards with esptool-js - the S3's one-time TinyUF2 step, and the **C6** (`.bin`, then the files over the REPL) | to do | C6 back in (Phil, 2026-12-29): the spike's `c6.js` is the start. A few hours each. |
-| alpha.8 | Set Up Board: WiFi and name form, watch the board start, **Use this board** | to do | A few hours. |
+| alpha.7 | Set Up Board (Device > Set Up Board…): update to **CircuitPython 11.0.1 and the new firmware**, by drive (S3, Pico) | built | 2026-12-29 (9ce7984, 900e05d). Restart into BOOT (Mac: written straight to the board's serial device - Web Serial there makes macOS ask about Bluetooth; Windows: Web Serial), the `.uf2`, then NTK's files, code.py last, `settings.toml` kept. Firmware-only when CircuitPython is current. Unchanged files skipped, progress bar, Cancel, the board shown again after a stop. Tested on the Mac with the S3. |
+| alpha.7 | Set Up Board: boards with no drive, over USB serial with esptool-js - the **C6**, and a new S3 (TinyUF2, then its BOOT drive) | built | 2026-12-29 (c5a62b3). The C6's files through its raw REPL (`utils/BoardSerial.js`). Tested on the Mac: an erased C6 to a working board. Uses Web Serial on the Mac too (decided): the window says macOS may ask about Bluetooth. |
+| alpha.7 | Set Up Board: WiFi and name form, watch the board join, **Use This Board** | built | 2026-12-29 (afad7ab). Tested on the Mac with the C6. |
+| alpha.7 | Set Up Board: still to test | to do | The Pico through NTK; a factory S3 through NTK (TinyUF2 - its flash backup is in `~/Documents/NTK-board-images`); everything on Windows (Parallels, then a real PC); a packaged build (the firmware and images inside the app). |
+| alpha.7 | Set Up Board help page | to do | `docs/set-up-board.md`, and point the readmes and the firmware-update notice (FirmwareCheck) at Set Up Board instead of `load_board.py`. |
 | alpha.8 | Pull leaves passwords out, and a code per board | plan | Steps 1-2 of [board-access.md](board-access.md). The code touches the board protocol, so before beta.1. |
 | **beta.1** | Feature freeze | | Patch format and board protocol fixed from here. |
 | beta.1 | Dependabot alerts | to do | 7 open on the default branch (2026-12-28). |
