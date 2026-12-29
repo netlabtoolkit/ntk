@@ -151,6 +151,10 @@ contextBridge.exposeInMainWorld('ntkBoardSetup', {
 	copyFirmware: function(root, folder) { return ipcRenderer.invoke('board-setup-copy', root, folder); },
 	// Stops a copy after the file it's on.
 	cancelCopy: function() { return ipcRenderer.invoke('board-setup-cancel'); },
+	// For boards set up over serial (a XIAO ESP32-C6): the firmware files,
+	// and CircuitPython's .bin or TinyUF2 for esptool-js.
+	firmwareFiles: function(folder) { return ipcRenderer.invoke('board-setup-files', folder); },
+	serialImage: function(which) { return ipcRenderer.invoke('board-setup-image', which); },
 	onProgress: function(fn) {
 		ipcRenderer.removeAllListeners('board-setup-progress');
 		ipcRenderer.on('board-setup-progress', function(event, p) { fn(p); });

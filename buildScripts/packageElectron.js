@@ -208,10 +208,19 @@ function bundleCircuitPythonFirmware(destDir) {
 // NTK, so a classroom without internet can still set up boards. Taken
 // from load_board.py's download cache, or downloaded once into it.
 const CP_VERSION = '11.0.1';
-const CP_IMAGES = ['seeed_xiao_esp32_s3_sense', 'raspberry_pi_pico2_w'].map((b) => ({
-	file: `adafruit-circuitpython-${b}-en_US-${CP_VERSION}.uf2`,
-	url: `https://downloads.circuitpython.org/bin/${b}/en_US/adafruit-circuitpython-${b}-en_US-${CP_VERSION}.uf2`,
-}));
+// The XIAO ESP32-C6 has no BOOT drive: its CircuitPython is a .bin that
+// Set Up Board writes with esptool-js, as is TinyUF2 for a XIAO S3 that
+// has never had CircuitPython.
+const CP_IMAGES = [
+	...['seeed_xiao_esp32_s3_sense', 'raspberry_pi_pico2_w'].map((b) => ({
+		file: `adafruit-circuitpython-${b}-en_US-${CP_VERSION}.uf2`,
+		url: `https://downloads.circuitpython.org/bin/${b}/en_US/adafruit-circuitpython-${b}-en_US-${CP_VERSION}.uf2`,
+	})),
+	{ file: `adafruit-circuitpython-seeed_xiao_esp32c6-en_US-${CP_VERSION}.bin`,
+		url: `https://downloads.circuitpython.org/bin/seeed_xiao_esp32c6/en_US/adafruit-circuitpython-seeed_xiao_esp32c6-en_US-${CP_VERSION}.bin` },
+	{ file: 'tinyuf2-seeed_xiao_esp32s3-0.35.0-combined.bin',
+		url: 'https://adafruit-circuit-python.s3.amazonaws.com/bootloaders/esp32/seeed_xiao_esp32s3/tinyuf2-seeed_xiao_esp32s3-0.35.0-combined.bin' },
+];
 const CP_IMAGE_CACHE = path.join(require('os').homedir(), 'Library', 'Caches', 'ntk-load-board');
 function bundleCircuitPythonImages(destDir) {
 	fs.mkdirSync(destDir, { recursive: true });

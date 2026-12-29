@@ -14,12 +14,18 @@
  * 3. Copy NTK's firmware onto CIRCUITPY, code.py last, never touching
  *    settings.toml (the board's WiFi and name).
  *
+ * A board with no USB drive - a XIAO ESP32-C6, or a XIAO ESP32-S3 that has
+ * never had CircuitPython - is set up over USB serial instead
+ * (runSerial): esptool-js writes CircuitPython's .bin (C6) or TinyUF2
+ * (S3, which then carries on through its BOOT drive), and the C6's files
+ * go through its REPL (utils/BoardSerial.js).
+ *
  * The file work is in the main process (server/boardSetup.js, through
  * window.ntkBoardSetup from server/preload.js); it also picks the port
  * navigator.serial.requestPort() gets. Each step shows while it runs, so
  * a slow step doesn't look stuck (docs/design-principles.md).
  */
-define(['jquery'], function($) {
+define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 	'use strict';
 
 	var api = window.ntkBoardSetup;
@@ -27,6 +33,9 @@ define(['jquery'], function($) {
 	var BOOT_WAIT_MS = 15000;          // the serial reset, before asking for the button
 	var BUTTON_WAIT_MS = 180000;       // someone pressing the button
 	var CIRCUITPY_WAIT_MS = 90000;     // CircuitPython starting after its .uf2
+	var REPL_WAIT_MS = 60000;          // a C6 starting CircuitPython after esptool (first start makes its file system)
+	var ESPRESSIF_VID = 0x303A;
+	var ESPTOOL_URL = '/esptool/esptool-bundle.js';
 	var pollTimer = null;
 	var running = false;
 	var cancelled = false;
@@ -67,11 +76,23 @@ define(['jquery'], function($) {
 
 	function poll() {
 		if(!$panel().length || running) { return; }
-		api.scan().then(function(state) {
+		api.scan().then(addWebSerialBoards).then(function(state) {
 			if(!running && $panel().length) { showFound(state); }
 		}, function() {}).then(function() {
 			if($panel().length && !running) { pollTimer = setTimeout(poll, POLL_MS); }
 		});
+	}
+
+	// On Windows, boards with no drive are found with Web Serial (a Mac
+	// finds them in server/boardSetup.js, without Web Serial).
+	function addWebSerialBoards(state) {
+		if(state.platform !== 'win32' || !navigator.serial) { return state; }
+		return navigator.serial.getPorts().then(function(ports) {
+			ports.forEach(function(p) {
+				if(p.getInfo().usbVendorId === ESPRESSIF_VID) { state.boards.push({ kind: 'SERIAL', root: '', label: 'USB serial' }); }
+			});
+			return state;
+		}, function() { return state; });
 	}
 
 	// What's plugged in, and what Update would do. Redrawn only when it
@@ -87,7 +108,7 @@ define(['jquery'], function($) {
 		}
 		else if(boards.length === 0) {
 			html = '<p>Plug in your board with a USB cable that carries data (some cables only charge).</p>' +
-				'<p class="ntkUpdateHow">For a XIAO ESP32-S3 or a Pico 2 W. A XIAO ESP32-C6, or a new XIAO ESP32-S3 that has never had CircuitPython, still needs load_board.py from NTK\'s CircuitPython folder.</p>';
+				'<p class="ntkUpdateHow">For a XIAO ESP32-S3, XIAO ESP32-C6 or Pico 2 W - new, or already set up.</p>';
 		}
 		else if(boards.length > 1) {
 			html = '<p>' + boards.length + ' boards are plugged in (' + boards.map(function(b) { return esc(b.label); }).join(', ') +
@@ -101,6 +122,14 @@ define(['jquery'], function($) {
 	}
 
 	function describe(b, state) {
+		if(b.kind === 'SERIAL') {
+			return '<table class="ntkBoardSetupTable"><tr><th>Board</th><td>on USB serial <span class="ntkBoardSetupDim">(' + esc(b.label) + ')</span></td></tr></table>' +
+				'<p>A board with no USB drive: a XIAO ESP32-C6, or a XIAO ESP32-S3 that has never had CircuitPython. NTK checks which it is, then installs CircuitPython ' +
+				esc(state.circuitPython) + ' and NTK\'s firmware ' + esc(shortBuild(state.bundled.XIAO)) + ' over USB. WiFi settings already on the board are kept.</p>' +
+				(state.platform === 'darwin' ? '<p class="ntkUpdateHow">macOS may ask whether NTK can use Bluetooth: NTK only uses USB here, so either answer is fine.</p>' : '') +
+				'<ol class="ntkBoardSetupSteps"></ol>' +
+				'<div class="ntkUpdateButtons"><button type="button" class="ntkUpdateDownload ntkBoardSetupGo">Set Up This Board</button></div>';
+		}
 		if(!b.folder) {
 			return '<p>' + esc(b.label) + ' is ' + esc(b.name) + ', which NTK has no firmware for. NTK supports the XIAO ESP32-S3 and the Pico 2 W here.</p>';
 		}
@@ -197,6 +226,7 @@ define(['jquery'], function($) {
 			$(this).prop('disabled', true);
 			if(copying) { api.cancelCopy(); }
 		});
+		if(board.kind === 'SERIAL') { return runSerial(state); }
 		var firmwareOnly = board.kind === 'CIRCUITPY' && board.circuitPythonCurrent;
 		var chain = Promise.resolve(board);
 
@@ -217,7 +247,14 @@ define(['jquery'], function($) {
 			});
 		}
 		if(!firmwareOnly) {
-			chain = chain.then(function(boot) {
+			chain = chain.then(function(boot) { return installStep(boot, folder, state); });
+		}
+		finishChain(chain.then(function(cp) { return copyStep(cp, folder); }), folder);
+	}
+
+	// CircuitPython's .uf2 onto a BOOT drive; resolves with the CIRCUITPY board.
+	function installStep(boot, folder, state) {
+		return Promise.resolve().then(function() {
 				if(cancelled) { throw new Error('cancelled'); }
 				var s = step('Installing CircuitPython ' + state.circuitPython + '…');
 				cancelable(false);
@@ -231,8 +268,11 @@ define(['jquery'], function($) {
 					return cp;
 				});
 			});
-		}
-		chain.then(function(cp) {
+	}
+
+	// NTK's firmware onto a CIRCUITPY drive.
+	function copyStep(cp, folder) {
+		return Promise.resolve().then(function() {
 			if(cancelled) { throw new Error('cancelled'); }
 			copying = true;
 			var s = step('Copying NTK\'s firmware…');
@@ -248,10 +288,16 @@ define(['jquery'], function($) {
 				s.done('NTK firmware ' + shortBuild(r.firmware) + ' copied (' + r.files + ' files' + (r.unchanged ? ', ' + r.unchanged + ' already there' : '') + (r.removed.length ? ', removed ' + r.removed.join(', ') : '') + ').');
 				return cp;
 			});
-		}).then(function(cp) {
+		});
+	}
+
+	// The end of every route: Done, or what stopped it.
+	function finishChain(chain, folder) {
+		chain.then(function(cp) {
 			step(cp.hasSettings ?
 				'Done. The board restarts and joins WiFi as before; NTK reconnects to it by itself.' :
-				'Done. The board has no WiFi settings yet: copy settings-example.toml to settings.toml on its drive and fill it in, or use load_board.py.', 'done');
+				(cp.serial ? 'Done. The board has no WiFi settings yet: add them with load_board.py --settings from NTK\'s CircuitPython folder.' :
+					'Done. The board has no WiFi settings yet: copy settings-example.toml to settings.toml on its drive and fill it in, or use load_board.py.'), 'done');
 			finish('Close');
 		}).catch(function(err) {
 			$panel().find('.ntkBoardSetupBar').remove();
@@ -267,6 +313,196 @@ define(['jquery'], function($) {
 			}
 			else if(err && err.message !== 'stopped') { step('Stopped: ' + (err.message || err), 'failed'); }
 			stopped();
+		});
+	}
+
+	// --- boards with no drive (utils/BoardSerial.js)
+
+	// esptool-js is an ES module; r.js can't read import(), so it's hidden from it.
+	function loadEsptool() {
+		return (new Function('u', 'return import(u)'))(ESPTOOL_URL);
+	}
+
+	// The board's Espressif port, once it has been chosen (after a restart
+	// the port is a new object; getPorts gives it back without asking).
+	function espressifPort() {
+		return navigator.serial.getPorts().then(function(ports) {
+			return ports.filter(function(p) { return p.getInfo().usbVendorId === ESPRESSIF_VID; })[0] || null;
+		});
+	}
+
+	// Opens the board's REPL, waiting up to ms for CircuitPython to answer.
+	// Resolves an open BoardSerial.Board, or null.
+	function openRepl(ms) {
+		var end = Date.now() + ms;
+		return (function attempt() {
+			if(cancelled) { return Promise.reject(new Error('cancelled')); }
+			return espressifPort().then(function(port) {
+				if(!port) { return null; }
+				var b = new BoardSerial.Board(port);
+				return b.open().then(function() { return b.enterRaw(2); }).then(function(ok) {
+					if(ok) { return b; }
+					return b.close().then(function() { return null; });
+				}, function() { return b.close().then(function() { return null; }); });
+			}).then(function(b) {
+				if(b || Date.now() > end) { return b; }
+				return sleep(1500).then(attempt);
+			});
+		})();
+	}
+
+	// Writes an image at 0x0 with esptool-js, with the progress bar.
+	// Resolves the chip's name. chooseImage(chip) says which image
+	// (server/boardSetup.js SERIAL_IMAGES), or null to write nothing.
+	function esptoolWrite(port, chooseImage, s) {
+		var transport, loader;
+		var terminal = { clean: function() {}, writeLine: function() {}, write: function() {} };
+		return loadEsptool().then(function(esptool) {
+			transport = new esptool.Transport(port, false);
+			loader = new esptool.ESPLoader({ transport: transport, baudrate: 460800, terminal: terminal });
+			return loader.main();
+		}).then(function(chip) {
+			return Promise.resolve(chooseImage(chip)).then(function(which) {
+				if(!which) { return chip; }
+				cancelable(false);
+				return api.serialImage(which).then(function(data) {
+					var $bar = $('<progress class="ntkBoardSetupBar" max="1" value="0"></progress>');
+					$panel().find('.ntkBoardSetupSteps').after($bar);
+					return loader.writeFlash({
+						fileArray: [{ data: data, address: 0 }], flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep',
+						eraseAll: false, compress: true,
+						reportProgress: function(index, written, total) { $bar.attr('max', total).val(written); },
+					}).then(function() { $bar.remove(); return loader.after('hard_reset'); });
+				}).then(function() { cancelable(true); return chip; });
+			});
+		}).then(function(chip) {
+			return transport.disconnect().catch(function() {}).then(function() { return chip; });
+		}, function(err) {
+			var t = transport ? transport.disconnect().catch(function() {}) : Promise.resolve();
+			return t.then(function() { throw err; });
+		});
+	}
+
+	// A question in the steps, with Continue and Cancel; resolves when continued.
+	function ask(text, label) {
+		var s = step(text, 'ask');
+		return new Promise(function(resolve, reject) {
+			var $go = $('<button type="button" class="ntkUpdateDownload ntkBoardSetupAsk">' + esc(label) + '</button>');
+			$panel().find('.ntkBoardSetupGo').hide().after($go);
+			var stop = setInterval(function() { if(cancelled) { done(); reject(new Error('cancelled')); } }, 200);
+			function done() { clearInterval(stop); $go.remove(); $panel().find('.ntkBoardSetupGo').show(); }
+			$go.on('click', function() { done(); s.done(); resolve(); });
+		});
+	}
+
+	function runSerial(state) {
+		var info = null;
+		var s = step('Connecting to the board over USB…');
+		var chain = api.wantPort('espressif').then(function() {
+			return navigator.serial.requestPort();
+		}).then(null, function() {
+			s.fail('NTK couldn\'t open the board\'s USB serial port. Close anything else using it (Thonny, a serial monitor), unplug the board, plug it back in, and try again.');
+			throw new Error('stopped');
+		}).then(function() {
+			s.say('Checking what is on the board…');
+			return openRepl(3000);
+		}).then(function(b) {
+			if(!b) { return null; }
+			return b.start().then(function() { return b.identify(); }).then(function(i) {
+				return b.close().then(function() { return i; });
+			}, function() { return b.close().then(function() { return null; }); });
+		}).then(function(i) {
+			info = i;
+			s.done(i ? 'CircuitPython ' + i.circuitPython + ' on ' + i.boardId + '.' : 'No CircuitPython on the board yet.');
+			var c6Current = i && /xiao_esp32c6/.test(i.boardId) && i.circuitPython === state.circuitPython;
+			if(c6Current) { return 'c6-current'; }
+			if(i && !/xiao_esp32c6/.test(i.boardId)) {
+				throw new Error('This board runs CircuitPython for ' + i.boardId + ', which NTK has no firmware for.');
+			}
+			var w = step('Installing CircuitPython ' + state.circuitPython + '…');
+			return espressifPort().then(function(port) {
+				return esptoolWrite(port, function(chip) {
+					if(/ESP32-C6/.test(chip)) { return 'c6'; }
+					if(/ESP32-S3/.test(chip)) {
+						w.say('This is a XIAO ESP32-S3 with no CircuitPython.');
+						return null;
+					}
+					throw new Error('This is an ' + chip + ', which NTK has no firmware for.');
+				});
+			}).then(function(chip) {
+				if(/ESP32-S3/.test(chip)) { w.done(); return 's3'; }
+				w.done('CircuitPython ' + state.circuitPython + ' installed.');
+				return 'c6';
+			});
+		});
+
+		// A new S3: TinyUF2 once, then its BOOT drive takes over.
+		chain = chain.then(function(kind) {
+			if(kind !== 's3') { return kind; }
+			return ask('NTK installs the S3\'s TinyUF2 bootloader first, which gives it a BOOT drive. This replaces whatever program is on it now.', 'Install TinyUF2').then(function() {
+				var t = step('Installing TinyUF2…');
+				return espressifPort().then(function(port) {
+					return esptoolWrite(port, function() { return 'tinyuf2'; });
+				}).then(function() {
+					t.say('Installing TinyUF2… waiting for the BOOT drive');
+					return waitForDrive('BOOT', 'XIAO', 30000);
+				}).then(function(boot) {
+					if(!boot) { t.fail('No BOOT drive appeared. Press the board\'s R button, then run Set Up Board again.'); throw new Error('stopped'); }
+					t.done('TinyUF2 installed.');
+					return installStep(boot, 'XIAO', state).then(function(cp) { return copyStep(cp, 'XIAO'); });
+				});
+			});
+		});
+
+		// A C6: its files through the REPL.
+		finishChain(chain.then(function(kind) {
+			if(kind !== 'c6' && kind !== 'c6-current') { return kind; }
+			return copyOverSerial(info, state);
+		}), 'XIAO');
+	}
+
+	function copyOverSerial(info, state) {
+		var s = step('Waiting for CircuitPython to start…');
+		var board;
+		return openRepl(REPL_WAIT_MS).then(function(b) {
+			if(!b) { s.fail('CircuitPython didn\'t answer. Unplug the board, plug it back in, and run Set Up Board again.'); throw new Error('stopped'); }
+			board = b;
+			return b.start().then(function() { return b.identify(); });
+		}).then(function(i) {
+			info = i;
+			s.done('CircuitPython ' + i.circuitPython + ' is running.');
+			return api.firmwareFiles('XIAO');
+		}).then(function(fw) {
+			copying = true;
+			var c = step('Copying NTK\'s firmware…');
+			var $bar = $('<progress class="ntkBoardSetupBar" max="' + fw.files.length + '" value="0"></progress>');
+			$panel().find('.ntkBoardSetupSteps').after($bar);
+			var n = 0, unchanged = 0;
+			return (function next() {
+				if(n >= fw.files.length) { return Promise.resolve(); }
+				if(cancelled && n > 0) { throw new Error('cancelled'); }
+				var f = fw.files[n];
+				return board.writeFile(f.path, f.data).then(function(wrote) {
+					if(!wrote) { unchanged++; }
+					n++;
+					c.say('Copying NTK\'s firmware… ' + n + ' of ' + fw.files.length + ' files');
+					$bar.val(n);
+					return next();
+				});
+			})().then(function() {
+				var shadows = fw.files.filter(function(f) { return /\.mpy$/.test(f.path) && f.path.indexOf('/') === -1; })
+					.map(function(f) { return '/' + f.path.replace(/\.mpy$/, '.py'); });
+				return board.remove(shadows.concat(['/settings.toml.example']));
+			}).then(function(removed) {
+				copying = false;
+				$bar.remove();
+				c.done('NTK firmware ' + shortBuild(fw.firmware) + ' copied (' + fw.files.length + ' files' + (unchanged ? ', ' + unchanged + ' already there' : '') + (removed.length ? ', removed ' + removed.join(', ') : '') + ').');
+				return board.reset();
+			});
+		}).then(function() {
+			return board.close().then(function() { return { hasSettings: info.hasSettings, serial: true }; });
+		}, function(err) {
+			return (board ? board.close() : Promise.resolve()).then(function() { throw err; });
 		});
 	}
 

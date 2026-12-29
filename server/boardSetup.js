@@ -28,6 +28,17 @@ const BOARDS = [
 	{ key: 'xiaoesp32s3', folder: 'XIAO', name: 'XIAO ESP32-S3', uf2: 'adafruit-circuitpython-seeed_xiao_esp32_s3_sense-en_US-' + CP_VERSION + '.uf2', bootHelp: 'double-press its R (reset) button' },
 	{ key: 'pico2w', folder: 'Pico 2 W', name: 'Pico 2 W', uf2: 'adafruit-circuitpython-raspberry_pi_pico2_w-en_US-' + CP_VERSION + '.uf2', bootHelp: 'unplug it, then hold its BOOTSEL button while plugging it back in' },
 ];
+// Boards with no BOOT drive, set up over USB serial by the page with
+// esptool-js (they show up with Espressif's own vendor ID, 0x303A): a
+// XIAO ESP32-C6 gets CircuitPython's .bin at 0x0; a XIAO ESP32-S3 with
+// no CircuitPython (new, or erased) gets TinyUF2 once, then its BOOT
+// drive takes the .uf2 like any other S3.
+const SERIAL_IMAGES = {
+	c6: 'adafruit-circuitpython-seeed_xiao_esp32c6-en_US-' + CP_VERSION + '.bin',
+	tinyuf2: 'tinyuf2-seeed_xiao_esp32s3-0.35.0-combined.bin',
+};
+const ESPRESSIF_VID = 0x303A;
+
 // Never copied from the bundle: readme.md is for people, and the board's
 // own settings.toml holds its WiFi and name.
 const SKIP_FILES = ['readme.md', 'settings.toml'];
@@ -101,6 +112,24 @@ function driveRoots() {
 	} catch (e) { return []; }
 }
 
+// Espressif USB serial devices on a Mac (ioreg; the page finds them with
+// Web Serial on Windows - asking Web Serial on a Mac can bring up a
+// Bluetooth question, so not just to look).
+function macEspressifDevices() {
+	if (process.platform !== 'darwin') return [];
+	let out;
+	try {
+		out = execFileSync('ioreg', ['-r', '-c', 'IOUSBHostDevice', '-l', '-w0'], { encoding: 'utf8', timeout: 5000 });
+	} catch (e) { return []; }
+	const found = [];
+	for (const block of out.split(/\n(?=\+-o )/)) {
+		if (parseInt((block.match(/"idVendor" = (\d+)/) || [])[1], 10) !== ESPRESSIF_VID) continue;
+		const dev = (block.match(/"IOCalloutDevice" = "([^"]+)"/) || [])[1];
+		found.push({ kind: 'SERIAL', root: dev || '', label: dev ? path.basename(dev) : 'USB serial' });
+	}
+	return found;
+}
+
 // Every board drive plugged in, with what's on it.
 function scan() {
 	const boards = [];
@@ -115,7 +144,9 @@ function scan() {
 				boardId: id, folder: b && b.folder, name: b ? b.name : (id || 'an unknown board'),
 				circuitPython: cp, circuitPythonCurrent: cp === CP_VERSION,
 				firmware: firmwareStamp(readText(path.join(root, 'code.py'))),
-				hasSettings: fs.existsSync(path.join(root, 'settings.toml')),
+				// WiFi settings, not just the file: CircuitPython makes an
+				// empty settings.toml on a new board.
+				hasSettings: /WIFI_SSID/.test(readText(path.join(root, 'settings.toml')) || ''),
 				bootHelp: b && b.bootHelp,
 			});
 			continue;
@@ -132,7 +163,8 @@ function scan() {
 	for (const b of BOARDS) {
 		bundled[b.folder] = firmwareStamp(readText(path.join(dir, b.folder, 'code.py')));
 	}
-	return { boards: boards, bundled: bundled, circuitPython: CP_VERSION, firmwareFound: fs.existsSync(dir) };
+	return { boards: boards.concat(macEspressifDevices()), bundled: bundled, circuitPython: CP_VERSION,
+		firmwareFound: fs.existsSync(dir), platform: process.platform };
 }
 
 // Async throughout: NTK's server runs in this process too, so a
@@ -241,6 +273,26 @@ async function copyFirmware(root, folder, progress) {
 	return { files: files.length, unchanged: skipped, removed: removed, firmware: firmwareStamp(readText(path.join(src, 'code.py'))) };
 }
 
+// The firmware files for the page to copy over serial: code.py last,
+// settings.toml and readme.md left out (as copyFirmware).
+async function firmwareFiles(folder) {
+	const src = path.join(firmwareDir(), folder);
+	let files = walk(src, src).sort();
+	files = files.filter((f) => f !== 'code.py').concat(['code.py']);
+	const out = [];
+	for (const f of files) out.push({ path: f.split(path.sep).join('/'), data: new Uint8Array(await fsp.readFile(path.join(src, f))) });
+	return { files: out, firmware: firmwareStamp(readText(path.join(src, 'code.py'))) };
+}
+
+// An image for esptool-js (SERIAL_IMAGES).
+async function serialImage(which) {
+	const name = SERIAL_IMAGES[which];
+	if (!name) throw new Error('No such image');
+	const file = path.join(firmwareDir(), 'images', name);
+	if (!fs.existsSync(file)) throw new Error('Missing from NTK: ' + name);
+	return new Uint8Array(await fsp.readFile(file));
+}
+
 // USB vendor IDs of a board running CircuitPython: Seeed (XIAO S3),
 // Adafruit (Pico 2 W), Raspberry Pi.
 const CIRCUITPY_VIDS = [0x2886, 0x239A, 0x2E8A];
@@ -305,11 +357,13 @@ function attach(ipcMain, win) {
 		callback(port ? port.portId : '');
 	});
 	// A new main window (the Mac reopening one) attaches again.
-	['board-setup-scan', 'board-setup-cancel', 'board-setup-reset', 'board-setup-want-port', 'board-setup-install', 'board-setup-copy'].forEach((n) => ipcMain.removeHandler(n));
+	['board-setup-scan', 'board-setup-files', 'board-setup-image', 'board-setup-cancel', 'board-setup-reset', 'board-setup-want-port', 'board-setup-install', 'board-setup-copy'].forEach((n) => ipcMain.removeHandler(n));
 	ipcMain.handle('board-setup-scan', () => scan());
+	ipcMain.handle('board-setup-files', (e, folder) => firmwareFiles(folder));
+	ipcMain.handle('board-setup-image', (e, which) => serialImage(which));
 	ipcMain.handle('board-setup-cancel', () => { copyCancelled = true; return true; });
 	ipcMain.handle('board-setup-reset', () => resetToBoot());
-	ipcMain.handle('board-setup-want-port', (e, kind) => { want = kind === 'circuitpython' ? CIRCUITPY_VIDS : []; return true; });
+	ipcMain.handle('board-setup-want-port', (e, kind) => { want = kind === 'circuitpython' ? CIRCUITPY_VIDS : kind === 'espressif' ? [ESPRESSIF_VID] : []; return true; });
 	ipcMain.handle('board-setup-install', (e, root, folder) => installCircuitPython(root, folder));
 	ipcMain.handle('board-setup-copy', (e, root, folder) => copyFirmware(root, folder, (n, total, file) => {
 		if (!e.sender.isDestroyed()) e.sender.send('board-setup-progress', { n: n, total: total, file: file });
