@@ -266,7 +266,10 @@ function compileFirmware(destDir, keep) {
 	for (const file of fs.readdirSync(destDir)) {
 		if (!file.endsWith('.py') || keep.includes(file)) continue;
 		const src = path.join(destDir, file);
-		execFileSync(MPY_CROSS, ['-o', src.replace(/\.py$/, '.mpy'), src], { stdio: 'inherit' });
+		// -s: tracebacks on the board name the file, not the folder it
+		// was built in (they showed /private/tmp/... - Windows spike,
+		// 2026-12-29).
+		execFileSync(MPY_CROSS, ['-s', file, '-o', src.replace(/\.py$/, '.mpy'), src], { stdio: 'inherit' });
 		fs.unlinkSync(src);
 	}
 }
