@@ -2,7 +2,7 @@
 
 **Device > Set Up Board…** puts CircuitPython and NTK's firmware on a board, gives it your WiFi and a name, and points NTK at it - one window, no other tools. Use it for a new board and to update a board after you update NTK.
 
-![The Set Up Board window](images/set-up-board.png)
+<img src="images/set-up-board.png" width="496" alt="The Set Up Board window with a XIAO ESP32-S3 found: its CircuitPython, NTK firmware and WiFi settings, and the button that updates it">
 
 ## Contents
 
@@ -49,6 +49,8 @@ Plug in the board and open Set Up Board. What happens depends on the board:
 - **XIAO ESP32-C6** - it has no USB drive, so the window shows **on USB serial**. Click **Set Up This Board**: NTK installs CircuitPython over USB (under a minute), waits for it to start, then copies NTK's firmware through the board's serial port.
 - **XIAO ESP32-S3 that has never had CircuitPython** - it also shows **on USB serial**. NTK first installs the S3's TinyUF2 bootloader, which gives it a BOOT drive, then carries on like any S3. TinyUF2 replaces whatever program was on the board, so NTK asks first.
 
+<img src="images/set-up-board-serial.png" width="496" alt="The Set Up Board window with a board on USB serial: a XIAO ESP32-C6, or a XIAO ESP32-S3 that has never had CircuitPython, and the Set Up This Board button">
+
 On a Mac, a board on USB serial can make macOS ask whether NTK may use Bluetooth. NTK only uses USB here: either answer is fine.
 
 ## WiFi and the board name
@@ -58,6 +60,8 @@ After the firmware, a board with no WiFi settings gets a form:
 - **Network** - your WiFi's name. The board's WiFi is 2.4 GHz only, and your computer must be on the same network.
 - **Password** - the eye button shows what you typed.
 - **Board name** - how NTK finds the board on the network, as `name.local`. Give each board its own: `ntk-01`, `ntk-02` and so on.
+
+<img src="images/set-up-board-wifi.png" width="496" alt="The WiFi form in Set Up Board: network, password with its show button, and board name, with the Save to the Board button">
 
 **Save to the Board** writes them to the board's `settings.toml`, and the window waits for the board to join your WiFi. A board that already has WiFi shows its network and name instead, with **Change WiFi…** to change them.
 
