@@ -79,7 +79,9 @@ A throwaway Electron app (scratchpad, not in the repo) driven from the Mac with 
 - **NTK's "can't run from a shared folder" warning** works.
 - **Standard (non-admin) user:** yes - board drives, Web Serial REPL, the serial reset into BOOT, the `.uf2` install and the firmware copy all work with no admin rights and no prompt. (esptool-js wasn't rerun: the S3 already had CircuitPython; it uses the same Web Serial port.) Expect the port to vanish when a board resets: treat that as the reset working, not an error.
 
-**Spike done.** Every Set Up Board step works on Windows from inside Electron, without Python or a native serial module.
+- **A raw (erased) XIAO C6, all from Windows:** yes. esptool-js wrote CircuitPython's `.bin` at 0x0 in 8 s, no button press, verified. Then a JS port of `load_board.py`'s raw-REPL copy (raw-paste, 1 KB base64 blocks, CRC-32 check per file) wrote 47 files in 36 s (6.5 KB/s) plus `settings.toml`, and a `microcontroller.reset()`; the board joined WiFi as ntk-09. Opening the C6's port resets it (its USB serial chip), so read its start-up from the first byte.
+
+**Spike done.** Every Set Up Board step works on Windows from inside Electron, without Python or a native serial module - the C6 included.
 - **Found for NTK itself:** tracebacks from the compiled firmware name the build machine's folder (`/private/tmp/.../ntk_firmata_main.py`): packaging should pass `mpy-cross` the bare file name (`-s`).
 
 So far Web Serial makes serial on Windows possible without the native module - the reason the C6 and the serial reset were left out may be gone.
