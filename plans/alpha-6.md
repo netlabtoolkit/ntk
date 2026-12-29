@@ -62,7 +62,7 @@ Before building Set Up Board, since the answers could change its design. Throwaw
 - **Locked-down PCs:** does it work without admin rights?
 - **Web Serial in NTK (added 2026-12-28):** the Windows build has no serial because the `serialport` package needs a native module that can't be cross-built from the Mac; Chromium's built-in Web Serial (`navigator.serial`, with Electron's `select-serial-port` handler) needs none. Can NTK open a board's serial port that way on Windows - list ports, open one, read the REPL, send Ctrl-C? If yes, it can carry esptool-js (the S3's TinyUF2 step, on both systems), the serial reset into the BOOT drive, and later the C6 in Set Up Board. About an hour.
 
-Use a real PC if possible: a virtual machine can handle USB differently when a board restarts.
+**Parallels first (Phil, 2026-12-28):** run the spike in the Windows 11 VM on the Mac, with Parallels set to connect new USB devices to Windows. It's real Windows for drives, write caching, SmartScreen and Defender, a standard user account and Web Serial. Its weak spot is a board restarting: the board comes back as a new USB device (CircuitPython, BOOT drive, ROM bootloader), which Parallels may hand to the Mac or ask about - and it's Windows on Arm, running NTK's x64 build under emulation. What works there will almost certainly work on a PC; a step that fails only at a restart is checked on a real PC before it counts as a no.
 
 ## Set Up Board
 
