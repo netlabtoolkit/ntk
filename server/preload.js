@@ -151,6 +151,12 @@ contextBridge.exposeInMainWorld('ntkBoardSetup', {
 	copyFirmware: function(root, folder) { return ipcRenderer.invoke('board-setup-copy', root, folder); },
 	// Stops a copy after the file it's on.
 	cancelCopy: function() { return ipcRenderer.invoke('board-setup-cancel'); },
+	// The WiFi form: a drive board's settings.toml, the example file, and
+	// waiting for <name>.local to answer on WiFi.
+	readSettings: function(root) { return ipcRenderer.invoke('board-setup-settings-read', root); },
+	writeSettings: function(root, text) { return ipcRenderer.invoke('board-setup-settings-write', root, text); },
+	exampleSettings: function() { return ipcRenderer.invoke('board-setup-example'); },
+	findBoard: function(hostname, ms) { return ipcRenderer.invoke('board-setup-find', hostname, ms); },
 	// For boards set up over serial (a XIAO ESP32-C6): the firmware files,
 	// and CircuitPython's .bin or TinyUF2 for esptool-js.
 	firmwareFiles: function(folder) { return ipcRenderer.invoke('board-setup-files', folder); },

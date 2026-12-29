@@ -48,7 +48,9 @@ define([], function() {
 		'def _wifi():',
 		'    try:',
 		'        with open("/settings.toml") as f:',
-		'            return "WIFI_SSID" in f.read()',
+		'            t = f.read()',
+		'        i = t.find("NTK_WIFI_SSID")',
+		'        return i >= 0 and t[i:].split("\\n")[0].split("=", 1)[-1].strip().strip(\'"\') not in ("", "your-wifi-name")',
 		'    except OSError:',
 		'        return False',
 		''
@@ -291,6 +293,22 @@ define([], function() {
 				return true;
 			});
 		});
+	};
+
+	// A text file from the board, or null.
+	Board.prototype.readText = function(rel) {
+		return this.run('try:\n    with open(' + py('/' + rel) + ', "rb") as f:\n        print(binascii.b2a_base64(f.read()).decode(), end="")\nexcept OSError:\n    print("NONE")')
+			.then(function(out) {
+				out = out.replace(/\s+/g, '');
+				if(out === 'NONE') { return null; }
+				var bin = atob(out), bytes = new Uint8Array(bin.length);
+				for(var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+				return dec.decode(bytes);
+			});
+	};
+
+	Board.prototype.writeText = function(rel, text) {
+		return this.writeFile(rel, enc.encode(text));
 	};
 
 	Board.prototype.remove = function(paths) {

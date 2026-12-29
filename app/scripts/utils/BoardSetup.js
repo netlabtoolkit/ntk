@@ -294,11 +294,9 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 	// The end of every route: Done, or what stopped it.
 	function finishChain(chain, folder) {
 		chain.then(function(cp) {
-			step(cp.hasSettings ?
-				'Done. The board restarts and joins WiFi as before; NTK reconnects to it by itself.' :
-				(cp.serial ? 'Done. The board has no WiFi settings yet: add them with load_board.py --settings from NTK\'s CircuitPython folder.' :
-					'Done. The board has no WiFi settings yet: copy settings-example.toml to settings.toml on its drive and fill it in, or use load_board.py.'), 'done');
+			step('CircuitPython and NTK\'s firmware are on the board.', 'done');
 			finish('Close');
+			return wifiSection(cp);
 		}).catch(function(err) {
 			$panel().find('.ntkBoardSetupBar').remove();
 			if(err && /cancelled/.test(err.message) && copying) {
@@ -528,6 +526,156 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 		$panel().find('.ntkBoardSetupCancel').remove();
 		$panel().removeClass('ntkBoardSetupRunning').find('.ntkBoardSetupGo').prop('disabled', false).text(label)
 			.off('click').on('click', close);
+	}
+
+	// --- WiFi and the board's name (settings.toml)
+
+	// The show-password eye; struck through while the password shows.
+	var EYE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+		'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line class="ntkWifiSlash" x1="3" y1="3" x2="21" y2="21"/></svg>';
+
+	// settings.toml is flat KEY = "value" lines (load_board.py's toml_set).
+	function tomlGet(text, key) {
+		var m = new RegExp('^\\s*' + key + '\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"', 'm').exec(text || '');
+		return m ? m[1].replace(/\\(.)/g, '$1') : '';
+	}
+	function tomlSet(text, key, value) {
+		var line = key + ' = "' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+		var re = new RegExp('^\\s*#?\\s*' + key + '\\s*=.*$', 'm');
+		if(re.test(text)) { return text.replace(re, function() { return line; }); }
+		if(text && !/\n$/.test(text)) { text += '\n'; }
+		return text + line + '\n';
+	}
+	function hasWifi(text) {
+		var ssid = tomlGet(text, 'NTK_WIFI_SSID');
+		return !!ssid && ssid !== 'your-wifi-name';
+	}
+
+	// Reads and writes the board's settings.toml, by drive or over serial.
+	function settingsIO(cp) {
+		if(!cp.serial) {
+			return {
+				read: function() { return api.readSettings(cp.root); },
+				write: function(text) { return api.writeSettings(cp.root, text); },   // CircuitPython restarts code.py by itself
+			};
+		}
+		var withRepl = function(fn) {
+			return openRepl(REPL_WAIT_MS).then(function(b) {
+				if(!b) { throw new Error('The board\'s REPL didn\'t answer'); }
+				return b.start().then(function() { return fn(b); }).then(function(r) {
+					return b.close().then(function() { return r; });
+				}, function(e) { return b.close().then(function() { throw e; }); });
+			});
+		};
+		return {
+			read: function() { return withRepl(function(b) { return b.readText('settings.toml'); }); },
+			write: function(text) { return withRepl(function(b) { return b.writeText('settings.toml', text).then(function() { return b.reset(); }); }); },
+		};
+	}
+
+	// After the firmware: the board's WiFi. No WiFi yet: the form. WiFi
+	// already set: say which, offer to change it, and watch the board
+	// come back on WiFi.
+	function wifiSection(cp) {
+		var io = settingsIO(cp);
+		var $box = $('<div class="ntkBoardSetupWifi"></div>');
+		$panel().find('.ntkBoardSetupSteps').after($box);
+		return io.read().then(function(text) {
+			text = text || '';
+			if(hasWifi(text)) {
+				var host = tomlGet(text, 'NTK_MDNS_HOSTNAME') || 'ntk-01';
+				$box.html('<p>WiFi: <b>' + esc(tomlGet(text, 'NTK_WIFI_SSID')) + '</b>, board name <b>' + esc(host) + '.local</b> ' +
+					'<button type="button" class="ntkUpdateLater ntkBoardSetupChangeWifi">Change WiFi…</button></p>');
+				$box.find('.ntkBoardSetupChangeWifi').on('click', function() { showWifiForm($box, io, text); });
+				return watchBoard(host);
+			}
+			showWifiForm($box, io, text);
+		}, function(err) {
+			$box.html('<p>Couldn\'t read the board\'s WiFi settings (' + esc(err.message || err) + ').</p>');
+		});
+	}
+
+	function showWifiForm($box, io, text) {
+		var ssid = tomlGet(text, 'NTK_WIFI_SSID');
+		if(ssid === 'your-wifi-name') { ssid = ''; }
+		var had = hasWifi(text);
+		var host = tomlGet(text, 'NTK_MDNS_HOSTNAME') || 'ntk-01';
+		$box.html('<p><b>WiFi for the board</b> - your computer must be on the same network. The board\'s WiFi is 2.4 GHz only.</p>' +
+			'<table class="ntkBoardSetupTable ntkBoardSetupForm">' +
+			'<tr><th>Network</th><td><input type="text" class="ntkWifiSsid" spellcheck="false" autocomplete="off"></td></tr>' +
+			'<tr><th>Password</th><td><input type="password" class="ntkWifiPassword" autocomplete="off"' + (had ? ' placeholder="unchanged"' : '') + '>' +
+			'<button type="button" class="ntkWifiShow" title="Show password" aria-label="Show password">' + EYE + '</button></td></tr>' +
+			'<tr><th>Board name</th><td><input type="text" class="ntkWifiHost" spellcheck="false" autocomplete="off">.local</td></tr>' +
+			'</table>' +
+			'<p class="ntkUpdateHow">The board name is how NTK finds it: give each board its own (ntk-01, ntk-02…).</p>' +
+			'<div class="ntkUpdateButtons"><button type="button" class="ntkUpdateDownload ntkWifiSave">Save to the Board</button><span class="ntkWifiError"></span></div>');
+		$box.find('.ntkWifiSsid').val(ssid).trigger('focus');
+		$box.find('.ntkWifiShow').on('click', function() {
+			var $pw = $box.find('.ntkWifiPassword');
+			var show = $pw.attr('type') === 'password';
+			$pw.attr('type', show ? 'text' : 'password');
+			$(this).toggleClass('ntkWifiShowing', show).attr('title', show ? 'Hide password' : 'Show password').attr('aria-label', show ? 'Hide password' : 'Show password');
+		});
+		$box.find('.ntkWifiHost').val(host);
+		$panel().find('.ntkBoardSetupGo').hide();
+		$box.find('.ntkWifiSave').on('click', function() {
+			var newSsid = $.trim($box.find('.ntkWifiSsid').val());
+			var password = $box.find('.ntkWifiPassword').val();
+			var newHost = $.trim($box.find('.ntkWifiHost').val()).toLowerCase().replace(/\.local$/, '');
+			var error = !newSsid ? 'Type the WiFi network\'s name.' :
+				(!password && !had) ? 'Type the WiFi password.' :
+				!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(newHost) ? 'A board name has letters, numbers and dashes only.' : '';
+			if(error) { $box.find('.ntkWifiError').text(error); return; }
+			var t = text || '';
+			var base = t ? Promise.resolve(t) : api.exampleSettings();
+			$box.find('input, button').prop('disabled', true);
+			running = true;
+			base.then(function(t2) {
+				t2 = tomlSet(t2, 'NTK_WIFI_SSID', newSsid);
+				if(password || !had) { t2 = tomlSet(t2, 'NTK_WIFI_PASSWORD', password); }
+				t2 = tomlSet(t2, 'NTK_MDNS_HOSTNAME', newHost);
+				var s = step('Saving the WiFi settings…');
+				return io.write(t2).then(function() {
+					s.done('WiFi settings saved: ' + newSsid + ', ' + newHost + '.local.');
+					running = false;
+					$box.remove();
+					$panel().find('.ntkBoardSetupGo').show();
+					return watchBoard(newHost);
+				});
+			}).catch(function(err) {
+				running = false;
+				$box.find('input, button').prop('disabled', false);
+				$box.find('.ntkWifiError').text('Not saved: ' + (err.message || err));
+			});
+		});
+	}
+
+	// Waits for the board to answer on WiFi, then offers Use This Board.
+	function watchBoard(host) {
+		var s = step('Waiting for ' + host + '.local to join WiFi…');
+		return api.findBoard(host, 90000).then(function(address) {
+			if(!$panel().length) { return; }
+			if(!address) {
+				s.fail(host + '.local didn\'t answer within 90 seconds. Check the network name and password (Change WiFi), that the network is 2.4 GHz, and that this computer is on it.');
+				return;
+			}
+			s.done(host + '.local is on WiFi (' + address + ').');
+			var $use = $('<button type="button" class="ntkUpdateDownload ntkBoardSetupUse">Use This Board</button>');
+			$panel().find('.ntkBoardSetupGo').before($use).removeClass('ntkUpdateDownload').addClass('ntkUpdateLater');
+			$use.on('click', function() {
+				useBoard(host + '.local');
+				close();
+			});
+		});
+	}
+
+	// Points NTK's Device setting (the toolbar's Add Widgets panel) at the
+	// board, as if typed there; new widgets then use it.
+	function useBoard(server) {
+		var $type = $('.defaultDeviceType');
+		if($type.length && $type.val() !== 'network') { $type.val('network').trigger('change'); }
+		$('.defaultDevicePortInput').val(3030).trigger('change');
+		$('.defaultDeviceAddress').val(server).trigger('change');
 	}
 
 	return { open: open, close: close };

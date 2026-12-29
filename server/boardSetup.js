@@ -16,6 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 const fsp = fs.promises;
+const dns = require('dns');
+const net = require('net');
 const { execFile, execFileSync } = require('child_process');
 
 // The CircuitPython the bundled firmware is compiled for and tested on.
@@ -146,7 +148,7 @@ function scan() {
 				firmware: firmwareStamp(readText(path.join(root, 'code.py'))),
 				// WiFi settings, not just the file: CircuitPython makes an
 				// empty settings.toml on a new board.
-				hasSettings: /WIFI_SSID/.test(readText(path.join(root, 'settings.toml')) || ''),
+				hasSettings: /^\s*NTK_WIFI_SSID\s*=\s*"(?!your-wifi-name")[^"]+"/m.test(readText(path.join(root, 'settings.toml')) || ''),
 				bootHelp: b && b.bootHelp,
 			});
 			continue;
@@ -293,6 +295,44 @@ async function serialImage(which) {
 	return new Uint8Array(await fsp.readFile(file));
 }
 
+// A board's settings.toml (WiFi and name), for the page's WiFi form.
+// Returns null when there is none.
+async function readSettings(root) {
+	try { return await fsp.readFile(path.join(root, 'settings.toml'), 'utf8'); } catch (e) { return null; }
+}
+async function writeSettings(root, text) {
+	await writeSynced(path.join(root, 'settings.toml'), Buffer.from(text, 'utf8'));
+	return true;
+}
+// The bundle's settings-example.toml: the start of a new board's settings.
+function exampleSettings() {
+	return readText(path.join(firmwareDir(), 'XIAO', 'settings-example.toml')) || '';
+}
+
+// Waits for <hostname>.local to answer on NTK's board port (3030): the
+// board has joined WiFi and its firmware is running. Resolves its address,
+// or null after ms.
+function findBoard(hostname, ms) {
+	const end = Date.now() + ms;
+	const tryOnce = () => new Promise((resolve) => {
+		dns.lookup(hostname + '.local', { family: 4 }, (err, address) => {
+			if (err || !address) return resolve(null);
+			const sock = net.connect({ host: address, port: 3030, timeout: 2000 });
+			const done = (ok) => { sock.destroy(); resolve(ok ? address : null); };
+			sock.once('connect', () => done(true));
+			sock.once('timeout', () => done(false));
+			sock.once('error', () => done(false));
+		});
+	});
+	return (async function loop() {
+		for (;;) {
+			const address = await tryOnce();
+			if (address || Date.now() > end) return address;
+			await new Promise((r) => setTimeout(r, 2000));
+		}
+	})();
+}
+
 // USB vendor IDs of a board running CircuitPython: Seeed (XIAO S3),
 // Adafruit (Pico 2 W), Raspberry Pi.
 const CIRCUITPY_VIDS = [0x2886, 0x239A, 0x2E8A];
@@ -357,8 +397,12 @@ function attach(ipcMain, win) {
 		callback(port ? port.portId : '');
 	});
 	// A new main window (the Mac reopening one) attaches again.
-	['board-setup-scan', 'board-setup-files', 'board-setup-image', 'board-setup-cancel', 'board-setup-reset', 'board-setup-want-port', 'board-setup-install', 'board-setup-copy'].forEach((n) => ipcMain.removeHandler(n));
+	['board-setup-scan', 'board-setup-settings-read', 'board-setup-settings-write', 'board-setup-example', 'board-setup-find', 'board-setup-files', 'board-setup-image', 'board-setup-cancel', 'board-setup-reset', 'board-setup-want-port', 'board-setup-install', 'board-setup-copy'].forEach((n) => ipcMain.removeHandler(n));
 	ipcMain.handle('board-setup-scan', () => scan());
+	ipcMain.handle('board-setup-settings-read', (e, root) => readSettings(root));
+	ipcMain.handle('board-setup-settings-write', (e, root, text) => writeSettings(root, text));
+	ipcMain.handle('board-setup-example', () => exampleSettings());
+	ipcMain.handle('board-setup-find', (e, hostname, ms) => findBoard(hostname, ms));
 	ipcMain.handle('board-setup-files', (e, folder) => firmwareFiles(folder));
 	ipcMain.handle('board-setup-image', (e, which) => serialImage(which));
 	ipcMain.handle('board-setup-cancel', () => { copyCancelled = true; return true; });

@@ -733,6 +733,15 @@
 		li.ask { font-weight: bold; }
 	}
 	.ntkBoardSetupLast { margin-bottom: 8px; }
+	.ntkBoardSetupWifi { margin-top: 8px; }
+	.ntkBoardSetupForm input { width: 200px; font: inherit; padding: 2px 4px; }
+	.ntkBoardSetupForm .ntkWifiHost { width: 120px; }
+	.ntkWifiError { color: #c62828; }
+	.ntkWifiShow { border: none; background: none; color: #888; cursor: pointer; padding: 0 4px; vertical-align: middle; }
+	.ntkWifiShow:hover { color: inherit; }
+	.ntkWifiShow .ntkWifiSlash { display: none; }
+	.ntkWifiShow.ntkWifiShowing .ntkWifiSlash { display: inline; }
+	.ntkBoardSetupChangeWifi { margin-left: 8px; padding: 1px 8px; }
 	.ntkBoardSetupBar { display: block; width: 100%; height: 8px; margin: 2px 0 6px; accent-color: #1565c0; }
 	.ntkUpdateDownload { border: none; font: inherit; font-weight: bold; cursor: pointer; }
 	.ntkBoardSetupAsk { margin-right: 0; }
