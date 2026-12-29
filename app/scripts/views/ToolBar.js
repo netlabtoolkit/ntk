@@ -673,8 +673,13 @@ function( app, Backbone, Template, Widgets ) {
 			window.app.vent.trigger('ToolBar:savePatch');
 		},
 		clearPatch: function(e) {
-			// During Monitor, Clear stops Monitor first (Patcher's
-			// stopMonitorForNewPatch), as opening an example does.
+			// Blocked during Monitor, like Import: the canvas shows the
+			// board's patch (Phil, 2026-12-29 - it used to stop Monitor
+			// and clear).
+			if (window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit', e);
+				return;
+			}
 			if(!window.app.serverMode) {
 				window.app.vent.trigger('ToolBar:clearPatch');
 			}
