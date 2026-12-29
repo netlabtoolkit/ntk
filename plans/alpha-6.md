@@ -64,6 +64,21 @@ Before building Set Up Board, since the answers could change its design. Throwaw
 
 **Parallels first (Phil, 2026-12-28):** run the spike in the Windows 11 VM on the Mac, with Parallels set to connect new USB devices to Windows. It's real Windows for drives, write caching, SmartScreen and Defender, a standard user account and Web Serial. Its weak spot is a board restarting: the board comes back as a new USB device (CircuitPython, BOOT drive, ROM bootloader), which Parallels may hand to the Mac or ask about - and it's Windows on Arm, running NTK's x64 build under emulation. What works there will almost certainly work on a PC; a step that fails only at a restart is checked on a real PC before it counts as a no.
 
+### Spike results so far (2026-12-29, Parallels, Windows 11 on Arm, NTK's Electron 43.9.2 x64 build)
+
+A throwaway Electron app (scratchpad, not in the repo) driven from the Mac with `prlctl exec`; each line is a yes unless marked.
+
+- **Finding the drive:** yes - `boot_out.txt` / `INFO_UF2.TXT` on each drive letter. The letter isn't fixed (the Pico was E:, then W:, then E: again). **Check the drive is a USB drive, not only that it has `boot_out.txt`:** with "share Mac volumes" on, Parallels showed the Mac's CIRCUITPY as a network drive (`\\Mac\CIRCUITPY`), and Windows' remembered mapping briefly showed it again after sharing was switched off.
+- **Copying the firmware:** yes - 56 files to the Pico in 23 s, each `fsync`ed, sizes all matching. Skip `._` files (the Mac's metadata) and clear a file's hidden flag before overwriting: Windows refused to write `._code.py`, a hidden file the Mac had left on the board (EPERM).
+- **Web Serial in NTK:** yes - lists the ports (COM3 the Pico, COM4 a factory S3, both with Windows' own driver), opens one, Ctrl-C, gets the REPL's answer. No native module needed.
+- **Serial reset into the BOOT drive:** yes - the Pico's BOOT drive appeared 1 s after the reset (once Parallels was allowed to pass the new device to Windows).
+- **Installing CircuitPython (`.uf2`):** yes - 18 s to write, CIRCUITPY back 4 s later, files kept.
+- **esptool-js over Web Serial:** yes - on a factory XIAO S3 with no button press: chip, MAC, 8 MB flash; then **TinyUF2 written and verified in 12 s** from Windows. The board came back as Seeed's TinyUF2 device, which Parallels held for its Mac-or-Windows prompt - the VM weak spot, not a no.
+- **Still to test:** the S3's BOOT drive and CircuitPython install in Windows, SmartScreen on a downloaded copy (a copy unpacked from a shared folder isn't marked as downloaded, so Windows didn't ask), and a standard (non-admin) user.
+- **Found for NTK itself:** tracebacks from the compiled firmware name the build machine's folder (`/private/tmp/.../ntk_firmata_main.py`): packaging should pass `mpy-cross` the bare file name (`-s`).
+
+So far Web Serial makes serial on Windows possible without the native module - the reason the C6 and the serial reset were left out may be gone.
+
 ## Set Up Board
 
 All of it, including a brand-new board (Phil, 2026-12-24): [installer-and-firmware-update.md](installer-and-firmware-update.md), section 3. Items 1 and 2 come first: which CircuitPython it installs (11.0.1, settled 2026-12-28), and what works on Windows.
