@@ -77,7 +77,9 @@ A throwaway Electron app (scratchpad, not in the repo) driven from the Mac with 
 - **SmartScreen:** no warning in this VM, for the spike app marked as downloaded and for the real alpha.5.1 zip downloaded from GitHub in Edge (no warning at download either), with "Check apps and files" on and the reputation service reachable. Not proof a real PC won't warn: check once on a real Windows PC.
 - **A second NTK attaches to the first on Windows too:** an alpha.2 left running in the VM held the port, so a freshly downloaded alpha.5.1 showed alpha.2's page ("You have 2.0.0-alpha.2" with an update offer). Quitting both fixed it. An upgrading user hits this if the old copy is open: any NTK that finds the port taken should say so (or hand over to the running one), not only the test launch. The IPC work (socket.io removal) removes the shared port.
 - **NTK's "can't run from a shared folder" warning** works.
-- **Still to test:** a standard (non-admin) user.
+- **Standard (non-admin) user:** yes - board drives, Web Serial REPL, the serial reset into BOOT, the `.uf2` install and the firmware copy all work with no admin rights and no prompt. (esptool-js wasn't rerun: the S3 already had CircuitPython; it uses the same Web Serial port.) Expect the port to vanish when a board resets: treat that as the reset working, not an error.
+
+**Spike done.** Every Set Up Board step works on Windows from inside Electron, without Python or a native serial module.
 - **Found for NTK itself:** tracebacks from the compiled firmware name the build machine's folder (`/private/tmp/.../ntk_firmata_main.py`): packaging should pass `mpy-cross` the bare file name (`-s`).
 
 So far Web Serial makes serial on Windows possible without the native module - the reason the C6 and the serial reset were left out may be gone.
