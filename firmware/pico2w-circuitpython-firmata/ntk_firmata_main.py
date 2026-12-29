@@ -1021,11 +1021,13 @@ def _handle_pull_patch_request(firmata):
     would this device run if rebooted right now" regardless)."""
     firmata.pull_patch_requested = False
     try:
-        with open(STANDALONE_PATCH_PATH, "r") as f:
-            patch_json = f.read()
-        firmata.send_pull_patch_reply(patch_json)
+        f = open(STANDALONE_PATCH_PATH, "rb")
     except OSError:
         firmata.send_pull_patch_reply(None)
+        return
+    with f:
+        # Streamed from the file in pieces (firmata_server.py).
+        firmata.send_pull_patch_reply(f)
 
 # Filled in by run() - needed by run_server() below, but only known once
 # code.py hands off (it owns FIRMATA_PORT so the SoftAP success message

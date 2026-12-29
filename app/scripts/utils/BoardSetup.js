@@ -569,7 +569,9 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 			});
 		};
 		return {
-			read: function() { return withRepl(function(b) { return b.readText('settings.toml'); }); },
+			// Restart after reading too: closing the port leaves the board in
+			// the raw REPL, where code.py never runs (C6, 2026-12-29).
+			read: function() { return withRepl(function(b) { return b.readText('settings.toml').then(function(t) { return b.reset().then(function() { return t; }); }); }); },
 			write: function(text) { return withRepl(function(b) { return b.writeText('settings.toml', text).then(function() { return b.reset(); }); }); },
 		};
 	}
