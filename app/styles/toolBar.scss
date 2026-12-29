@@ -703,3 +703,31 @@
 	&.ntkPushWarning { width: min(390px, calc(100vw - 32px)); }
 	.ntkUpdateHave { margin-bottom: 0; }
 }
+
+// Device > Set Up Board... (utils/BoardSetup.js), on the update panel's look.
+.ntkUpdatePanel.ntkBoardSetup {
+	width: min(480px, calc(100vw - 32px));
+	p { margin: 4px 0 8px; line-height: 1.4; }
+	.ntkBoardSetupTable {
+		border-collapse: collapse;
+		margin: 6px 0 4px;
+		th { text-align: left; font-weight: normal; color: #666; padding: 2px 14px 2px 0; white-space: nowrap; vertical-align: top; }
+		td { padding: 2px 0; }
+	}
+	.ntkBoardSetupDim { color: #888; }
+	.ntkBoardSetupOk { color: #2e7d32; font-size: 12px; }
+	.ntkBoardSetupSteps {
+		margin: 8px 0 0;
+		padding-left: 20px;
+		&:empty { display: none; }
+		li { margin: 4px 0; line-height: 1.4; }
+		li.doing { color: #1565c0; animation: ntkBoardSetupPulse 1.2s ease-in-out infinite; }
+		li.done { color: inherit; }
+		li.failed { color: #c62828; }
+	}
+	.ntkBoardSetupBar { display: block; width: 100%; height: 8px; margin: 2px 0 6px; accent-color: #1565c0; }
+	.ntkUpdateDownload { border: none; font: inherit; font-weight: bold; cursor: pointer; }
+	.ntkUpdateDownload:disabled { opacity: 0.5; cursor: default; }
+	&.ntkBoardSetupRunning .ntkUpdateClose { visibility: hidden; }
+}
+@keyframes ntkBoardSetupPulse { 50% { opacity: 0.55; } }

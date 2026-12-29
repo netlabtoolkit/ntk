@@ -140,6 +140,21 @@ contextBridge.exposeInMainWorld('ntkElectron', {
 // plans/socketio-removal.md): app/scripts/IpcSocket.js on this side,
 // server/modules/nlMultiClientSync/IpcTransport.js on the other. Each
 // message is a name and its data as JSON text.
+// Device > Set Up Board (server/boardSetup.js, app/scripts/utils/BoardSetup.js).
+contextBridge.exposeInMainWorld('ntkBoardSetup', {
+	scan: function() { return ipcRenderer.invoke('board-setup-scan'); },
+	// {handled: false} on Windows: the page then uses Web Serial.
+	resetToBoot: function() { return ipcRenderer.invoke('board-setup-reset'); },
+	// Which port the next navigator.serial.requestPort() gets.
+	wantPort: function(kind) { return ipcRenderer.invoke('board-setup-want-port', kind); },
+	installCircuitPython: function(root, folder) { return ipcRenderer.invoke('board-setup-install', root, folder); },
+	copyFirmware: function(root, folder) { return ipcRenderer.invoke('board-setup-copy', root, folder); },
+	onProgress: function(fn) {
+		ipcRenderer.removeAllListeners('board-setup-progress');
+		ipcRenderer.on('board-setup-progress', function(event, p) { fn(p); });
+	},
+});
+
 contextBridge.exposeInMainWorld('ntkBridge', {
 	send: function(name, json) {
 		ipcRenderer.send('ntk:toServer', name, json);

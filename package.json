@@ -17,7 +17,7 @@
     "electron": "./buildScripts/patchDevElectronPlist.sh && electron ./server",
     "test": "node test/scene-test.js && node test/withrottle-test.js && node test/decide-test.js && node test/llm-key-test.js",
     "setup": "./buildScripts/setup.sh",
-    "build": "npm run clean && cp ./server/emptyPatch.ntk ./server/currentPatch.ntk && npm run optimizeRequire && npm run compileSCSS && npm run buildSpeechHelper && cp ./package.json ./server/dist",
+    "build": "npm run clean && cp ./server/emptyPatch.ntk ./server/currentPatch.ntk && npm run optimizeRequire && npm run compileSCSS && npm run buildSpeechHelper && cp ./package.json ./server/dist && (node buildScripts/packageElectron.js --firmware-only server/dist/CircuitPython || echo 'Board firmware not bundled - Set Up Board will say it is missing')",
     "buildSpeechHelper": "./buildScripts/buildSpeechHelper.sh",
     "package": "npm run build && node ./buildScripts/packageElectron.js",
     "package:dev": "npm run build && node ./buildScripts/packageElectron.js --no-notarize",

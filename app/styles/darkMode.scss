@@ -182,6 +182,10 @@
 	.ntkUpdatePanel .ntkUpdateHave, .ntkUpdatePanel .ntkUpdateHow, .ntkUpdatePanel h3 span { color: #999 !important; }
 	.ntkUpdatePanel .ntkUpdateNotes { border-color: #44474e !important; }
 	.ntkUpdatePanel .ntkUpdateLater { border-color: #55585f !important; }
+	.ntkBoardSetup .ntkBoardSetupTable th, .ntkBoardSetup .ntkBoardSetupDim { color: #999 !important; }
+	.ntkBoardSetup .ntkBoardSetupOk { color: #81c784 !important; }
+	.ntkBoardSetup .ntkBoardSetupSteps li.doing { color: #64b5f6 !important; }
+	.ntkBoardSetup .ntkBoardSetupSteps li.failed { color: #ef9a9a !important; }
 	.ntkUpdatePanel .ntkUpdateNotes section + section { border-color: #44474e !important; }
 	.ntkUpdatePanel .ntkUpdateNotes a, .ntkUpdatePanel .ntkUpdateLink { color: #8ab4f8 !important; }
 	.ntkUpdatePanel .ntkUpdateNotes code { background: #3a3d44 !important; }

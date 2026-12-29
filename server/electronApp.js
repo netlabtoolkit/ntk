@@ -20,6 +20,7 @@ const pdfParse = require('pdf-parse');
 // up long enough to say why; the 'ready' handler below then explains and
 // offers to quit. See windowsSharedFolder.js.
 const sharedLocation = require('./windowsSharedFolder.js')();
+const boardSetup = require('./boardSetup.js');
 if (sharedLocation) {
 	app.disableHardwareAcceleration();
 	app.commandLine.appendSwitch('disable-gpu-sandbox');
@@ -566,13 +567,20 @@ app.on('ready', function() {
   // 'fullscreen' is on the same list: the ToolBar's Full Screen button
   // calls element.requestFullscreen(), which Chromium gates behind this
   // same permission - unhandled, it was being denied here too.
-  var allowedPermissions = { media: true, fullscreen: true };
+  //
+  // 'serial' is Web Serial, for Device > Set Up Board (server/
+  // boardSetup.js picks the port; the page never sees a picker).
+  var allowedPermissions = { media: true, fullscreen: true, serial: true };
   mainWindow.webContents.session.setPermissionRequestHandler(function(webContents, permission, callback) {
 	  callback(allowedPermissions[permission] === true);
   });
   mainWindow.webContents.session.setPermissionCheckHandler(function(webContents, permission) {
 	  return allowedPermissions[permission] === true;
   });
+  mainWindow.webContents.session.setDevicePermissionHandler(function(details) {
+	  return details.deviceType === 'serial';
+  });
+  boardSetup.attach(ipcMain, mainWindow);
 
   // A dev build empties the HTTP cache before loading: after an
   // `npm run build`, Chromium kept serving the old widget JS from it,
@@ -1032,6 +1040,15 @@ app.on('ready', function() {
 				  prefs.showDCC = item.checked;
 				  savePrefs();
 				  sendShowDCC();
+			  }}
+		  ]}, {
+		  label: "Device",
+		  submenu: [
+			  { label: "Set Up Board…", click: function() {
+				  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+				  mainWindow.webContents.executeJavaScript(
+					  "window.app && window.app.BoardSetup && window.app.BoardSetup.open(); true;"
+				  ).catch(function() {});
 			  }}
 		  ]}, {
 		  label: "Help",

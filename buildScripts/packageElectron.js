@@ -200,6 +200,31 @@ function bundleCircuitPythonFirmware(destDir) {
 	// The board loader (see the XIAO readme's Install section). Run from
 	// here, it finds the board folders next to itself.
 	fs.copyFileSync(path.join(__dirname, '..', 'firmware', 'tools', 'load_board.py'), path.join(destDir, 'load_board.py'));
+	bundleCircuitPythonImages(path.join(destDir, 'images'));
+}
+
+// CircuitPython itself, for Device > Set Up Board (server/boardSetup.js):
+// the .uf2 for each board with a BOOT drive. Bundled, not downloaded by
+// NTK, so a classroom without internet can still set up boards. Taken
+// from load_board.py's download cache, or downloaded once into it.
+const CP_VERSION = '11.0.1';
+const CP_IMAGES = ['seeed_xiao_esp32_s3_sense', 'raspberry_pi_pico2_w'].map((b) => ({
+	file: `adafruit-circuitpython-${b}-en_US-${CP_VERSION}.uf2`,
+	url: `https://downloads.circuitpython.org/bin/${b}/en_US/adafruit-circuitpython-${b}-en_US-${CP_VERSION}.uf2`,
+}));
+const CP_IMAGE_CACHE = path.join(require('os').homedir(), 'Library', 'Caches', 'ntk-load-board');
+function bundleCircuitPythonImages(destDir) {
+	fs.mkdirSync(destDir, { recursive: true });
+	for (const image of CP_IMAGES) {
+		const cached = path.join(CP_IMAGE_CACHE, image.file);
+		if (!fs.existsSync(cached)) {
+			fs.mkdirSync(CP_IMAGE_CACHE, { recursive: true });
+			console.log('Downloading', image.url);
+			execFileSync('curl', ['-fsSL', '-o', cached + '.part', image.url], { stdio: 'inherit' });
+			fs.renameSync(cached + '.part', cached);
+		}
+		fs.copyFileSync(cached, path.join(destDir, image.file));
+	}
 }
 
 function bundleBoardFirmware(board, destDir) {
@@ -353,6 +378,16 @@ function makeSerialFreeAfterCopy() {
 
 async function main() {
 	const args = process.argv.slice(2);
+	// The firmware folder alone: npm run build puts it in
+	// server/dist/CircuitPython, where Set Up Board finds it in a dev
+	// build and, packaged, inside the app.
+	const firmwareOnly = getFlagValue(args, '--firmware-only');
+	if (firmwareOnly) {
+		fs.rmSync(firmwareOnly, { recursive: true, force: true });
+		bundleCircuitPythonFirmware(firmwareOnly);
+		console.log('Bundled CircuitPython firmware:', firmwareOnly);
+		return;
+	}
 	const forceNoSign = args.includes('--no-sign');
 	const forceNoNotarize = args.includes('--no-notarize');
 	const wantDmg = args.includes('--dmg');   // a DMG from a dev build too
@@ -389,6 +424,12 @@ async function main() {
 
 	// Releases only (notarized): a dev build may carry the open patch.
 	if (canNotarize) checkNoPatchBundled();
+
+	// Inside the app, for Device > Set Up Board - fresh, so its code.py
+	// carries this build's stamp.
+	const appFirmwareDir = path.join(__dirname, '..', 'server', 'dist', 'CircuitPython');
+	fs.rmSync(appFirmwareDir, { recursive: true, force: true });
+	bundleCircuitPythonFirmware(appFirmwareDir);
 
 	const appPaths = await packager({
 		dir: './server',
