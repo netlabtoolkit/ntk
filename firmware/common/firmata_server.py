@@ -25,6 +25,7 @@ sysex framing) would silently fail to interoperate rather than raising
 a clear error.
 """
 
+import os
 import time
 
 # Set to True to print every incoming pin-mode/digital/analog-write
@@ -818,6 +819,12 @@ class FirmataServer:
     def _send_query_firmware_response(self):
         data = [START_SYSEX, QUERY_FIRMWARE, FIRMATA_MAJOR_VERSION, FIRMATA_MINOR_VERSION]
         name = FIRMWARE_NAME + (" NTK " + FIRMWARE_BUILD if FIRMWARE_BUILD else "")
+        # CircuitPython's version, so NTK can say when it's older than the
+        # one NTK installs (FirmwareCheck.js). Before [led], which stays last.
+        try:
+            name += " [cp %s]" % os.uname().release
+        except Exception:
+            pass
         if status_led_name:
             name += " [led %s]" % status_led_name
         for ch in name:
