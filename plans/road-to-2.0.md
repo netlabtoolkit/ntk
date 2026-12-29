@@ -32,6 +32,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.7 | Pico: Grove sensors, slow connections | to do | WiFi after a soft restart is fixed on 11. |
 | alpha.7 | Folder of real patches | started | `test/patches` and `check.js`; add patches with macros, Scene, Grove, Encoder, and other people's. |
 | alpha.7 | Loader test on a blank C6 | optional | `load_board.py`, the by-hand route for a stack of boards. The test C6s now have CircuitPython; erase one again for it. |
+| alpha.7 | Knob in a standalone patch | to do | Push refuses a patch with a Knob (found in the alpha.6 hardware check, 2026-12-29). On the board a Knob could send the position it was left at, as a fixed value, so the patch can be pushed. Same question for other on-screen-only widgets. |
 | alpha.8 | Pull leaves passwords out, and a code per board | plan | Steps 1-2 of [board-access.md](board-access.md). The code touches the board protocol, so before beta.1. |
 | **beta.1** | Feature freeze | | Patch format and board protocol fixed from here. |
 | beta.1 | Dependabot alerts | to do | 7 open on the default branch (2026-12-28). |
