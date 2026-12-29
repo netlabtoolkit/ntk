@@ -30,6 +30,7 @@ define(['jquery'], function($) {
 	var pollTimer = null;
 	var running = false;
 	var cancelled = false;
+	var copying = false;
 	var last = null;
 
 	function esc(s) {
@@ -188,9 +189,14 @@ define(['jquery'], function($) {
 		clearTimeout(pollTimer);
 		var folder = board.folder;
 		cancelled = false;
+		$panel().find('.ntkBoardSetupLast').remove();
 		$panel().addClass('ntkBoardSetupRunning').find('.ntkBoardSetupGo').prop('disabled', true)
 			.after('<button type="button" class="ntkUpdateLater ntkBoardSetupCancel">Cancel</button>');
-		$panel().find('.ntkBoardSetupCancel').on('click', function() { cancelled = true; $(this).prop('disabled', true); });
+		$panel().find('.ntkBoardSetupCancel').on('click', function() {
+			cancelled = true;
+			$(this).prop('disabled', true);
+			if(copying) { api.cancelCopy(); }
+		});
 		var firmwareOnly = board.kind === 'CIRCUITPY' && board.circuitPythonCurrent;
 		var chain = Promise.resolve(board);
 
@@ -228,7 +234,7 @@ define(['jquery'], function($) {
 		}
 		chain.then(function(cp) {
 			if(cancelled) { throw new Error('cancelled'); }
-			cancelable(false);
+			copying = true;
 			var s = step('Copying NTK\'s firmware…');
 			var $bar = $('<progress class="ntkBoardSetupBar" max="1" value="0"></progress>');
 			$panel().find('.ntkBoardSetupSteps').after($bar);
@@ -237,6 +243,7 @@ define(['jquery'], function($) {
 				$bar.attr('max', p.total).val(p.n);
 			});
 			return api.copyFirmware(cp.root, folder).then(function(r) {
+				copying = false;
 				$bar.remove();
 				s.done('NTK firmware ' + shortBuild(r.firmware) + ' copied (' + r.files + ' files' + (r.unchanged ? ', ' + r.unchanged + ' already there' : '') + (r.removed.length ? ', removed ' + r.removed.join(', ') : '') + ').');
 				return cp;
@@ -247,19 +254,37 @@ define(['jquery'], function($) {
 				'Done. The board has no WiFi settings yet: copy settings-example.toml to settings.toml on its drive and fill it in, or use load_board.py.', 'done');
 			finish('Close');
 		}).catch(function(err) {
-			if(err && err.message === 'cancelled') {
+			$panel().find('.ntkBoardSetupBar').remove();
+			if(err && /cancelled/.test(err.message) && copying) {
+				copying = false;
+				$panel().find('.ntkBoardSetupSteps li.doing').attr('class', 'failed');
+				step('Cancelled partway through the copy: the board has some of the new files and won\'t run properly until it has them all. Run Set Up Board again to finish - files already copied are skipped.', 'failed');
+			}
+			else if(err && err.message === 'cancelled') {
 				$panel().find('.ntkBoardSetupSteps li.doing').attr('class', 'failed');
 				step('Cancelled. If the board is showing its BOOT drive, ' + (folder === 'XIAO' ? 'press its R button' : 'unplug it and plug it back in') +
 					' to go back to what it had - nothing on it was changed.', 'failed');
 			}
 			else if(err && err.message !== 'stopped') { step('Stopped: ' + (err.message || err), 'failed'); }
-			finish('Close');
+			stopped();
 		});
 	}
 
-	// Cancel is offered while NTK waits, not while it writes to the board.
+	// Cancel is hidden only while the .uf2 is written (a few seconds). In
+	// the copy it stops after the current file (server/boardSetup.js).
 	function cancelable(on) {
 		$panel().find('.ntkBoardSetupCancel').toggle(on);
+	}
+
+	// After a stop or Cancel: the steps stay up, and below them the board
+	// as it is now, with its button - so trying again is one click.
+	function stopped() {
+		running = false;
+		$panel().removeClass('ntkBoardSetupRunning').find('.ntkBoardSetupCancel').remove();
+		var $steps = $panel().find('.ntkBoardSetupSteps').detach().addClass('ntkBoardSetupLast');
+		$panel().find('.ntkBoardSetupBody').before($steps);
+		last = null;
+		poll();
 	}
 
 	function finish(label) {

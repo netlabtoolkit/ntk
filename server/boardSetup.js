@@ -195,6 +195,9 @@ function walk(dir, base) {
 	return out;
 }
 
+// Set by Cancel in the page: the copy stops after the file it's on.
+let copyCancelled = false;
+
 // Copies the board's firmware folder onto its CIRCUITPY drive, code.py
 // last (CircuitPython restarts the board each time a file changes, and
 // code.py is what it runs), then removes .py files that would load
@@ -205,6 +208,7 @@ async function copyFirmware(root, folder, progress) {
 	let files = walk(src, src).sort();
 	files = files.filter((f) => f !== 'code.py').concat(['code.py']);
 	let skipped = 0;
+	copyCancelled = false;
 	for (let i = 0; i < files.length; i++) {
 		const dst = path.join(root, files[i]);
 		const data = await fsp.readFile(path.join(src, files[i]));
@@ -216,6 +220,9 @@ async function copyFirmware(root, folder, progress) {
 			await writeSynced(dst, data);
 		}
 		if (progress) progress(i + 1, files.length, files[i]);
+		if (copyCancelled && i < files.length - 1) {
+			throw Object.assign(new Error('cancelled'), { copied: i + 1 });
+		}
 	}
 	const removed = [];
 	for (const f of files) {
@@ -298,8 +305,9 @@ function attach(ipcMain, win) {
 		callback(port ? port.portId : '');
 	});
 	// A new main window (the Mac reopening one) attaches again.
-	['board-setup-scan', 'board-setup-reset', 'board-setup-want-port', 'board-setup-install', 'board-setup-copy'].forEach((n) => ipcMain.removeHandler(n));
+	['board-setup-scan', 'board-setup-cancel', 'board-setup-reset', 'board-setup-want-port', 'board-setup-install', 'board-setup-copy'].forEach((n) => ipcMain.removeHandler(n));
 	ipcMain.handle('board-setup-scan', () => scan());
+	ipcMain.handle('board-setup-cancel', () => { copyCancelled = true; return true; });
 	ipcMain.handle('board-setup-reset', () => resetToBoot());
 	ipcMain.handle('board-setup-want-port', (e, kind) => { want = kind === 'circuitpython' ? CIRCUITPY_VIDS : []; return true; });
 	ipcMain.handle('board-setup-install', (e, root, folder) => installCircuitPython(root, folder));

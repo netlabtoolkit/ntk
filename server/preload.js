@@ -149,6 +149,8 @@ contextBridge.exposeInMainWorld('ntkBoardSetup', {
 	wantPort: function(kind) { return ipcRenderer.invoke('board-setup-want-port', kind); },
 	installCircuitPython: function(root, folder) { return ipcRenderer.invoke('board-setup-install', root, folder); },
 	copyFirmware: function(root, folder) { return ipcRenderer.invoke('board-setup-copy', root, folder); },
+	// Stops a copy after the file it's on.
+	cancelCopy: function() { return ipcRenderer.invoke('board-setup-cancel'); },
 	onProgress: function(fn) {
 		ipcRenderer.removeAllListeners('board-setup-progress');
 		ipcRenderer.on('board-setup-progress', function(event, p) { fn(p); });

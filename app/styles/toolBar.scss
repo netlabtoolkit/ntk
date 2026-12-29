@@ -695,6 +695,12 @@
 		font: inherit;
 		cursor: pointer;
 	}
+	// Hover and pressed, for every button here (Cancel had neither, 2026-12-29).
+	.ntkUpdateLater:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
+	.ntkUpdateLater:active:not(:disabled) { background: rgba(0, 0, 0, 0.14); }
+	.ntkUpdateLater:disabled { opacity: 0.5; cursor: default; }
+	.ntkUpdateDownload:hover:not(:disabled) { background: #1976d2; }
+	.ntkUpdateDownload:active:not(:disabled) { background: #0d47a1; }
 }
 // The brief notice at launch.
 .ntkUpdatePanel.ntkUpdateBrief {
@@ -725,6 +731,7 @@
 		li.done { color: inherit; }
 		li.failed { color: #c62828; }
 	}
+	.ntkBoardSetupLast { margin-bottom: 8px; }
 	.ntkBoardSetupBar { display: block; width: 100%; height: 8px; margin: 2px 0 6px; accent-color: #1565c0; }
 	.ntkUpdateDownload { border: none; font: inherit; font-weight: bold; cursor: pointer; }
 	.ntkUpdateDownload:disabled { opacity: 0.5; cursor: default; }
