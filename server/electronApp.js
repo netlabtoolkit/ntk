@@ -43,6 +43,27 @@ function openLinkExternally(url) {
 		console.log('Not opening a ' + scheme + ': link from the page');
 	}
 }
+// One NTK at a time (Phil, 2026-12-30). A second copy - NTK.exe
+// double-clicked again on Windows, or `open -n` on a Mac - couldn't get
+// port 9001, and its window loaded from the first NTK's server and
+// edited the same patch without saying so. Now it quits at once and
+// the running NTK comes forward. Before the server starts (the require
+// below), so the second copy never touches the port. A test launch
+// (NTK_SCRATCH_PATCH, see CLAUDE.md) runs beside the user's NTK on its
+// own port, so it isn't held to this.
+if(!process.env.NTK_SCRATCH_PATCH) {
+	if(!app.requestSingleInstanceLock()) {
+		app.quit();
+		process.exit(0);
+	}
+	app.on('second-instance', function() {
+		if(mainWindow && !mainWindow.isDestroyed()) {
+			if(mainWindow.isMinimized()) { mainWindow.restore(); }
+			mainWindow.show();
+			mainWindow.focus();
+		}
+	});
+}
 const ntk = require('./netlabServer.js')();
 const WiThrottleModel = require('./modules/nlHardware/WiThrottleModel.js');
 
