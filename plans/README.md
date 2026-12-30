@@ -150,6 +150,7 @@ Set by Phil on 2026-09-03.
    main↔renderer boundary now that socket.io is gone. This is the
    necessary rebuild that step 1 creates a need for, not optional
    follow-up.
+   **Done, 2026-12-30: no rebuild needed.** The socket.io removal (alpha.3) moved the link onto Electron IPC with the same messages ([socketio-removal.md](socketio-removal.md)), and everything that was waiting for a rebuild - macros, multi-select, zoom, cable drawing - was built on it and works. What's left is cleanup: the dead multi-client code (road-to-2.0, beta.1) and, optionally, replacing Express.
    - Design detail to resolve here: if Express's static-file-serving role
      goes too, the renderer needs another way to load its own HTML / JS /
      templates. NTK loads templates via RequireJS's `text!` plugin
@@ -184,7 +185,7 @@ Set by Phil on 2026-09-03.
 
 ### Pacing note
 
-Steps 1+2 are a full rebuild of the core wiring mechanism everything else
+(Written before the work; steps 1 and 2 turned out to be one swap of the transport, done in alpha.3.) Steps 1+2 are a full rebuild of the core wiring mechanism everything else
 depends on. Steps 1, 2, 3, and 6 are enabling / plumbing work with no
 user-visible payoff on their own — there's a real stretch of
 foundation-rebuilding before anything new is visible. The genuine
@@ -237,7 +238,7 @@ no longer comes first.
 3. **Canvas features**, in the [canvas editing order](#canvas-editing-order)
    below - what people using NTK will actually notice. None of it up to
    zoom (including cable drawing) needs the wiring rebuild.
-4. **socket.io / loopback removal** (build-order steps 1-2) when it
+4. **socket.io / loopback removal** (build-order steps 1-2) - DONE in alpha.3, 2026-12-16; no further wiring rebuild needed. Originally: when it
    unlocks something: just before macros or the iPad port. With the
    server loopback-only it's no longer urgent, but still worth doing for
    simplicity - the two sync layers have caused several bugs - and as the
@@ -251,7 +252,7 @@ rebuild; network exposure (fixed by 1) and complexity were the real ones.
 Set 2026-12-01: the order for the patch-editing features - pan, zoom,
 multi-select, copy / paste, undo, cable drawing and macros. It refines steps 3-4 of the
 build order above. Steps 1-6 here don't depend on the wiring rebuild
-(build-order steps 1-2) and can come before it; only macros wait for it.
+(build-order steps 1-2) and can come before it; only macros wait for it. (2026-12-30: all built; macros were built on the IPC transport, and no rebuild turned out to be needed.)
 
 1. **Pan** ([infinite canvas](infinite-canvas.md), panning half). **Built 2026-12-14 (c2db9f6):** every direction, dot grid, overview button; display boxes stay put (they're the stage).
    Smallest, depends on nothing, and fixes the problem that started this:
@@ -319,7 +320,7 @@ build order above. Steps 1-6 here don't depend on the wiring rebuild
    and copy / paste's serialization (a macro is roughly a saved selection
    with outer ports), and leans hardest on the wiring internals, so it
    should follow the wiring rebuild rather than be built on socket.io and
-   rebuilt.
+   rebuilt. (Built 2026-12-17 after the socket.io removal; no further rebuild needed.)
 
 This replaces the earlier rough priority "panning -> multi-select ->
 macro"; the change is undo moving early, ahead of the group operations.

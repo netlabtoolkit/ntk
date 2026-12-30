@@ -24,7 +24,7 @@ Step 4 (Express) is optional and not started; see [Steps](#steps).
    `npm run debug`, `server/cli.js`, `buildScripts/liveReload.js` and the
    unused `HubAdapter.js` are gone. `nlMultiClientSync`'s broadcast
    calls stay: with one window they simply reach no one, and taking them
-   out can wait for the wiring rebuild.
+   out is the "dead multi-client code" cleanup in road-to-2.0 (beta.1); no separate wiring rebuild is planned (2026-12-30).
 3. **Remove the socket.io package.** DONE 2026-12-16 (45 packages fewer
    in `server/node_modules`). The Dependabot alerts close once this
    reaches the default branch.
