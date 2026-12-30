@@ -47,3 +47,14 @@ Added 2026-12-28. The first result was 12 of 13 unchanged.
 | `counter.ntk` | Button, Count, IfThen, Text, from before trigger and next ports |
 | `kitchen-sink.ntk` | 21 widgets: most of the basic and board ones |
 | `llm-edgything.ntk`, `llm-edgything-2.ntk` | LLM and Text, from before Text's X and Y inputs were renamed |
+| `code.ntk` | Button, Code, Text. Made for testing (2026-12-30), not by a user. Its Code widget prints `NTK test: Code ran (code.ntk)` as a console warning each time it runs. |
+| `html-plain.ntk` | Button and an HTML widget with NTK's starting two bars. Made for testing (2026-12-30). |
+| `html-script.ntk` | One HTML widget that tries to run code every way it can: a `<script>` tag, `<img onerror>`, an SVG `onload`, a `javascript:` link and an `iframe` in the HTML box, and a script arriving at an input set to the "html" property. Each prints an `NTK test: ...` console warning if it runs. Made for testing (2026-12-30). |
+
+### What the Code and HTML patches should show
+
+They test two alpha.7 changes ([patch-code-warning.md](../../plans/patch-code-warning.md)): Code widgets open paused, and the HTML widget is cleaned so it never runs a script. `check.js` compares settings, which these changes don't touch, but it also reports console warnings, and each test script writes one when it runs.
+
+- **Before those changes:** `code.ntk` should report the `Code ran` warning, because Code runs as the patch opens. `html-script.ntk` should report a warning for each way in that works today. Expected: `onerror`, the SVG `onload`, the `iframe`, and the script arriving at the "html" input if its saved value is applied on opening (jQuery's `.html()` runs scripts); not the `<script>` tag in the HTML box, which `innerHTML` doesn't run, and not the `javascript:` link, which runs only when clicked. These patches were written by hand, not saved from NTK, and haven't been run yet: the first `check.js` run records what really happens, so note it here.
+- **After them:** all three report **same**, with no `NTK test:` warnings: Code waits for **Run code**, and the cleaning removes every way in. `html-plain.ntk` stays **same** throughout and must look as before: the cleaning mustn't change ordinary HTML.
+- **By hand, once:** open `html-script.ntk` and check its box shows the label, the `javascript:` link as plain text or nothing, and "bold text stays" in bold.
