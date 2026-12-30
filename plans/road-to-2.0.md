@@ -36,7 +36,8 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.7 | DigitalOut: changing the pin leaves the checkbox on | to do | Phil, 2026-12-29 (C6 check): changing the pin should uncheck the connection, so it's clear the new pin isn't connected until it's turned on again. Check the other hardware widgets for the same. |
 | alpha.8 | Pull leaves passwords out, and a code per board | plan | Steps 1-2 of [board-access.md](board-access.md). The code touches the board protocol, so before beta.1. |
 | **beta.1** | Feature freeze | | Patch format and board protocol fixed from here. |
-| beta.1 | Dependabot alerts | to do | 7 open on the default branch (2026-12-28). |
+| beta.1 | Dependabot alerts | to do | 3 open (2026-12-30), all in build tools in the root `package-lock.json`, none shipped: tar 8.1.8 (two, via node-gyp) and minimatch 11.0.13 (via @electron/asar). `npm update tar minimatch` fixes them; check with a `package:dev` build. |
+| beta.1 | Dead multi-client code | to do | Left from browser access (gone in alpha.3, [socketio-removal.md](socketio-removal.md) step 2): `serverMode` / `app.server` (44 places in `app/scripts`, CloudIn/CloudOut among them) and the broadcast calls in `nlMultiClientSync` (12). Harmless, but dead. |
 | beta.1 | Pre-release version in the Mac app | to check | Apple wants three integers in `CFBundleShortVersionString`; see [versioning.md](versioning.md#Betas). |
 | beta.1 | Beta page on the website, beta testers chosen | to do | A page linked from nowhere else, or the release link by email. |
 | beta.1 | Website docs for everything new since 2026.x | to do | The macro page is still to make. |
@@ -54,6 +55,8 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | **2.1: classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). |
 | DCC widgets | Decided: deferred until after 2.0 is fully released. [dcc-ex-widgets.md](dcc-ex-widgets.md) |
 | Camera widget (S3 Sense) | [device-camera-widget.md](device-camera-widget.md) |
+| Replace Bower | The 20 page libraries in `app/bower_components` (jQuery, jQuery UI, Backbone, Marionette, rivets, RequireJS...) move to npm, with `main.js`'s paths repointed; Bower is unmaintained and its pinned jQuery versions will draw alerts. Touches every page, so not during betas. See [README.md](README.md#Known-technical-debt-not-started). |
+| Replace Express | Electron's protocol handler and IPC instead, so port 9001 goes away. Optional; step 4 of [socketio-removal.md](socketio-removal.md). |
 | 3.0: serial and Firmata removed | [drop-serial.md](drop-serial.md) |
 
 ## Open questions
