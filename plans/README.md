@@ -363,7 +363,8 @@ and shipped. Its historical step-by-step plan is at
   bootloader drive, plus TinyUF2 once on a XIAO), takes the WiFi details
   and board name, and checks the board joins WiFi and connects - from a
   new board to a working NTK device without a terminal. Builds on
-  `firmware/tools/load_board.py`, ported to JavaScript. Boards with no
+  `firmware/tools/load_board.py`, ported to JavaScript (the loader itself
+  dropped from support 2026-12-30, kept in `firmware/tools/reference/`). Boards with no
   USB drive (XIAO ESP32-C6) included: CircuitPython via an ESP flasher
   (esptool-js), files over the serial REPL - no Thonny. The bigger
   payoff; loading boards for a workshop is a natural first test.
@@ -522,7 +523,7 @@ and shipped. Its historical step-by-step plan is at
   MOSI here, so the XIAO default can't carry over). Also to settle:
   CircuitPython has two builds (`arduino_nano_esp32s3` and
   `_inverted_statusled`), it ships with Arduino's bootloader rather than
-  a UF2 drive (installing goes into `load_board.py` and Set Up Board),
+  a UF2 drive (installing goes into Set Up Board),
   OLED and Grove move to A4/A5, and whether it shares the XIAO firmware
   folder or gets its own.
 

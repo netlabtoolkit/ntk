@@ -31,7 +31,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.7 | Fast live pulses (under ~70 ms) | to do | Known issue since alpha.5. |
 | alpha.7 | Pico: Grove sensors, slow connections | to do | WiFi after a soft restart is fixed on 11. |
 | alpha.7 | Folder of real patches | started | `test/patches` and `check.js`; add patches with macros, Scene, Grove, Encoder, and other people's. |
-| alpha.7 | Loader test on a blank C6 | optional | `load_board.py`, the by-hand route for a stack of boards. The test C6s now have CircuitPython; erase one again for it. |
+| alpha.7 | Drop `load_board.py` from support | done | Phil, 2026-12-30: Set Up Board replaces it. Moved to `firmware/tools/reference/` with a README, out of the download, readmes and docs point at Set Up Board. The blank-C6 loader test is dropped with it. Release notes: say it's gone, and that Set Up Board sets up one board at a time. |
 | alpha.7 | Knob in a standalone patch | to do | Push refuses a patch with a Knob (found in the alpha.6 hardware check, 2026-12-29). On the board a Knob could send the position it was left at, as a fixed value, so the patch can be pushed. Same question for other on-screen-only widgets. |
 | alpha.7 | DigitalOut: changing the pin leaves the checkbox on | to do | Phil, 2026-12-29 (C6 check): changing the pin should uncheck the connection, so it's clear the new pin isn't connected until it's turned on again. Check the other hardware widgets for the same. Also (2026-12-30, S3 ntk-01): an LED on D7 stayed on while NTK was connected, even after the patch was cleared, and went off only when the board restarted - so the old pin is left driven high. On a pin change, a widget's removal and Clear, drive the old pin low and release it. |
 | alpha.8 | Pull leaves passwords out, and a code per board | plan | Steps 1-2 of [board-access.md](board-access.md). The code touches the board protocol, so before beta.1. |
@@ -52,7 +52,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 
 | Item | Notes |
 |---|---|
-| **2.1: classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). |
+| **2.1: classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). A candidate (Phil, 2026-12-30): setting up a class set of boards from NTK - the same WiFi for every board, numbered names (`ntk-01`, `ntk-02`, ...), keep watching for the next board, a list of what was done. `firmware/tools/reference/load_board.py` (`--watch --hostname-base --log`) did this from the command line and is kept as the reference. |
 | DCC widgets | Decided: deferred until after 2.0 is fully released. [dcc-ex-widgets.md](dcc-ex-widgets.md) |
 | Camera widget (S3 Sense) | [device-camera-widget.md](device-camera-widget.md) |
 | Replace Bower | The 20 page libraries in `app/bower_components` (jQuery, jQuery UI, Backbone, Marionette, rivets, RequireJS...) move to npm, with `main.js`'s paths repointed; Bower is unmaintained and its pinned jQuery versions will draw alerts. Touches every page, so not during betas. See [README.md](README.md#Known-technical-debt-not-started). |

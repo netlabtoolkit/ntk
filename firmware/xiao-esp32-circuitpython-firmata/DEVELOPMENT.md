@@ -17,9 +17,9 @@ Since 2026-12-28 every firmware file except `code.py` and `boot.py` (and the Pic
 
 ## The board loader
 
-`firmware/tools/load_board.py`, also in the release zip's `CircuitPython` folder. Notes from when it was built (2026-12-01 to 12-04); `python3 load_board.py --help` is current.
+`firmware/tools/reference/load_board.py`. **No longer supported** (2026-12-30): Device > Set Up Board replaced it, and it's no longer in the download or kept up to date; it's kept for reference (see `firmware/tools/reference/README.md`). Notes from when it was built (2026-12-01 to 12-04):
 
-**The quick way (XIAO ESP32-S3): `firmware/tools/load_board.py`.** It
+**The quick way (XIAO ESP32-S3): `load_board.py`.** It
 loads the last `npm run package` build onto a mounted `CIRCUITPY` drive:
 identifies the board from `boot_out.txt` (the S3's Board ID is
 `seeed_xiao_esp32_s3_sense`), shows the firmware version on the board

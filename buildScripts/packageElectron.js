@@ -105,17 +105,14 @@ One folder per board - open the one for yours and follow its readme.md.
 - **XIAO** - Seeed XIAO ESP32-S3 and ESP32-C6
 - **Pico 2 W** - Raspberry Pi Pico 2 W
 
-**load_board.py** puts the firmware on a board for you - a XIAO ESP32-S3
-or Pico 2 W through its \`CIRCUITPY\` drive, a XIAO ESP32-C6 over its
-serial port (found by itself - the same command for every board). It can
-install or change CircuitPython too (keeping the board's files), asks for
-your WiFi, and can load a stack of boards for a class one after another.
-Start with \`python3 load_board.py --circuitpython\` in Terminal from
-this folder; each board's readme has the details, and
-\`python3 load_board.py --help\` lists everything.
+**The easy way:** in NTK, choose **Device > Set Up Board...**. It
+installs CircuitPython and this firmware on a board, gives it your WiFi
+and a name, and updates a board that's already set up:
+https://www.netlabtoolkit.org/set-up-board/. Each board's readme has the
+steps for doing it by hand.
 
-**Updating a board:** always install the whole firmware - run
-load_board.py again, or copy the board's whole folder with code.py last.
+**Updating a board:** always install the whole firmware - use Set Up
+Board again, or copy the board's whole folder with code.py last.
 Never copy single files: the board reports its version from code.py, and
 a missing file stops it. Your WiFi settings are kept.
 `;
@@ -197,16 +194,15 @@ function bundleCircuitPythonFirmware(destDir) {
 		bundleBoardFirmware(board, path.join(destDir, board.folder));
 	}
 	fs.writeFileSync(path.join(destDir, 'readme.md'), FIRMWARE_INDEX_README);
-	// The board loader (see the XIAO readme's Install section). Run from
-	// here, it finds the board folders next to itself.
-	fs.copyFileSync(path.join(__dirname, '..', 'firmware', 'tools', 'load_board.py'), path.join(destDir, 'load_board.py'));
 	bundleCircuitPythonImages(path.join(destDir, 'images'));
 }
 
 // CircuitPython itself, for Device > Set Up Board (server/boardSetup.js):
 // the .uf2 for each board with a BOOT drive. Bundled, not downloaded by
 // NTK, so a classroom without internet can still set up boards. Taken
-// from load_board.py's download cache, or downloaded once into it.
+// from a download cache, or downloaded once into it. The cache folder
+// keeps the name of the old board loader (firmware/tools/reference/
+// load_board.py), which filled the same cache.
 const CP_VERSION = '11.0.1';
 // The XIAO ESP32-C6 has no BOOT drive: its CircuitPython is a .bin that
 // Set Up Board writes with esptool-js, as is TinyUF2 for a XIAO S3 that

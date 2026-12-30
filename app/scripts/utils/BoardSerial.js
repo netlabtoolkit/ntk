@@ -3,7 +3,7 @@
  * Board's serial route (utils/BoardSetup.js): a XIAO ESP32-C6 has no
  * USB drive, so its files go through the REPL.
  *
- * A port of firmware/tools/load_board.py's SerialBoard, by way of the
+ * A port of firmware/tools/reference/load_board.py's SerialBoard, by way of the
  * Windows spike (plans/alpha-6.md: 47 files in 36 s): the raw REPL,
  * raw-paste mode when the board offers it, each file sent in 1 KB base64
  * blocks to a .tmp file, its byte count checked, renamed into place, and

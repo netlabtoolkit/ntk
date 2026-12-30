@@ -246,8 +246,10 @@ per board printed or written down.
 
 - **Port the logic to JavaScript** in the main process (e.g.
   `server/boardSetup.js`), exposed through `preload.js`. Python can't be
-  assumed on users' Macs (only with the Xcode tools) or Windows. Keep
-  `load_board.py` as the CLI for developers and workshops.
+  assumed on users' Macs (only with the Xcode tools) or Windows. ~~Keep
+  `load_board.py` as the CLI for developers and workshops.~~ Dropped from
+  support 2026-12-30 (Phil): kept in `firmware/tools/reference/` for 2.1's
+  classroom tools, no longer in the download.
 - **One source of board facts.** Board IDs, bundle folder names,
   CircuitPython builds and version, TinyUF2 file: move them from
   `load_board.py`'s constants into a manifest (e.g.
