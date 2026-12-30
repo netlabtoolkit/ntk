@@ -6,7 +6,7 @@
 
 It's kept here for reference:
 
-- **Classroom tools for 2.1.** Its batch mode (numbered board names, the same WiFi for every board, a CSV log) is the starting point for setting up a class set of boards from NTK.
+- **Classroom tools for 2.1.** Setting up a class set of boards will be built inside NTK, as a variation of Set Up Board. This script's batch mode (numbered board names, the same WiFi for every board, a CSV log) is a reference for it, not something to revive.
 - **What Set Up Board was ported from.** `server/boardSetup.js` and `app/scripts/utils/BoardSetup.js` follow its board table, legacy-file list and firmware stamp, and `app/scripts/utils/BoardSerial.js` is a port of its raw-REPL copy over serial.
 - **Trying a new board** (such as the Arduino Nano ESP32, issue #167) from the command line before building it into Set Up Board.
 

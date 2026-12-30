@@ -52,7 +52,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 
 | Item | Notes |
 |---|---|
-| **2.1: classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). A candidate (Phil, 2026-12-30): setting up a class set of boards from NTK - the same WiFi for every board, numbered names (`ntk-01`, `ntk-02`, ...), keep watching for the next board, a list of what was done. `firmware/tools/reference/load_board.py` (`--watch --hostname-base --log`) did this from the command line and is kept as the reference. |
+| **2.1: classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). Also in 2.1 (Phil, 2026-12-30): setting up a class set of boards, built inside NTK as a variation of Set Up Board - the same WiFi for every board, numbered names (`ntk-01`, `ntk-02`, ...), keep watching for the next board, a list of what was done. `firmware/tools/reference/load_board.py` (`--watch --hostname-base --log`) did this from the command line; it's a reference only, not something to revive. |
 | DCC widgets | Decided: deferred until after 2.0 is fully released. [dcc-ex-widgets.md](dcc-ex-widgets.md) |
 | Camera widget (S3 Sense) | [device-camera-widget.md](device-camera-widget.md) |
 | Replace Bower | The 20 page libraries in `app/bower_components` (jQuery, jQuery UI, Backbone, Marionette, rivets, RequireJS...) move to npm, with `main.js`'s paths repointed; Bower is unmaintained and its pinned jQuery versions will draw alerts. Touches every page, so not during betas. See [README.md](README.md#Known-technical-debt-not-started). |
