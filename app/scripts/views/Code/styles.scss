@@ -9,3 +9,26 @@
         height: 200px;
 	}
 }
+
+// Paused code from another patch (utils/PatchCode.js): the values are
+// greyed and a "paused" label sits over them until Run code.
+.code .widgetBody {
+	position: relative;
+	.codePausedNote { display: none; }
+	&.codepaused {
+		.widgetBodyLeft, .widgetBodyRight { opacity: 0.35; }
+		.codePausedNote {
+			display: block;
+			position: absolute;
+			left: 50%;
+			top: 44px;
+			transform: translateX(-50%);
+			padding: 1px 6px;
+			border-radius: 8px;
+			background: #c0392b;
+			color: #fff;
+			font: bold 11px/16px sans-serif;
+			z-index: 1;
+		}
+	}
+}

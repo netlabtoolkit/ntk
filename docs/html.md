@@ -66,6 +66,8 @@ Both boxes are in a monospace font, and both can be made bigger: drag the corner
 
 Editing the HTML rebuilds the display, so the values the inputs had set are lost until each input's next value arrives.
 
+**HTML never runs code** (from 2.0.0-alpha.7). Scripts, `onclick` and other `on...` attributes, iframes, forms and `javascript:` links are taken out, both from the HTML box and from a value arriving at an **html** input. The HTML box keeps what you typed; only what's shown is cleaned. Ordinary tags, classes, `style`, images and links (http, https or a relative address) and SVG shapes stay. For anything that computes, use a Code widget.
+
 ## Styling other widgets
 
 The CSS applies to the whole NTK canvas, not just this widget's display. So an HTML widget can also restyle other widgets' displays. A Text widget's display has the class in its own more panel (`displaytext` by default), so

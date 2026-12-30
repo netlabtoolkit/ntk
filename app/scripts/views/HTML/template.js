@@ -90,7 +90,7 @@
         rv-positionx="widget:left"
         rv-positiony="widget:top">
         <style rv-html="widget:userCss"></style>
-        <span class="displayhtml" rv-html="widget:userHtml">text</span>
+        <span class="displayhtml" rv-html="widget:userHtml | cleanHtml">text</span>
 	</div>
 <% } %>
 

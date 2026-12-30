@@ -4,8 +4,9 @@ define([
 	'views/item/WidgetMulti',
 	'text!./template.js',
 	'utils/PropertyInputs',
+	'utils/CleanHtml',
 ],
-function(Backbone, rivets, WidgetView, Template, PropertyInputs){
+function(Backbone, rivets, WidgetView, Template, PropertyInputs, CleanHtml){
     'use strict';
 
     var HTML_INPUTS = [
@@ -88,6 +89,9 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
 		},
 
         onRender: function() {
+			// Before the base onRender, which binds the template (CLAUDE.md).
+			// The HTML box can't run code (utils/CleanHtml.js).
+			rivets.formatters.cleanHtml = CleanHtml.clean;
 			WidgetView.prototype.onRender.call(this);
 			//var self = this;
             if(!app.server) {
@@ -178,7 +182,9 @@ function(Backbone, rivets, WidgetView, Template, PropertyInputs){
                     $el.text( input );
                     break;
                 case "html":
-                    $el.html( input );
+                    // Cleaned: .html() would run a <script> in the value,
+                    // which can come from anywhere (CloudIn, an LLM...).
+                    $el.html( CleanHtml.clean(input) );
                     break;
             }
         },

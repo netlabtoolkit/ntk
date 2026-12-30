@@ -11,7 +11,8 @@
         </div>
     </div>
 
-    <div class="widgetBody">
+    <div class="widgetBody" rv-class-codepaused="widget:codePaused">
+        <div class="codePausedNote" title="This code came from another patch. Use Run code at the top of the window to run it.">paused</div>
         <div class="widgetBodyLeft">
             <div class="inletValue"><span rv-text="widget:in1 | rounded">0</span></div>
             <div class="inletValue"><span rv-text="widget:in2 | rounded">0</span></div>

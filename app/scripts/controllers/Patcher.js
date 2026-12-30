@@ -34,8 +34,9 @@ define([
     'utils/MacroFlatten',
     'utils/PatchFormat',
     'utils/FirmwareCheck',
+    'utils/PatchCode',
 ],
-function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat, FirmwareCheck){
+function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableManager, PatchLoader, TimingController, WidgetsView, WidgetsCollection, ArduinoUnoModel, Models, Widgets, WidgetModel, OSCModel, AnalogInView, AnalogOutView, DigitalInView, DigitalOutView, ImageView, CodeView, BlankView, ServoView, DisplayView, OSCInView, OSCOutView, CloudInView, CloudOutView, SplitterView, RestrictiveOverlayView, GroveInView, StandaloneCompatibility, MacroFlatten, PatchFormat, FirmwareCheck, PatchCode){
 
 	var PatcherController = function(region) {
 		this.parentRegion = region;
@@ -779,6 +780,9 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				window.alert(tooNew.replace('This patch', 'This macro'));
 				return;
 			}
+			// A macro file is someone's patch too: its code waits for Run
+			// code (utils/PatchCode.js).
+			PatchCode.pause(snapshot);
 			this.pasteWidgets(snapshot);
 		},
 		/**
@@ -1625,6 +1629,10 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			if(kind === 'copy' || kind === 'cut') {
 				if(!views.length) { return false; }
 				var snapshot = JSON.stringify(this.copyOf(views), null, 1);
+				// Pasting this back in isn't code from somewhere else.
+				this.copiedHere = this.copiedHere || [];
+				this.copiedHere.push(snapshot);
+				if(this.copiedHere.length > 20) { this.copiedHere.shift(); }
 				if(kind === 'cut') {
 					this.deleteSelection();
 				}
@@ -1637,6 +1645,11 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 				if(!snapshot || snapshot.ntkSelection !== 1) {
 					this.showToast('Nothing to paste - copy some widgets first');
 					return true;
+				}
+				// Widgets copied in another NTK, or text from anywhere:
+				// their code waits for Run code (utils/PatchCode.js).
+				if(!_.contains(this.copiedHere || [], text)) {
+					PatchCode.pause(snapshot);
 				}
 				this.pasteWidgets(snapshot);
 				return true;
@@ -3751,7 +3764,14 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			);
 			if(!confirmed) return;
 
-			this.loadPatch(result.patch);
+			// The board's patch may have been pushed from another NTK.
+			if(typeof result.patch === 'string') {
+				this.loadPatch(PatchCode.pauseText(result.patch).text);
+			}
+			else {
+				PatchCode.pause(result.patch);
+				this.loadPatch(result.patch);
+			}
 
 			// Same reasoning as the auto-Monitor-after-Push flow (see
 			// onPushPatchResult) - a Pull means "show me what this

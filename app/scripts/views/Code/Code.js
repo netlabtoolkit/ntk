@@ -4,8 +4,9 @@ define([
 	'text!./template.js',
 
 	'codemirror',
+	'utils/PatchCode',
 ],
-function(Backbone, WidgetView, Template, CodeMirror){
+function(Backbone, WidgetView, Template, CodeMirror, PatchCode){
     'use strict';
 
 	return WidgetView.extend({
@@ -36,18 +37,7 @@ function(Backbone, WidgetView, Template, CodeMirror){
 				options = {};
 			}
             
-            var code =  '// Enter your Javascript here to process inputs and return the outputs\n' +
-            '// The four input values are in an array called "ins" as\n' + 
-            '// ins.in1, ins.in2, ins.in3, ins.in4\n' +
-            '//\n' +
-            '// The four output values are returned as an array with four elements\n' +
-            '//\n' +
-            'var out1 = ins.in1 + ins.in2;\n' +
-            'var out2 = ins.in2;\n' +
-            'var out3 = ins.in3;\n' +
-            'var out4 = ins.in4;\n' +
-            '\n' +
-            'return [ out1, out2, out3, out4 ];';
+            var code = PatchCode.DEFAULT_CODE;
             
 			_.extend(options, {
 				filter: code,
@@ -57,6 +47,9 @@ function(Backbone, WidgetView, Template, CodeMirror){
 				in4: 0,
 				out1: 0,
 				out2: 0,
+				// True while code from another patch waits for Run code
+				// (utils/PatchCode.js). Saved with the patch.
+				codePaused: false,
 			});
 			// Call the superclass constructor
 			WidgetView.prototype.initialize.call(this, options);
@@ -66,6 +59,9 @@ function(Backbone, WidgetView, Template, CodeMirror){
 			this.model.on('change', function(model) {
 				if(model.changedAttributes().filter) {
 					this.registerFilters();
+				}
+				if(model.changedAttributes().codePaused !== undefined) {
+					PatchCode.updateBar();
 				}
 			}, this);
 
@@ -88,6 +84,8 @@ function(Backbone, WidgetView, Template, CodeMirror){
 				mode: "javascript",
 			});
 
+			PatchCode.updateBar();
+
 			codeEditor.on('blur', function() {
 				self.model.set('filter', codeEditor.getValue());
 				self.registerFilters.apply(self);
@@ -100,6 +98,8 @@ function(Backbone, WidgetView, Template, CodeMirror){
 		},
 
 		onModelChange: function onModelChange(model) {
+			// Code from somewhere else doesn't run until Run code.
+			if(this.model.get('codePaused') === true) { return; }
 			try {
 				var codeFunction = new Function("var ins = arguments[0]; " + this.model.get('filter'));
 			}
@@ -124,6 +124,9 @@ function(Backbone, WidgetView, Template, CodeMirror){
 		registerFilters: function() {
 			//this.signalChainFunctions.length = 0;
 			//this.signalChainFunctions.push(new Function("var ins = arguments[1]; " + this.model.get('filter')));
+		},
+		onRemove: function() {
+			PatchCode.updateBar();
 		},
 	});
 });

@@ -3,8 +3,9 @@ define([
 	'backbone',
 	'text!tmpl/ToolBar_tmpl.js',
 	'views/WidgetMap',
+	'utils/PatchCode',
 ],
-function( app, Backbone, Template, Widgets ) {
+function( app, Backbone, Template, Widgets, PatchCode ) {
     'use strict';
 
 
@@ -647,21 +648,38 @@ function( app, Backbone, Template, Widgets ) {
 			//window.app.vent.trigger('ToolBar:loadPatch', JSONString, true);
 			
 			var fileInput = document.getElementById('patchFileUpload');
-			var formData = new FormData();
-			if(fileInput.files.length > 0) {
-				formData.append("patch", fileInput.files[0]);
-			}
+			var file = fileInput.files.length > 0 ? fileInput.files[0] : null;
+			var upload = function(blob, name) {
+				var formData = new FormData();
+				if(blob) { formData.append("patch", blob, name); }
+				$.ajax({
+					url: "/loadPatch",
+					type: "POST",
+					data: formData,
+					processData: false,
+					contentType: false,
+					success: function (res) {
+						console.log('patch uploaded');
+					}
+				});
+			};
 
-			$.ajax({
-				url: "/loadPatch",
-				type: "POST",
-				data: formData,
-				processData: false,
-				contentType: false,
-				success: function (res) {
-					console.log('patch uploaded');
-				}
-			});
+			// Code in an imported patch is paused (utils/PatchCode.js)
+			// before the upload: the server saves an imported patch as it
+			// opens it, so pausing it any later would leave the code
+			// running at the next launch.
+			if(file) {
+				var reader = new FileReader();
+				reader.onload = function() {
+					var paused = PatchCode.pauseText(String(reader.result));
+					upload(paused.count ? new Blob([paused.text], {type: 'application/json'}) : file, file.name);
+				};
+				reader.onerror = function() { upload(file, file.name); };
+				reader.readAsText(file);
+			}
+			else {
+				upload(null);
+			}
 
 			// Reset the form so you can re-upload the same file
 			$('.inputForm').empty();
