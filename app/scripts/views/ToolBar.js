@@ -647,38 +647,29 @@ function( app, Backbone, Template, Widgets, PatchCode ) {
 			//var JSONString = prompt('Paste your JSON here');
 			//window.app.vent.trigger('ToolBar:loadPatch', JSONString, true);
 			
+			// Import goes through NTK's own messaging (ntkBridge), not a
+			// web upload to port 9001, so nothing else on this computer
+			// can import a patch and skip the code check (2026-12-30).
+			// Code in it is paused before it's sent (utils/PatchCode.js):
+			// the server saves an imported patch as it opens it, so
+			// pausing any later would leave the code running at the next
+			// launch.
 			var fileInput = document.getElementById('patchFileUpload');
 			var file = fileInput.files.length > 0 ? fileInput.files[0] : null;
-			var upload = function(blob, name) {
-				var formData = new FormData();
-				if(blob) { formData.append("patch", blob, name); }
-				$.ajax({
-					url: "/loadPatch",
-					type: "POST",
-					data: formData,
-					processData: false,
-					contentType: false,
-					success: function (res) {
-						console.log('patch uploaded');
-					}
-				});
-			};
-
-			// Code in an imported patch is paused (utils/PatchCode.js)
-			// before the upload: the server saves an imported patch as it
-			// opens it, so pausing it any later would leave the code
-			// running at the next launch.
 			if(file) {
 				var reader = new FileReader();
 				reader.onload = function() {
-					var paused = PatchCode.pauseText(String(reader.result));
-					upload(paused.count ? new Blob([paused.text], {type: 'application/json'}) : file, file.name);
+					var text = String(reader.result), patch;
+					try { patch = JSON.parse(text); } catch(e) { patch = null; }
+					if(!patch || typeof patch !== 'object') {
+						window.alert(file.name + " isn't an NTK patch.");
+						return;
+					}
+					PatchCode.pause(patch);
+					window.app.vent.trigger('ToolBar:importPatch', JSON.stringify(patch));
 				};
-				reader.onerror = function() { upload(file, file.name); };
+				reader.onerror = function() { window.alert("Couldn't read " + file.name + '.'); };
 				reader.readAsText(file);
-			}
-			else {
-				upload(null);
 			}
 
 			// Reset the form so you can re-upload the same file

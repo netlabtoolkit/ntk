@@ -10,7 +10,6 @@ module.exports = function(options) {
 		path = require('path'),
 		fs = require('fs'),
 		events = require('events'),
-		formidable = require('formidable'),
 		router = require("./routes");
 
 

@@ -833,6 +833,20 @@ module.exports = function(options) {
 			socket.on('saveCurrentPatch', function(options) {
 				self.loadPatch(JSON.parse(options));
 			});
+			// Import, from the window (ToolBar.loadPatch). It used to be
+			// a form upload to /loadPatch, which any program on this
+			// computer could send too, skipping the code check.
+			socket.on('client:importPatch', function(patchJSON) {
+				var patch;
+				try {
+					patch = JSON.parse(patchJSON);
+				} catch (e) {
+					console.log('importPatch: unreadable patch -', e.message);
+					return;
+				}
+				if (!patch || typeof patch !== 'object') { return; }
+				self.importPatch({patch: patch});
+			});
 			socket.on('client:clearPatch', function(options) {
 				self.loadPatchFile(options);
 			});

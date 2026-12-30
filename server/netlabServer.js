@@ -30,11 +30,8 @@ nlWebServer.start()
 		// so there's no autonomous headless system to hand control back and forth with.
 		var serverActivated = false;
 
-		// Import (the toolbar button and File > Import): the uploaded
-		// patch replaces the window's and is saved.
-		nlWebServer.on('loadPatch', function(options) {
-			clientSync.importPatch(options);
-		});
+		// Import (the toolbar button and File > Import) arrives as the
+		// window's client:importPatch message (nlMultiClientSync.js).
 
 		// Toggle editing control between the autonomous server and this web-based client
 		// (drives the "Edit ON"/"Edit OFF" button and the canvas RestrictiveOverlay lock)

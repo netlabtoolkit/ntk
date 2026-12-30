@@ -284,6 +284,13 @@ function( IpcSocket, PatchFormat ) {
 			// END MODEL AND PATCH UPDATES
 
 
+			// Import (ToolBar.loadPatch): the patch, its code already
+			// paused, replaces the window's and is saved.
+			window.app.vent.on('ToolBar:importPatch', function(patchJSON) {
+				if(window.app.server || !window.app.serverMode) {
+					socket.emit('client:importPatch', patchJSON);
+				}
+			});
 			window.app.vent.on('clearPatch', function(patch) {
 				if(window.app.server || !window.app.serverMode) {
 					socket.emit('client:clearPatch', JSON.stringify( patch ));

@@ -5,8 +5,7 @@ var createRouter = (server) => {
 		http = require('http'),
 		path = require('path'),
 		fs = require('fs'),
-		events = require('events'),
-		formidable = require('formidable');
+		events = require('events');
 
 
 	var router = express.Router();
@@ -20,7 +19,8 @@ var createRouter = (server) => {
 	// Only NTK's own window may use this server (2026-12-19). It listens
 	// on 127.0.0.1, which keeps other computers out but not web pages
 	// open in a browser on this Mac: any page could POST a patch to
-	// /loadPatch (a plain form upload needs no permission), and DNS
+	// /loadPatch (a plain form upload needs no permission - Import now
+	// goes through ntkBridge instead, 2026-12-30), and DNS
 	// rebinding - a page whose own name is made to point at 127.0.0.1 -
 	// could read /localImage and the rest. A request from NTK's window
 	// is addressed to localhost or 127.0.0.1 on NTK's port, and carries
@@ -53,29 +53,6 @@ var createRouter = (server) => {
 	});
 
 	var self = server;
-
-	// Receive a file from the client and load it as a patch
-	router.post('/loadPatch', function(req, res, next) {
-
-		var form = new formidable.IncomingForm();
-
-		form.parse(req, function(err, fields, files) {
-			res.writeHead(200, {'content-type': 'text/plain'});
-			res.write('received upload\n\n');
-
-			fs.readFile(files.patch.path, 'utf8', function (err, data) {
-
-				if (err) {
-					console.log('Error: ' + err);
-					return;
-				}
-
-				var loadedPatch = data;
-				self.emit('loadPatch', { patch: JSON.parse(loadedPatch) });
-			});
-			res.end();
-		});
-	});
 
 	router.get('/devTools', function(req, res){
 		res.end('');

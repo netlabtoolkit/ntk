@@ -8,7 +8,7 @@
  * (`codePaused` on the widget) is saved with the patch, so quitting and
  * reopening doesn't turn the code on.
  *
- * Checked: Import (ToolBar.loadPatch, before the upload - the server
+ * Checked: Import (ToolBar.loadPatch, before it's sent - the server
  * saves an imported patch straight away), Import Macro and a bundled
  * macro (Patcher.insertMacroText), Pull from a board
  * (Patcher.onPullPatchResult), and Paste of widgets not copied in this
