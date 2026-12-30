@@ -217,6 +217,19 @@ step with the list below.
   (`&:after { content:''; display:table; clear:both; }`) - `height:auto`
   alone does not make a container account for floated children's height.
 
+## Releasing
+
+Do every step, in order (alpha.6 missed the master merge, 2026-12-30). Remote is `upstream`; versions are semantic (`plans/versioning.md`); alphas are published as the latest release.
+
+1. Bump `package.json`'s version on dev and commit ("NTK X").
+2. If the board side changed in a way older firmware can't handle, set `MIN_FIRMWARE` in `app/scripts/utils/FirmwareCheck.js` to X.
+3. Back up `server/currentPatch.ntk` (packaging refuses anything but the empty patch), then `npm run package` (Mac dmg, signed and notarized) and `node buildScripts/packageElectron.js --platform=win32 --arch=x64`; restore the patch.
+4. Verify: `spctl -a -t open --context context:primary-signature -v` on the dmg; the packaged `CircuitPython/` folders hold `.mpy` files (no `.py` beside them) and a `code.py` stamped "X (packaged DATE)".
+5. **Stamp the repo firmware**: copy the packaged `code.py` files over `firmware/xiao-esp32-circuitpython-firmata/code.py` and `firmware/pico2w-circuitpython-firmata/code.py` (diff first: only the stamp lines differ) and commit on dev ("Firmware: stamp code.py with the X release").
+6. **Merge dev into master**: `git checkout master && git merge --no-ff dev -m "Merge dev into master for vX" && git checkout dev`.
+7. Annotated tag `git tag -a vX <bump commit> -m "NTK X"`; push dev, master and the tag to `upstream`.
+8. `gh release create vX <dmg> <win zip> --title "NTK X" --notes-file <notes> --latest --verify-tag` (only the dmg and the Windows zip). Notes: link every widget named to `https://www.netlabtoolkit.org/documentation/widgets/<slug>/` (curl each link first), and one "Board firmware" line (unchanged since Y, or update the whole folder). Then check the website's `/download/?ntk_get=mac` and `?ntk_get=win` serve the new files.
+
 ## Packaged app specifics
 
 - `getPatchPath()`-style save paths must resolve via
