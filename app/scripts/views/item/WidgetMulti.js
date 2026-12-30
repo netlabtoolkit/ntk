@@ -276,6 +276,25 @@ function( Backbone, rivets, WidgetConfigModel, WidgetTmpl, jqueryui, jquerytouch
 			// as long as it was.
 			var isActive = this.model.get('activeOut') === true;
 
+			// A pin change on a live board output (DigitalOut, AnalogOut,
+			// Servo) turns its connection off: the old pin is let go
+			// (the server drives it low once its mapping is gone - see
+			// nlMultiClientSync.js's releaseDroppedOutputPins) and the
+			// checkbox shows the new pin isn't connected until it's
+			// ticked again (Phil, 2026-12-29/30: the old pin stayed high
+			// and the box stayed ticked). Not while a patch loads or an
+			// undo restores - those set the pin and the checkbox together.
+			var patcher = window.app && window.app.Patcher && window.app.Patcher.Controller;
+			var settingWholeWidget = changed.activeOut !== undefined ||
+				(patcher && (patcher.loadingPatch || patcher.restoringUndo));
+			if(outputMapping && !managesOwnHardwareAddress && isActive && !settingWholeWidget &&
+				(this.deviceMode === 'OUTPUT' || this.deviceMode === 'PWM' || this.deviceMode === 'SERVO') &&
+				typeof this.unMapHardwareInlet === 'function') {
+				this.unMapHardwareInlet();
+				this.model.set('activeOut', false);
+				return;
+			}
+
 			if(outputMapping && !managesOwnHardwareAddress && isActive) {
 				// If a change has occurred make sure to send the change along to the server so we can switch pin modes if needed
 				// Do this for all sources and include the address of the source

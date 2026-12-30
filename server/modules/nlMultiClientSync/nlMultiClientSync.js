@@ -245,6 +245,51 @@ module.exports = function(options) {
 			}
 		},
 		/**
+		 * releaseDroppedOutputPins - switch off each board pin that a
+		 * mapping in `before` drove and no mapping in `after` does: a
+		 * widget moved to another pin, or was removed, or the patch was
+		 * cleared (see StandardFirmataModel's releaseOutputPin, which
+		 * leaves inputs and servos alone). A board whose connection is
+		 * about to close releases all its pins itself, in close().
+		 *
+		 * @param {Array} before mappings
+		 * @param {Array} after mappings
+		 * @return {void}
+		 */
+		releaseDroppedOutputPins: function(before, after) {
+			var pinKey = function(m) { return m.modelWID + '|' + String(m.map && m.map.destinationField).toUpperCase(); };
+			var kept = {};
+			_.each(after || [], function(m) { kept[pinKey(m)] = true; });
+			_.each(before || [], function(m) {
+				var model = this.hardwareModels[m.modelWID];
+				if(!model || typeof model.releaseOutputPin !== 'function' || !m.map || !m.map.destinationField) { return; }
+				if(kept[pinKey(m)]) { return; }
+				model.releaseOutputPin(m.map.destinationField);
+			}, this);
+		},
+		/**
+		 * releaseUnwantedPinsOf - a widget's connect checkbox was just
+		 * unticked: switch off the board pins it drove, unless another
+		 * ticked widget drives the same pin.
+		 *
+		 * @param {string} wid
+		 * @return {void}
+		 */
+		releaseUnwantedPinsOf: function(wid) {
+			var mappings = this.masterPatch.mappings || [];
+			_.each(_.where(mappings, {viewWID: wid}), function(m) {
+				var model = this.hardwareModels[m.modelWID];
+				if(!model || typeof model.releaseOutputPin !== 'function' || !m.map || !m.map.destinationField) { return; }
+				var pin = String(m.map.destinationField).toUpperCase();
+				var stillDriven = _.some(mappings, function(other) {
+					if(other === m || other.modelWID !== m.modelWID || !other.map) { return false; }
+					if(String(other.map.destinationField).toUpperCase() !== pin) { return false; }
+					return widgetWantsConnection(_.findWhere(this.masterPatch.widgets, {wid: other.viewWID}));
+				}, this);
+				if(!stillDriven) { model.releaseOutputPin(m.map.destinationField); }
+			}, this);
+		},
+		/**
 		 * pruneOrphanedHardwareModels - closes and drops every
 		 * hardware-model instance no longer referenced by
 		 * this.masterPatch.mappings (call AFTER masterPatch is updated
@@ -704,6 +749,9 @@ module.exports = function(options) {
 				// Runs after updateClients so masterPatch.widgets already
 				// reflects this change.
 				if (changedAttributes && (changedAttributes.active === false || changedAttributes.activeOut === false)) {
+					if (changedAttributes.activeOut === false) {
+						self.releaseUnwantedPinsOf(wid);
+					}
 					var deactivatedHardwareKeys = _.pluck(_.where(self.masterPatch.mappings, {viewWID: wid}), 'modelWID');
 					_.each(deactivatedHardwareKeys, function(hardwareKey) {
 						self.pruneHardwareModelIfUnused(hardwareKey);
@@ -733,6 +781,11 @@ module.exports = function(options) {
 			});
 
 			socket.on('client:updateModelMappings', function(mappings) {
+				// The mappings before this burst of changes, for
+				// releaseDroppedOutputPins once they settle (below).
+				if (!self.mappingsBeforeSettle) {
+					self.mappingsBeforeSettle = self.masterPatch.mappings || [];
+				}
 				// We should do the below in the future instead to limit traffic
 				//self.masterPatch.mappings.push(JSON.parse(mappings));
 				self.masterPatch.mappings = JSON.parse(mappings);
@@ -767,6 +820,12 @@ module.exports = function(options) {
 				// once the mappings have settled instead.
 				clearTimeout(self.pruneOrphansTimer);
 				self.pruneOrphansTimer = setTimeout(function() {
+					// Compared after the delay, not per message: Patcher
+					// re-maps a pin by removing the mapping and adding it
+					// again, and the pin mustn't blink off in between.
+					var before = self.mappingsBeforeSettle;
+					self.mappingsBeforeSettle = null;
+					self.releaseDroppedOutputPins(before, self.masterPatch.mappings);
 					self.pruneOrphanedHardwareModels();
 				}, ORPHAN_PRUNE_DELAY_MS);
 			});
@@ -799,9 +858,15 @@ module.exports = function(options) {
 					console.log('loadPatchFile: unreadable patch -', e.message);
 					return;
 				}
+				if (!self.mappingsBeforeSettle) {
+					self.mappingsBeforeSettle = (self.masterPatch && self.masterPatch.mappings) || [];
+				}
 				self.masterPatch = patch;
 				clearTimeout(self.pruneOrphansTimer);
 				self.pruneOrphansTimer = setTimeout(function() {
+					var before = self.mappingsBeforeSettle;
+					self.mappingsBeforeSettle = null;
+					self.releaseDroppedOutputPins(before, self.masterPatch.mappings);
 					self.pruneOrphanedHardwareModels();
 				}, ORPHAN_PRUNE_DELAY_MS);
 			});
@@ -1137,7 +1202,13 @@ module.exports = function(options) {
 		loadPatchFile: function(options) {
 			var patch = JSON.parse(options).patch;
 
+			// Pins the old patch drove and the new one doesn't are
+			// switched off - a board left connected (serial, or one the new
+			// patch also uses) keeps its pins otherwise.
+			var before = (self.masterPatch && self.masterPatch.mappings) || [];
+			self.mappingsBeforeSettle = null;
 			self.setMaster(patch);
+			self.releaseDroppedOutputPins(before, patch.mappings);
 			// Used by both Clear Patch and Import - either can drop or
 			// replace widgets that were the only thing still referencing
 			// a live hardware connection (see pruneOrphanedHardwareModels's

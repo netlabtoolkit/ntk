@@ -150,6 +150,11 @@ module.exports = function(attributes) {
 			// connection (and its reconnect loop) outlived every widget that
 			// ever referenced it for the lifetime of the server process.
 			self.close = function() {
+				// Switch off the pins NTK was driving while the connection
+				// still works (see StandardFirmataModel's releaseOutputPin).
+				var releasedPins = 0;
+				try { releasedPins = self.releaseAllOutputPins(); } catch (e) { /* best effort */ }
+
 				// Before anything else - tells the 'close' listener below
 				// this teardown is deliberate, not a dropped connection.
 				self._closing = true;
@@ -194,7 +199,18 @@ module.exports = function(attributes) {
 					etherPortClient._reconnectTimer = null;
 				}
 				if (etherPortClient._tcp) {
-					etherPortClient._tcp.destroy();
+					// destroy() drops anything not yet sent, so when pins
+					// were just switched off, end() first (sends them,
+					// then closes) and destroy a moment later in case the
+					// board never answers.
+					var tcp = etherPortClient._tcp;
+					if (releasedPins > 0) {
+						tcp.end();
+						setTimeout(function() { tcp.destroy(); }, 500);
+					}
+					else {
+						tcp.destroy();
+					}
 				}
 				self.board = undefined;
 			};

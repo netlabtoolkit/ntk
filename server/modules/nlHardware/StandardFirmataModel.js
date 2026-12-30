@@ -713,6 +713,59 @@ module.exports = function(five) {
 			return this.ledPin || this.defaultLedPin || 'D13';
 		},
 		/**
+		 * releaseOutputPin - NTK has stopped driving this pin (its widget
+		 * moved to another pin, was unticked or removed, or the patch was
+		 * cleared): switch it off. A digital or PWM output is driven low;
+		 * a servo is left where it is (0 would swing it to an end), and
+		 * an input or a pin never used is left alone. The pin keeps its
+		 * mode - switching it to INPUT could fight the firmware's status
+		 * light on the board LED pin. Found 2026-12-30: an LED on D7
+		 * stayed lit after Clear until the board restarted.
+		 *
+		 * @param {string} field pin name, e.g. "D7" or "LED"
+		 * @return {boolean} whether a pin was switched off
+		 */
+		releaseOutputPin: function(field) {
+			if(!this.connected || !this.board || !this.board.io) { return false; }
+			var pin = this.resolvePin(field);
+			var output = this.outputs[pin];
+			if(!output || !output.pin) { return false; }
+			var mode = output.pin.mode;
+			if(output.pin.board !== undefined && output.pin.board.pins && output.pin.board.pins[output.pin.pin]) {
+				mode = output.pin.board.pins[output.pin.pin].mode;
+			}
+			var hardwarePin = parseInt(pin.substr(1), 10);
+			if(isNaN(hardwarePin)) { return false; }
+			try {
+				if(mode === this.PINMODES.PWM) {
+					this.board.io.analogWrite(hardwarePin, 0);
+				}
+				else if(mode === this.PINMODES.OUTPUT) {
+					this.board.io.digitalWrite(hardwarePin, this.board.io.LOW);
+				}
+				else {
+					return false;
+				}
+			} catch (e) {
+				console.log('[Hardware] releaseOutputPin', pin, 'failed:', e.message);
+				return false;
+			}
+			output.value = 0;
+			console.log('[Hardware] released', pin, '- driven low');
+			return true;
+		},
+		/**
+		 * releaseAllOutputPins - releaseOutputPin for every pin, before the
+		 * connection to the board is closed.
+		 */
+		releaseAllOutputPins: function() {
+			var released = 0;
+			for(var pin in this.outputs) {
+				if(this.releaseOutputPin(pin)) { released++; }
+			}
+			return released;
+		},
+		/**
 		 * canDim - does the board say this output pin can do PWM? False
 		 * for a pin it reports without PWM (the Pico W's LED, on the
 		 * WiFi chip - firmata_server.py's status_led_dimmable). True
