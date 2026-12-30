@@ -36,7 +36,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.7 | DigitalOut: changing the pin leaves the checkbox on | to do | Phil, 2026-12-29 (C6 check): changing the pin should uncheck the connection, so it's clear the new pin isn't connected until it's turned on again. Check the other hardware widgets for the same. |
 | alpha.8 | Pull leaves passwords out, and a code per board | plan | Steps 1-2 of [board-access.md](board-access.md). The code touches the board protocol, so before beta.1. |
 | **beta.1** | Feature freeze | | Patch format and board protocol fixed from here. |
-| beta.1 | Dependabot alerts | to do | 3 open (2026-12-30), all in build tools in the root `package-lock.json`, none shipped: tar 8.1.8 (two, via node-gyp) and minimatch 11.0.13 (via @electron/asar). `npm update tar minimatch` fixes them; check with a `package:dev` build. |
+| beta.1 | Dependabot alerts | done | 2026-12-30: the last 3 (tar via node-gyp, minimatch via @electron/asar; build tools only, none shipped) fixed with `npm update tar minimatch`; 0 open. Check again before beta.1. |
 | beta.1 | Dead multi-client code | to do | Left from browser access (gone in alpha.3, [socketio-removal.md](socketio-removal.md) step 2): `serverMode` / `app.server` (44 places in `app/scripts`, CloudIn/CloudOut among them) and the broadcast calls in `nlMultiClientSync` (12). Harmless, but dead. |
 | beta.1 | Pre-release version in the Mac app | to check | Apple wants three integers in `CFBundleShortVersionString`; see [versioning.md](versioning.md#Betas). |
 | beta.1 | Beta page on the website, beta testers chosen | to do | A page linked from nowhere else, or the release link by email. |
