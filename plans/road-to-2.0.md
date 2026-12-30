@@ -58,6 +58,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | Replace Bower | The 20 page libraries in `app/bower_components` (jQuery, jQuery UI, Backbone, Marionette, rivets, RequireJS...) move to npm, with `main.js`'s paths repointed; Bower is unmaintained and its pinned jQuery versions will draw alerts. Touches every page, so not during betas. See [README.md](README.md#Known-technical-debt-not-started). |
 | Replace Express | Electron's protocol handler and IPC instead, so port 9001 goes away. Optional; step 4 of [socketio-removal.md](socketio-removal.md). |
 | 3.0: serial and Firmata removed | [drop-serial.md](drop-serial.md) |
+| iPad spike | Step 1, the canvas in a WebKit view on an iPad (about a day), any time. Step 2, a board over WiFi (1-2 days), after Firmata is replaced in 3.0. [ipados-port.md](ipados-port.md#Spike) |
 
 ## Open questions
 

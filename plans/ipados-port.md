@@ -87,6 +87,15 @@ build / test (sockets, file I/O, maybe speech), every widget re-verified
 under WKWebView, and a brand-new build / distribution pipeline from
 scratch.
 
+## Spike
+
+Suggested 2026-12-30 (Phil: step 2 after Firmata is gone). Two steps, with a stop between them.
+
+1. **The canvas on an iPad** (about a day; any time, needs nothing else). A minimal Swift app with a `WKWebView` showing the built page (`server/dist`). A stand-in for the Electron bridge (`window.ntkBridge`), written in JavaScript in the page, keeps the patch and answers the window's messages. Test the widgets that need no hardware (Knob, IfThen, Tween, Text, SpeechOut), Save and Clear (in memory), dragging, zoom and touch. The question it answers: do jQuery UI dragging, the cables and the more panels work by touch on iPadOS? If touch is poor, that's the real cost of the port, and step 2 waits.
+2. **A board over WiFi** (1-2 days) - **after Firmata is replaced** by NTK's own protocol ([drop-serial.md](drop-serial.md), 3.0). Today the board code (johnny-five, firmata-io) runs in Electron's main process and leans on Node (`Buffer`, streams, timers); bundling it for the page is work that 3.0 throws away. Instead, a small client for NTK's own protocol in the page, its socket through Swift (`Network.framework`, `NWConnection`) to the board. Test a DigitalOut on D11 and an AnalogIn on an S3.
+
+Left out of the spike: Files (save and load), the camera widgets, SpeechIn, Set Up Board, signing and the App Store. Needs an iPad simulator runtime (about 8 GB, not installed on 2026-12-30) or a real iPad with Phil's developer account in Xcode.
+
 ## Relationship to the desktop app's loopback server
 
 See [README.md](README.md#the-pivot-point-the-loopback-server-change).
