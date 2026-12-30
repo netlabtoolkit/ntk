@@ -1,6 +1,6 @@
 {
   "name": "NTK",
-  "version": "2.0.0-alpha.5.1",
+  "version": "2.0.0-alpha.6",
   "dependencies": {
     "underscore": "^1.13.8"
   },
@@ -10,6 +10,7 @@
     "@mediapipe/tasks-vision": "^1.0.1",
     "bower": "^1.8.14",
     "electron": "^43.9.2",
+    "esptool-js": "0.8.1",
     "requirejs": "^2.3.8",
     "sass": "^1.103.0"
   },
@@ -17,7 +18,7 @@
     "electron": "./buildScripts/patchDevElectronPlist.sh && electron ./server",
     "test": "node test/scene-test.js && node test/withrottle-test.js && node test/decide-test.js && node test/llm-key-test.js",
     "setup": "./buildScripts/setup.sh",
-    "build": "npm run clean && cp ./server/emptyPatch.ntk ./server/currentPatch.ntk && npm run optimizeRequire && npm run compileSCSS && npm run buildSpeechHelper && cp ./package.json ./server/dist",
+    "build": "npm run clean && cp ./server/emptyPatch.ntk ./server/currentPatch.ntk && npm run optimizeRequire && npm run compileSCSS && npm run buildSpeechHelper && cp ./package.json ./server/dist && mkdir -p ./server/dist/esptool && cp ./node_modules/esptool-js/bundle.js ./server/dist/esptool/esptool-bundle.js && (node buildScripts/packageElectron.js --firmware-only server/dist/CircuitPython || echo 'Board firmware not bundled - Set Up Board will say it is missing')",
     "buildSpeechHelper": "./buildScripts/buildSpeechHelper.sh",
     "package": "npm run build && node ./buildScripts/packageElectron.js",
     "package:dev": "npm run build && node ./buildScripts/packageElectron.js --no-notarize",

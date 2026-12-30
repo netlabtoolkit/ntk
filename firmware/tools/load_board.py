@@ -24,8 +24,9 @@ With --circuitpython it also installs CircuitPython itself on a board in
 its UF2 bootloader (a BOOT drive: double-tap reset on a XIAO ESP32-S3,
 hold BOOTSEL while plugging in a Pico 2 W), then loads the NTK firmware
 when the board restarts as CIRCUITPY. On a board already running a
-different CircuitPython (10.x and 11.x both work), it asks for the BOOT
-drive and installs there - a .uf2 replaces only CircuitPython, so the
+different CircuitPython (10.x and 11.x both work), it restarts the board
+into its BOOT drive over the serial port (or, failing that, asks for a
+double-tap) and installs there - a .uf2 replaces only CircuitPython, so the
 board's files stay. A XIAO that has never had the
 TinyUF2 bootloader needs it once: --install-tinyuf2 (uses esptool, erases
 the board).
@@ -112,8 +113,9 @@ BOARD_FOLDERS = [
 ]
 
 # CircuitPython to install with --circuitpython: the version the firmware's
-# .mpy files are compiled with (~/bin/mpy-cross, 10.3.1).
-CP_VERSION = '10.3.1'
+# .mpy files are compiled with (~/bin/mpy-cross-11, 11.0.1 - see
+# buildScripts/packageElectron.js's compileFirmware).
+CP_VERSION = '11.0.1'
 CP_BUILDS = {'XIAO': 'seeed_xiao_esp32_s3_sense', 'Pico 2 W': 'raspberry_pi_pico2_w'}
 CP_URL = 'https://downloads.circuitpython.org/bin/{b}/en_US/adafruit-circuitpython-{b}-en_US-{v}.uf2'
 # Boards with no UF2 bootloader get CircuitPython as a .bin written with
@@ -129,8 +131,8 @@ TINYUF2_URL = ('https://adafruit-circuit-python.s3.amazonaws.com/bootloaders/esp
                'seeed_xiao_esp32s3/tinyuf2-seeed_xiao_esp32s3-0.35.0-combined.bin')
 CACHE_DIR = os.path.join(os.path.expanduser('~'), 'Library', 'Caches', 'ntk-load-board') \
     if sys.platform == 'darwin' else os.path.join(os.path.expanduser('~'), '.cache', 'ntk-load-board')
-# The .mpy files are compiled for CircuitPython 10.x; 11 reads the same .mpy
-# format (Adafruit, and Phil's S3 on 11 alpha, 2026-12-04).
+# The .mpy files are compiled for CircuitPython 11.x; 10 reads the same .mpy
+# format (v6.3), but the firmware is tested on 11 since 2026-12-28.
 EXPECTED_CP_MAJORS = (10, 11)
 SKIP_FILES = {'readme.md', 'settings.toml'}   # never copied
 SHADOW_CHECK_DIRS = ['', 'lib']     # where a stray .py could shadow a copied .mpy
@@ -552,13 +554,34 @@ class SerialBoard:
         self.run('os.remove(%r)' % self._abs(rel))
 
     def finish(self, args, new):
-        # Leave the raw REPL and soft-reset, so code.py starts - then show
-        # what the board says while it starts up and joins WiFi.
+        # Leave the raw REPL and reset the board for real, so code.py
+        # starts - then show what the board says while it starts up and
+        # joins WiFi. Not a soft reset (Ctrl-D): on CircuitPython 11 a
+        # C6's WiFi then joins and gets an IP but answers nothing
+        # (2026-12-28), as a Pico 2 W's can after one.
         self.ser.write(b'\x02')
-        time.sleep(0.2)
-        self.ser.write(b'\x04')
+        self._wait_for(b'>>> ', 3)
+        self.ser.write(b'import microcontroller; microcontroller.reset()\r')
+        time.sleep(0.5)
+        port = self.ser.port
+        try:
+            self.ser.close()
+        except Exception:
+            pass
         say('Restarted.    Watching the board start (up to 40 s) ...')
-        end, buf, shown = time.time() + 40, self.buf, 0
+        serial = need_pyserial()
+        end, buf, shown = time.time() + 40, b'', 0
+        time.sleep(1.5)
+        while time.time() < end:            # the port comes back after the reset
+            try:
+                self.ser = serial.Serial(port, 115200, timeout=0.1)
+                break
+            except Exception:
+                time.sleep(0.5)
+        else:
+            say('  (the serial port didn\'t come back - open the serial console to see what it prints)')
+            say('Done. The board is running firmware %s.' % new)
+            return
         keys = ('Firmware build', 'IP address', 'Connected', 'listening', 'Error', 'error', 'WiFi', 'AP')
         while time.time() < end:
             buf += self.ser.read(512)
@@ -988,8 +1011,16 @@ def install_circuitpython_serial(port, args, erase=False):
     chip = m.group(1)
     build = serial_build_for_chip(chip)
     if not build:
-        say('!! %s: CircuitPython over serial is only set up for the XIAO ESP32-C6. A XIAO ESP32-S3'
-            ' or Pico 2 W gets it through its BOOT drive: --circuitpython without --serial.' % chip)
+        if chip.startswith('ESP32-S3'):
+            # A new XIAO S3 (or one erased) has no TinyUF2, so no BOOT
+            # drive to take the .uf2 - found on a factory S3, 2026-12-29.
+            say('!! This is a XIAO ESP32-S3 without CircuitPython or its TinyUF2 bootloader (a new board,')
+            say('   or an erased one). Install TinyUF2 once - it erases the board:')
+            say('     python3 load_board.py --install-tinyuf2')
+            say('   then press R and run with --circuitpython: the BOOT drive takes it from there.')
+        else:
+            say('!! %s: CircuitPython over serial is only set up for the XIAO ESP32-C6. A XIAO ESP32-S3'
+                ' or Pico 2 W gets it through its BOOT drive: --circuitpython without --serial.' % chip)
         return False
     if erase:
         say('Installing:   CircuitPython %s (%s) - this ERASES the board' % (args.cp_version, build))
@@ -1081,6 +1112,53 @@ def load_serial(port, args, hostname=None):
         board.close()
 
 
+def reset_to_uf2(boot_out_text):
+    """Restart a running board into its UF2 bootloader (the BOOT drive)
+    over its serial port, so nobody has to time a double-tap: the REPL's
+    microcontroller.on_next_reset(RunMode.UF2), then a reset. The port is
+    the one whose USB serial number is the UID or MAC in boot_out.txt, or the
+    only CircuitPython port there is. Returns True once the reset is sent;
+    False (nothing done) without pyserial or a port to match."""
+    try:
+        import serial
+        import serial.tools.list_ports
+    except ImportError:
+        return False
+    # CircuitPython 10 gives the UID as the USB serial number, 11 (on the
+    # XIAO S3 at least) the MAC address without colons; boot_out.txt has both.
+    ids = [m.group(1).replace(':', '').upper() for m in
+           re.finditer(r'(?:UID|MAC):\s*([0-9A-Fa-f:]+)', boot_out_text)]
+    ports = [p for p in serial.tools.list_ports.comports() if p.vid in SERIAL_VIDS]
+    match = [p for p in ports if any((p.serial_number or '').replace(':', '').upper().startswith(i) for i in ids)]
+    if not match and len(ports) == 1:
+        match = ports
+    if len(match) != 1:
+        return False
+    port = match[0].device
+    say('Serial:       %s - restarting the board into its BOOT drive' % port)
+    try:
+        ser = serial.Serial(port, 115200, timeout=0.2)
+        for _ in range(2):
+            ser.write(b'\x03')
+            time.sleep(0.1)
+        ser.write(b'\r')
+        time.sleep(0.5)
+        ser.reset_input_buffer()
+        ser.write(b'import microcontroller; '
+                  b'microcontroller.on_next_reset(microcontroller.RunMode.UF2); '
+                  b'microcontroller.reset()\r')
+        ser.flush()
+        time.sleep(0.5)
+        try:
+            ser.close()
+        except Exception:
+            pass   # the board's reset takes the port away
+    except Exception as e:
+        say('Serial:       couldn\'t use %s (%s)' % (port, e))
+        return False
+    return True
+
+
 def upgrade_drive_board(volume, args):
     """--circuitpython on a board already showing CIRCUITPY: if it runs a
     different CircuitPython, have the user bring up its BOOT drive, install
@@ -1094,16 +1172,27 @@ def upgrade_drive_board(volume, args):
     if args.dry_run:
         say('(dry run - nothing written)')
         return volume
-    say('Bring up its BOOT drive: XIAO - double-tap RESET; Pico 2 W - hold BOOTSEL while plugging it in.')
-    say('Waiting for the BOOT drive (up to 2 minutes) ...')
-    end = time.time() + 120
-    while time.time() < end:
-        time.sleep(2)
-        _, bootloaders = find_boards()
-        if bootloaders:
-            break
-    else:
-        sys.exit('No BOOT drive appeared. Run again once it shows.')
+    bootloaders = []
+    if reset_to_uf2(read_local(os.path.join(volume, 'boot_out.txt')) or ''):
+        say('Waiting for the BOOT drive ...')
+        end = time.time() + 20
+        while time.time() < end and not bootloaders:
+            time.sleep(1)
+            _, bootloaders = find_boards()
+        if not bootloaders:
+            say('No BOOT drive came up from the serial reset.')
+    if not bootloaders:
+        say('Bring up its BOOT drive: XIAO - double-tap RESET (two quick taps); '
+            'Pico 2 W - hold BOOTSEL while plugging it in.')
+        say('Waiting for the BOOT drive (up to 2 minutes) ...')
+        end = time.time() + 120
+        while time.time() < end:
+            time.sleep(2)
+            _, bootloaders = find_boards()
+            if bootloaders:
+                break
+        else:
+            sys.exit('No BOOT drive appeared. Run again once it shows.')
     if len(bootloaders) > 1:
         sys.exit('More than one BOOT drive: %s - plug in one board at a time' % ', '.join(bootloaders))
     if not install_circuitpython(bootloaders[0], args):
@@ -1120,8 +1209,14 @@ def install_tinyuf2(args):
     cmd = esptool_cmd()
     say('This installs the TinyUF2 bootloader on a XIAO ESP32-S3, so it can take CircuitPython as a .uf2.')
     say('It ERASES EVERYTHING on the board. Only one board plugged in.')
-    say('Put the board in ROM bootloader mode: hold BOOT, press and release RESET, release BOOT.')
+    say('A new board is usually ready as it is. Otherwise put it in ROM bootloader mode: hold B,')
+    say('press and release R, let go of B.')
+    if args.dry_run:
+        say('(dry run - nothing written)')
+        return
     if not args.yes:
+        if not sys.stdin.isatty():
+            sys.exit('Stopped - nothing written: this isn\'t a terminal window, so it can\'t ask. Run it in Terminal, or add --yes.')
         if input('Ready? Type yes: ').strip().lower() != 'yes':
             sys.exit('Stopped - nothing written.')
     binfile = download(TINYUF2_URL)
@@ -1257,8 +1352,8 @@ def main():
             if not boards:
                 c6_ports = espressif_serial_ports()
                 if len(c6_ports) == 1:
-                    say('No board drive, but %s looks like a XIAO ESP32-C6 (it has no drive) - loading it'
-                        ' over the serial port.' % c6_ports[0])
+                    say('No board drive, but %s is an Espressif board with no drive (a XIAO ESP32-C6, or a'
+                        ' new XIAO ESP32-S3) - trying it over the serial port.' % c6_ports[0])
                     args.serial = True
                     row = load_serial(c6_ports[0], args, args.hostname)
                     if row and args.log:

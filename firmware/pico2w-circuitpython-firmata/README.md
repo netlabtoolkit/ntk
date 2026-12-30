@@ -27,7 +27,7 @@ name, and checks every file.
 1. In Terminal, go to the `CircuitPython` folder of this download and
    run `python3 load_board.py --circuitpython`.
 2. A new Pico 2 W: **hold BOOTSEL while plugging it in** - an `RP2350`
-   drive appears, and the loader installs CircuitPython 10.3.1, then the
+   drive appears, and the loader installs CircuitPython 11.0.1, then the
    firmware. A Pico already running CircuitPython shows up as
    `CIRCUITPY` and is loaded straight away (changing its CircuitPython
    version keeps its files and `settings.toml`).
@@ -54,7 +54,7 @@ When NTK says a board has older firmware, or a release's notes say the board fir
 
 - **Easiest:** run the [board loader](#the-easy-way-the-board-loader) again - it copies everything and keeps your WiFi settings.
 - **By hand:** copy everything in the `CircuitPython/Pico 2 W` folder onto the board, including the `lib` folder, with **`code.py` last** - the same as a first setup, minus CircuitPython and `settings.toml`. The folder has `settings-example.toml`, not `settings.toml`, so your WiFi name and password are kept.
-- Delete any `standalone_interpreter.py`, `scene_script.py` or `withrottle.py` on the board: a `.py` with the same name as an `.mpy` is used instead of it.
+- Delete every `.py` on the board that has the same name as an `.mpy` in the folder (`firmata_server.py` and so on): a `.py` is used instead of the `.mpy` beside it.
 - Wait a few seconds, eject CIRCUITPY, then unplug and replug the board (a Pico needs a real restart).
 
 Why the whole folder: the board tells NTK its firmware version from the stamp in `code.py`, so a board with some files new and some old reports the wrong version - and a file missing from a partial copy stops the board with an `ImportError`.

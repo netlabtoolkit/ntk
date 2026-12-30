@@ -182,8 +182,20 @@
 	.ntkUpdatePanel .ntkUpdateHave, .ntkUpdatePanel .ntkUpdateHow, .ntkUpdatePanel h3 span { color: #999 !important; }
 	.ntkUpdatePanel .ntkUpdateNotes { border-color: #44474e !important; }
 	.ntkUpdatePanel .ntkUpdateLater { border-color: #55585f !important; }
+	.ntkUpdatePanel .ntkUpdateLater:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08) !important; }
+	.ntkUpdatePanel .ntkUpdateLater:active:not(:disabled) { background: rgba(255, 255, 255, 0.18) !important; }
+	.ntkBoardSetup .ntkBoardSetupTable th, .ntkBoardSetup .ntkBoardSetupDim { color: #999 !important; }
+	.ntkBoardSetup .ntkBoardSetupOk { color: #81c784 !important; }
+	.ntkBoardSetup .ntkBoardSetupHelp { color: #64b5f6 !important; }
+	.ntkBoardSetup .ntkBoardSetupForm input { background: #1d1f23 !important; color: #e6e6e6 !important; border: 1px solid #55585f !important; border-radius: 3px; }
+	.ntkBoardSetup .ntkBoardSetupForm input::placeholder { color: #888 !important; }
+	.ntkBoardSetup .ntkWifiError { color: #ef9a9a !important; }
+	.ntkBoardSetup .ntkBoardSetupSteps li.doing { color: #64b5f6 !important; }
+	.ntkBoardSetup .ntkBoardSetupSteps li.failed { color: #ef9a9a !important; }
 	.ntkUpdatePanel .ntkUpdateNotes section + section { border-color: #44474e !important; }
 	.ntkUpdatePanel .ntkUpdateNotes a, .ntkUpdatePanel .ntkUpdateLink { color: #8ab4f8 !important; }
 	.ntkUpdatePanel .ntkUpdateNotes code { background: #3a3d44 !important; }
 	.ntkUpdatePanel .ntkUpdateDownload { background: #3b6fc4 !important; }
+	.ntkUpdatePanel .ntkUpdateDownload:hover:not(:disabled) { background: #4a7fd6 !important; }
+	.ntkUpdatePanel .ntkUpdateDownload:active:not(:disabled) { background: #2c5aa6 !important; }
 }

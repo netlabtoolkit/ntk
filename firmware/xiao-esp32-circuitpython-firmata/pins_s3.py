@@ -37,6 +37,8 @@ Firmata analog index.
 """
 
 import board
+import gc
+import sys
 import time
 
 # GroveIn widget catalog (see firmata_server.py's GROVE_SENSOR_REQUEST/
@@ -210,37 +212,34 @@ def _probe_distance(at_boot):
 # moment it connects (see the addDefaultPins() limitation noted in
 # pins_c6.py), conflicting with the DHT11's own pin claim. D6-D10 are
 # digital-only here and safe to use.
-try:
+def _make_dht11_read(pin):
+    # Loaded here, when a widget subscribes, not at boot: every driver
+    # costs Python heap, which the C6 is short of (plans/alpha-6.md).
     import adafruit_dht
 
-    def _make_dht11_read(pin):
-        sensor = adafruit_dht.DHT11(pin)
+    sensor = adafruit_dht.DHT11(pin)
 
-        def read():
-            return [sensor.temperature, sensor.humidity]
+    def read():
+        return [sensor.temperature, sensor.humidity]
 
-        def cleanup():
-            sensor.exit()
+    def cleanup():
+        sensor.exit()
 
-        return read, cleanup
+    return read, cleanup
 
-    GROVE_SENSOR_CATALOG[2] = {
-        "needs_pin": True,
-        "make_read": _make_dht11_read,
-        # DHT11 can only be read reliably every ~1-2s; faster than that
-        # raises a checksum/timing error rather than returning bad data
-        # (see test_dht11.py's comment) - firmata_server.py already
-        # reports that as a normal per-read GROVE_STATUS_ERROR rather
-        # than dropping the connection, so this is just pacing, not
-        # error-avoidance.
-        "min_interval_ms": 2000,
-    }
-    # Not added to _found_sensors below - unlike the I2C sensors above,
-    # this only confirms the adafruit_dht library imported, not that a
-    # DHT11 is actually wired up (that isn't knowable until a widget
-    # subscribes with a real pin - see needs_pin above).
-except Exception:
-    pass
+GROVE_SENSOR_CATALOG[2] = {
+    "needs_pin": True,
+    "make_read": _make_dht11_read,
+    # DHT11 can only be read reliably every ~1-2s; faster than that
+    # raises a checksum/timing error rather than returning bad data
+    # (see test_dht11.py's comment) - firmata_server.py already
+    # reports that as a normal per-read GROVE_STATUS_ERROR rather
+    # than dropping the connection, so this is just pacing, not
+    # error-avoidance.
+    "min_interval_ms": 2000,
+}
+# Always registered: whether a DHT11 is wired up isn't knowable until
+# a widget subscribes with a real pin (see needs_pin above).
 
 # Optional: Grove - Digital Light Sensor (TSL2561), I2C, fixed address
 # 0x29 on this specific Grove module (per Seeed's own wiki page for it -
@@ -494,26 +493,64 @@ GROVE_SENSOR_CATALOG[5] = {
 # Every I2C sensor above that can be looked for - DHT11 and the
 # Ultrasonic Ranger are always registered, since neither can be found
 # until a widget names its pin.
+#
+# Each with the I2C addresses it answers at: a probe, and the import of
+# its driver, only runs when one of them is on the bus. A driver costs
+# 3-9 KB of Python heap once loaded, for good - and on the C6 that heap
+# grows into the memory WiFi needs and never gives it back (found
+# 2026-12-28, plans/alpha-6.md), so drivers for sensors that aren't
+# there mustn't load at all.
 _GROVE_PROBES = (
-    (0, _probe_accelerometer),
-    (1, _probe_distance),
-    (3, _probe_light),
+    (0, _probe_accelerometer, (0x18, 0x19)),
+    (1, _probe_distance, (0x29,)),
+    (3, _probe_light, (0x29,)),
 )
+
+
+def _i2c_addresses():
+    """The addresses answering on the I2C bus; empty if the bus can't
+    be used (nothing plugged in can leave it without pull-ups)."""
+    try:
+        i2c = board.I2C()
+        for _ in range(100):  # the screen may hold it for a moment
+            if i2c.try_lock():
+                break
+            time.sleep(0.01)
+        else:
+            return set()
+        try:
+            return set(i2c.scan())
+        finally:
+            i2c.unlock()
+    except Exception:
+        return set()
 
 
 def scan_grove_sensors(at_boot=False):
     """Look for every I2C sensor not found yet and add the ones that
     answer to GROVE_SENSOR_CATALOG, in place - FirmataServer and the
     standalone interpreter hold this same dict, so a new sensor works
-    at once. Returns the names found this time. A few ms per missing
-    sensor (each probe is one failed I2C transaction or two)."""
+    at once. Returns the names found this time. One I2C bus scan; a
+    sensor's probe runs only when its address answers."""
     found = []
-    for sensor_id, probe in _GROVE_PROBES:
+    addresses = None
+    for sensor_id, probe, sensor_addresses in _GROVE_PROBES:
         if sensor_id in GROVE_SENSOR_CATALOG:
             continue
+        if addresses is None:
+            addresses = _i2c_addresses()
+        if not any(a in addresses for a in sensor_addresses):
+            continue
+        loaded = set(sys.modules)
         try:
             found.append(probe(at_boot))
         except Exception:
+            # Wrong chip at that address (the VL53L0X and TSL2561 share
+            # 0x29): unload the driver it imported, so it doesn't sit in
+            # the heap for nothing.
+            for name in set(sys.modules) - loaded:
+                del sys.modules[name]
+            gc.collect()
             continue
         # Found by a probe, so a rescan can find it again: if its reads
         # start failing (unplugged), firmata_server.forget_grove_sensor

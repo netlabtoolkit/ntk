@@ -1,4 +1,4 @@
-# Firmware build: 2.0.0-alpha.5.1 (packaged 2026-12-28) - update this (and the matching
+# Firmware build: 2.0.0-alpha.6 (packaged 2026-12-29) - update this (and the matching
 # print() further down) on every manual/dev deploy to CIRCUITPY, so
 # it's visible both in Thonny's editor view (before even running
 # anything - Thonny doesn't always reload a changed file automatically)
@@ -74,11 +74,6 @@ import supervisor
 import wifi
 import microcontroller
 
-try:
-    import watchdog as _watchdog
-except ImportError:  # not every CircuitPython build ships it
-    _watchdog = None
-
 # A hand-maintained stamp of when these firmware FILES were last
 # actually edited, updated by whoever's deploying a change directly to
 # CIRCUITPY during active development - or, for a packaged NTK app
@@ -94,7 +89,7 @@ except ImportError:  # not every CircuitPython build ships it
 # re-reading every file's own content over serial. Previously paired
 # with a separate ntk_version.py (dropped 2026-10-02 as redundant once
 # this line started covering the packaged-release case too).
-print("Firmware build:", "2.0.0-alpha.5.1 (packaged 2026-12-28)")
+print("Firmware build:", "2.0.0-alpha.6 (packaged 2026-12-29)")
 
 # A byte on the serial console in the next few seconds drops straight
 # to the REPL, before anything below can hang or crash. Kept here,
@@ -149,7 +144,7 @@ wifi_error = None
 # assumption first, same as the original bug's own history.
 import oled_display
 oled_display.init()
-oled_display.set_version("2.0.0-alpha.5.1 (packaged 2026-12-28)")  # stamped with the print() above
+oled_display.set_version("2.0.0-alpha.6 (packaged 2026-12-29)")  # stamped with the print() above
 oled_display.set_mode("connecting")
 
 # Every NTK board advertises under this same service type (see
@@ -164,7 +159,7 @@ _MDNS_RENAME_MAX_ATTEMPTS = 5
 _MDNS_COLLISION_PROBE_TIMEOUT_S = 1.0
 
 
-def _resolve_mdns_hostname(mdns_server, candidate, wdt=None):
+def _resolve_mdns_hostname(mdns_server, candidate):
     """Best-effort collision check against other NTK boards already on
     this network: query mdns_server.find() for the shared "_ntk"/"_tcp"
     service type above, and if another board's RemoteService.hostname
@@ -172,15 +167,6 @@ def _resolve_mdns_hostname(mdns_server, candidate, wdt=None):
     _MDNS_RENAME_MAX_ATTEMPTS before giving up and returning the
     original candidate unchanged either way - this is a nice-to-have,
     not a guarantee.
-
-    wdt, if given, is fed before each attempt - find() is a single
-    blocking native call per attempt, same as wifi.radio.connect()
-    elsewhere in this file, so it can't be fed mid-call either. The
-    caller already feeds it once right after connect() succeeds and
-    before calling this function at all (see _connect_station()'s own
-    comment on why), so this is only needed for attempt 2 onward -
-    included anyway since it's free and one less thing to get wrong if
-    this function's caller ever changes.
 
     Re-enabled 2026-10-02 after being disabled 2026-10-01. The
     original attempt's "extra positional arguments given" TypeError
@@ -203,11 +189,6 @@ def _resolve_mdns_hostname(mdns_server, candidate, wdt=None):
     try:
         print("Checking for other NTK boards on this network...")
         for attempt in range(1, _MDNS_RENAME_MAX_ATTEMPTS + 1):
-            if wdt is not None:
-                try:
-                    wdt.feed()
-                except Exception:
-                    pass
             attempt_hostname = candidate if attempt == 1 else "%s-%d" % (candidate, attempt)
             found = mdns_server.find(
                 service_type=_NTK_MDNS_SERVICE_TYPE,
@@ -236,43 +217,13 @@ def _connect_station():
         return
     print("Connecting to WiFi:", ssid)
 
-    # Watchdog protection for this call specifically - confirmed safe on
-    # real hardware 2026-09-19 (unlike start_ap(), an armed watchdog
-    # doesn't make wifi.radio.connect() itself fail). Station-mode only:
-    # AP mode's start_ap() above still runs with no watchdog at all, per
-    # this file's own module docstring and ntk_firmata_main.run()'s
-    # comment on the ongoing (not just call-time) SoftAP conflict.
-    #
-    # Hardware-verified 2026-09-30 (Pico W, RP2040): this chip's watchdog
-    # caps out at 8s (`wdt.timeout = 20` raised "timeout must be <= 8"),
-    # well under connect()'s own 10s per-attempt timeout below. Tried
-    # shortening connect()'s timeout to fit under 8s instead - broke
-    # real connectivity on real hardware ("Unknown failure 1" on every
-    # attempt, retrying forever): this network's CYW43 association
-    # apparently needs more than 6s some of the time. Since connect() is
-    # a single blocking C-level call with no way to feed the watchdog
-    # mid-call (see ntk_firmata_main.py's own comment on this), a
-    # watchdog timeout shorter than connect()'s own timeout would risk a
-    # spurious reset mid-attempt rather than protect against a hang - so
-    # on this chip the watchdog is deliberately left unarmed for this
-    # call, same as start_ap() already runs with none.
-    wdt = None
-    if _watchdog is not None:
-        try:
-            wdt = microcontroller.watchdog
-            # 60 on the XIAO ESP32 tree this is kept in sync with (a
-            # large margin against mdns_server.find()'s timeout=1.0
-            # argument apparently not reliably bounding its actual
-            # blocking time - see that file's own comment for the
-            # 3-resets-in-a-row failure that motivated this) - moot on
-            # this board either way, since any value here still exceeds
-            # RP2040's 8s cap and gets caught the same way 20/30 used to.
-            wdt.timeout = 60
-            wdt.mode = _watchdog.WatchDogMode.RESET
-            wdt.feed()
-        except Exception as e:
-            print("(watchdog unavailable:", e, ")")
-            wdt = None
+    # No watchdog on this board (Phil, 2026-12-28). The Pico's watchdog
+    # caps at 8 s (RP2040 under CircuitPython 10, RP2350 under 11), less
+    # than one connect() attempt (10 s, below) and the mDNS calls take -
+    # and connect() is one blocking C call that can't feed it mid-call.
+    # Shortening connect() to fit broke joining on real hardware
+    # ("Unknown failure 1", 2026-09-30), so it was never armed here
+    # anyway; the code that tried to arm it is gone.
 
     # wifi.radio.connect() is a single blocking hardware-level call that
     # CircuitPython can't service a keyboard interrupt during - without a
@@ -296,11 +247,6 @@ def _connect_station():
     attempts = 0
     soft_restart = supervisor.runtime.run_reason is not supervisor.RunReason.STARTUP
     while True:
-        if wdt is not None:
-            try:
-                wdt.feed()
-            except Exception:
-                pass
         try:
             if password:
                 wifi.radio.connect(ssid, password, timeout=10)
@@ -328,25 +274,6 @@ def _connect_station():
             oled_display.set_status(ip=ssid, hostname=wifi_error)
             oled_display.set_mode("offline")
             return
-    # Reset the watchdog budget right after a successful connect, before
-    # anything below (mDNS setup, the collision-check loop) gets to
-    # spend any of it - connect() above can itself take most of the 20s
-    # window on a slow join, and without this feed here, the mDNS block
-    # would only get whatever was left over rather than a fresh 20s of
-    # its own. Hardware-verified 2026-10-02 (XIAO S3): without this
-    # feed, a single ~1s mdns_server.find() call in
-    # _resolve_mdns_hostname() below was enough to trip 3 watchdog
-    # resets in a row on a boot where connect() had already eaten close
-    # to the full budget - not a hard fault like the earlier
-    # find()-related incident, but still enough to stop Firmata from
-    # starting at all. No-op on this board when wdt is None (the 20s
-    # timeout above already raised and was caught, RP2040's watchdog
-    # caps at 8s) - same as everywhere else wdt is fed in this file.
-    if wdt is not None:
-        try:
-            wdt.feed()
-        except Exception:
-            pass
     # Default power-save (wifi.PowerManagement.MIN) sleeps the radio
     # between the AP's beacon intervals and only wakes periodically -
     # adds tens-to-hundreds of ms of latency to every packet and can
@@ -387,7 +314,7 @@ def _connect_station():
             # hardware-verified caveat). A no-op, returning mdns_hostname
             # unchanged, if nothing else is found or the check itself
             # fails for any reason.
-            resolved_hostname = _resolve_mdns_hostname(_mdns_server, mdns_hostname, wdt)
+            resolved_hostname = _resolve_mdns_hostname(_mdns_server, mdns_hostname)
             if resolved_hostname != mdns_hostname:
                 print(
                     "mDNS name '%s.local' already in use on this network - "
@@ -564,6 +491,6 @@ except ImportError as e:
 # The build, for NTK's firmware check (firmata_server sends it with its
 # name). Already imported by ntk_firmata_main - no new code loads here.
 import firmata_server
-firmata_server.FIRMWARE_BUILD = "2.0.0-alpha.5.1 (packaged 2026-12-28)"  # stamped with the print() above
+firmata_server.FIRMWARE_BUILD = "2.0.0-alpha.6 (packaged 2026-12-29)"  # stamped with the print() above
 
 ntk_firmata_main.run(ap_started, FIRMATA_PORT, wifi_error)

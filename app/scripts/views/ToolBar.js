@@ -19,6 +19,9 @@ function( app, Backbone, Template, Widgets ) {
             'click .hideWidgets': 'hideWidgets',
             'click .fullScreen': 'fullScreen',
             'click .monitorDevice': 'toggleMonitor',
+            'mouseenter .showPinouts': 'showPinouts',
+            'click .showPinouts': 'showPinouts',
+            'mouseleave .showPinouts': 'hidePinoutsSoon',
             'click .openAddWidgets': 'toggleAddWidgetsPanel',
             'click .showOverview': 'showOverview',
             'click .toggleStage': 'toggleStage',
@@ -304,6 +307,36 @@ function( app, Backbone, Template, Widgets ) {
 		// Bound to both the ip text input (Network mode) and the serial port
 		// select (Serial mode) - like a widget's own Device panel, both
 		// write into the same underlying "server" field.
+		// The Device group's Pinouts: a flyout of the board diagrams (the
+		// same as Help > Board Pinouts) beside the button, on hover (Phil,
+		// 2026-12-29). In <body>, since the toolbar's groups clip.
+		showPinouts: function(e) {
+			var self = this;
+			var api = window.ntkElectron;
+			if(!api || !api.pinoutList) { return; }
+			clearTimeout(this.pinoutHideTimer);
+			var r = e.currentTarget.getBoundingClientRect();
+			var $fly = $('.ntkPinoutFlyout');
+			if(!$fly.length) {
+				$fly = $('<div class="ntkPinoutFlyout"></div>').appendTo('body');
+				$fly.on('mouseenter', function() { clearTimeout(self.pinoutHideTimer); });
+				$fly.on('mouseleave', function() { self.hidePinoutsSoon(); });
+				$fly.on('click', '.ntkPinoutItem', function() {
+					api.openPinout(parseInt($(this).attr('data-i'), 10));
+					$fly.hide();
+				});
+			}
+			$fly.css({ left: Math.round(r.right) + 'px', top: Math.round(r.top) + 'px' }).show();
+			api.pinoutList().then(function(names) {
+				$fly.html(names.length ? names.map(function(n, i) {
+					return '<div class="ntkPinoutItem" data-i="' + i + '">' + $('<div>').text(n).html() + '</div>';
+				}).join('') : '<div class="ntkPinoutNone">No pinouts found</div>');
+			});
+		},
+		hidePinoutsSoon: function() {
+			clearTimeout(this.pinoutHideTimer);
+			this.pinoutHideTimer = setTimeout(function() { $('.ntkPinoutFlyout').hide(); }, 250);
+		},
 		defaultDeviceServerChange: function(e) {
 			// Trimmed for the same reason as a widget's own server field
 			// (see WidgetMulti.js's change:server listener).
@@ -640,8 +673,13 @@ function( app, Backbone, Template, Widgets ) {
 			window.app.vent.trigger('ToolBar:savePatch');
 		},
 		clearPatch: function(e) {
-			// During Monitor, Clear stops Monitor first (Patcher's
-			// stopMonitorForNewPatch), as opening an example does.
+			// Blocked during Monitor, like Import: the canvas shows the
+			// board's patch (Phil, 2026-12-29 - it used to stop Monitor
+			// and clear).
+			if (window.app.monitoring && window.app.monitoring.active) {
+				window.app.vent.trigger('Monitor:blockedEdit', e);
+				return;
+			}
 			if(!window.app.serverMode) {
 				window.app.vent.trigger('ToolBar:clearPatch');
 			}

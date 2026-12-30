@@ -8,9 +8,10 @@ define([
 	'utils/UpdateCheck',
 	'utils/FirmwareCheck',
 	'utils/BoardLed',
+	'utils/BoardSetup',
 ],
 
-function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig, UpdateCheck, FirmwareCheck, BoardLed) {
+function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buildConfig, UpdateCheck, FirmwareCheck, BoardLed, BoardSetup) {
     'use strict';
 
 
@@ -87,6 +88,8 @@ function( Backbone, Communicator, MainRouter, PatcherModule, ToolBarModule, buil
 	});
 
 	App.UpdateCheck = UpdateCheck;
+	// Device > Set Up Board... (server/electronApp.js calls open()).
+	App.BoardSetup = BoardSetup;
 
 	return App;
 });

@@ -998,11 +998,13 @@ def _handle_pull_patch_request(firmata):
     would this device run if rebooted right now" regardless)."""
     firmata.pull_patch_requested = False
     try:
-        with open(STANDALONE_PATCH_PATH, "r") as f:
-            patch_json = f.read()
-        firmata.send_pull_patch_reply(patch_json)
+        f = open(STANDALONE_PATCH_PATH, "rb")
     except OSError:
         firmata.send_pull_patch_reply(None)
+        return
+    with f:
+        # Streamed from the file in pieces (firmata_server.py).
+        firmata.send_pull_patch_reply(f)
 
 # Filled in by run() - needed by run_server() below, but only known once
 # code.py hands off (it owns FIRMATA_PORT so the SoftAP success message
@@ -1047,20 +1049,21 @@ SEND_RETRY_TIMEOUT_S = 5
 
 
 # Shortest analog/digital reporting interval a client may ask for.
-# The XIAO ESP32-C6's WiFi stalls (and doesn't recover without a
-# reboot) under NTK's default 19ms reporting - found 2026-11-02 - so
-# it gets a slower floor by default. Override with NTK_MIN_SAMPLING_MS
-# in settings.toml (1 = no floor).
+# No floor by default. The XIAO ESP32-C6 had a 50 ms one from
+# 2026-11-02, when its WiFi stalled under NTK's 19 ms reporting; that
+# was the C6 running out of WiFi memory (compiling .py on the board -
+# plans/alpha-6.md), and with the firmware shipped as .mpy both C6s ran
+# NTK without it (2026-12-28). NTK_MIN_SAMPLING_MS in settings.toml
+# still sets one.
 def _min_sampling_interval_ms():
     import os
-    import board
     value = os.getenv("NTK_MIN_SAMPLING_MS")
     if value is not None:
         try:
             return int(value)
         except (TypeError, ValueError):
             print("Ignoring NTK_MIN_SAMPLING_MS =", value, "(not a whole number)")
-    return 50 if "c6" in board.board_id.lower() else 1
+    return 1
 
 
 MIN_SAMPLING_INTERVAL_MS = _min_sampling_interval_ms()
@@ -1144,6 +1147,22 @@ def _print_rssi():
         print("(RSSI check failed:", e, ")")
 
 
+
+def _memory_report():
+    """Python heap free, and on ESP32 boards the ESP-IDF heap WiFi and
+    the network stack use (free, largest block). On a board without
+    PSRAM (the C6) the Python heap grows into the ESP-IDF one and never
+    gives it back; WiFi fails when that runs low (plans/alpha-6.md)."""
+    gc.collect()
+    text = "Python %d free" % gc.mem_free()
+    try:
+        import espidf
+        text += ", WiFi/network %d free (largest block %d)" % (
+            espidf.heap_caps_get_free_size(), espidf.heap_caps_get_largest_free_block())
+    except Exception:
+        pass
+    return text
+
 def _check_keypress():
     """Non-blocking serial keystroke check for on-demand diagnostic
     prints - same serial_bytes_available pattern as code.py's escape
@@ -1180,7 +1199,7 @@ def _check_keypress():
         _print_rssi()
     elif key == "m":
         gc.collect()
-        print("Free memory:", gc.mem_free(), "bytes")
+        print("Free memory:", _memory_report())
     elif key == "g":
         # Look for Grove sensors plugged in since boot, then start any
         # the standalone patch was waiting for.
@@ -1423,7 +1442,7 @@ def run_server():
     # inside the running loop, not via a REPL interrupt, to mean
     # anything.
     gc.collect()
-    print("Free memory at boot:", gc.mem_free(), "bytes")
+    print("Free memory at boot:", _memory_report())
 
     read_buffer = bytearray(128)
 
@@ -1670,6 +1689,7 @@ def run_server():
                     else:
                         disconnected = True
                         print("(disconnect reason: recv_into errno", e.errno, "in_grace_period", in_grace_period, ")")
+                        print("(memory at disconnect:", _memory_report(), ")")
 
                 if not disconnected and time.monotonic() - last_heard_at > CLIENT_SILENCE_TIMEOUT_S:
                     disconnected = True

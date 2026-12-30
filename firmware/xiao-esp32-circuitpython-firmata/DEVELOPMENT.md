@@ -4,11 +4,16 @@ Background for people working on this firmware: how the board loader works and w
 
 ## Contents
 
+- [Compiled firmware](#compiled-firmware)
 - [The board loader](#the-board-loader)
 - [mDNS test history](#mdns-test-history)
 - [Hang recovery in detail](#hang-recovery-in-detail)
 - [Standalone interpreter](#standalone-interpreter)
 - [Grove sensor details](#grove-sensor-details)
+
+## Compiled firmware
+
+Since 2026-12-28 every firmware file except `code.py` and `boot.py` (and the Pico's `pins.py`) ships compiled to `.mpy`: `npm run package` compiles them with `~/bin/mpy-cross-11` (CircuitPython 11.0.1; `NTK_MPY_CROSS` overrides) and stops if that compiler is missing or from another CircuitPython. The repo keeps only the `.py` sources. Compiling a `.py` on the board takes far more memory than the module keeps (`firmata_server.py` keeps 22 KB but took 98 KB), and on a C6, which has no PSRAM, that memory is taken from WiFi for good: as `.py` the firmware left WiFi 9-11 KB at boot and dropped NTK's connections; as `.mpy`, 133 KB. To try a change on a board, compile the file yourself (`~/bin/mpy-cross-11 file.py`), copy the `.mpy` and delete the `.py` there, or load the board from a new package. The `m` key on the console shows the WiFi memory left.
 
 ## The board loader
 
@@ -22,7 +27,7 @@ and the one being installed, copies everything (never overwriting
 `settings.toml`), removes `.py` files that would shadow the `.mpy`
 modules and the old `settings.toml.example`, asks for WiFi if the board
 has none, sets the board's network name (`--hostname ntk-01`), verifies
-sizes and ejects. `--circuitpython` also installs CircuitPython 10.3.1
+sizes and ejects. `--circuitpython` also installs CircuitPython 11.0.1
 on a board in its BOOT drive (double-tap reset); `--install-tinyuf2`
 writes the TinyUF2 bootloader once with esptool; `--watch
 --hostname-base ntk` loads a stack of boards one after another, naming
@@ -146,7 +151,7 @@ Normally every bit of patch logic runs on the host (NTK itself) - this firmware 
 Setup:
 
 1. In NTK, build your patch and click **Export** (in the Settings drawer) - it downloads `standalone_patch.json` directly, ready to drop onto the board's drive with no rename needed. Export itself doesn't check widget compatibility (it's also just the general "save a copy of this patch" action) - Push to Device does check, and tells you exactly which widget is unsupported if any are, before sending.
-2. Copy the downloaded `standalone_patch.json`, plus this folder's `standalone_interpreter.mpy` (and `withrottle.mpy`, for a patch with DCC Throttle / DCC Function widgets; `scene_script.mpy`, for one with a Scene), onto the board via Thonny alongside everything from the Setup section above. **Must be the compiled `.mpy`, never the `.py` source** (`../common/standalone_interpreter.py` is the source, kept for reference/recompiling only) - running it as raw source fragments the heap enough to degrade WiFi reliability, and CircuitPython's import resolution between a same-named `.py`/`.mpy` pair in one directory isn't something to rely on, so never let both exist on the board at once.
+2. Copy the downloaded `standalone_patch.json`, plus this folder's `standalone_interpreter.mpy` (and `withrottle.mpy`, for a patch with DCC Throttle / DCC Function widgets; `scene_script.mpy`, for one with a Scene), onto the board via Thonny alongside everything from the Setup section above. **Must be the compiled `.mpy`, never the `.py` source** (`../common/standalone_interpreter.py` is the source; see [Compiled firmware](#compiled-firmware)) - running it as raw source fragments the heap enough to degrade WiFi reliability, and CircuitPython's import resolution between a same-named `.py`/`.mpy` pair in one directory isn't something to rely on, so never let both exist on the board at once.
 3. Reboot the board. The serial console prints `Standalone patch loaded and compatible: standalone_patch.json`, and the board starts running the patch on its own - watch for `Standalone interpreter running (no client connected)`. If the patch used an unsupported widget, it instead prints exactly which one and the interpreter doesn't start.
 
 Supported widgets: AnalogIn, AnalogOut, DigitalIn, DigitalOut, Servo, GroveIn, Display, and all the pure logic/generator widgets (IfThen, Boolean, Gate, Mix, Splitter, Process, Count, Concat, Pulse, Sequence, Tween, Data) - the same widgets a `.ntk` patch already saves, no special "standalone" version needed. Not supported: Gesture (an open on-device performance question, not yet resolved) and anything that needs a browser (camera/AI widgets, Text/Image/Button, etc.).

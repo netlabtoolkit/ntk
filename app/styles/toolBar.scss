@@ -49,7 +49,7 @@
 
 
 
-	.downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice,
+	.downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts,
 	.loadPatch, .savePatch, .hideWidgets, .clearPatch, .fullScreen, .logo {
 		float: left;
 		width: calc(75px - 20px);
@@ -63,7 +63,7 @@
 		cursor: pointer;
 	}
 
-	.loadPatch, .savePatch, .downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .hideWidgets, .fullScreen, .clearPatch, .logo {
+	.loadPatch, .savePatch, .downloadPatch, .pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts, .hideWidgets, .fullScreen, .clearPatch, .logo {
 		background-color: dimgrey;
 		border-bottom: 1px solid grey;
 		margin-bottom: 0;
@@ -102,7 +102,7 @@
 		}
 
 		.savePatch, .downloadPatch, .loadPatch, .clearPatch,
-		.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice,
+		.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts,
 		.hideWidgets, .fullScreen {
 			background-color: transparent;
 			border-bottom: none;
@@ -127,7 +127,7 @@
 	// instant the mouse goes down, and a pulsing busy state for as
 	// long as ToolBar.js's setButtonBusy() has the request out (see
 	// its comment for why these three in particular need it).
-	.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice {
+	.pushPatchToDevice, .pullPatchFromDevice, .monitorDevice, .showPinouts {
 		&:active {
 			background-color: LightSlateGray;
 		}
@@ -695,6 +695,12 @@
 		font: inherit;
 		cursor: pointer;
 	}
+	// Hover and pressed, for every button here (Cancel had neither, 2026-12-29).
+	.ntkUpdateLater:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
+	.ntkUpdateLater:active:not(:disabled) { background: rgba(0, 0, 0, 0.14); }
+	.ntkUpdateLater:disabled { opacity: 0.5; cursor: default; }
+	.ntkUpdateDownload:hover:not(:disabled) { background: #1976d2; }
+	.ntkUpdateDownload:active:not(:disabled) { background: #0d47a1; }
 }
 // The brief notice at launch.
 .ntkUpdatePanel.ntkUpdateBrief {
@@ -702,4 +708,66 @@
 	// Room for its three buttons on one line.
 	&.ntkPushWarning { width: min(390px, calc(100vw - 32px)); }
 	.ntkUpdateHave { margin-bottom: 0; }
+}
+
+// Device > Set Up Board... (utils/BoardSetup.js), on the update panel's look.
+.ntkUpdatePanel.ntkBoardSetup {
+	width: min(480px, calc(100vw - 32px));
+	p { margin: 4px 0 8px; line-height: 1.4; }
+	.ntkBoardSetupTable {
+		border-collapse: collapse;
+		margin: 6px 0 4px;
+		th { text-align: left; font-weight: normal; color: #666; padding: 2px 14px 2px 0; white-space: nowrap; vertical-align: top; }
+		td { padding: 2px 0; }
+	}
+	.ntkBoardSetupDim { color: #888; }
+	.ntkBoardSetupOk { color: #2e7d32; font-size: 12px; }
+	.ntkBoardSetupSteps {
+		margin: 8px 0 0;
+		padding-left: 20px;
+		&:empty { display: none; }
+		li { margin: 4px 0; line-height: 1.4; }
+		li.doing { color: #1565c0; animation: ntkBoardSetupPulse 1.2s ease-in-out infinite; }
+		li.done { color: inherit; }
+		li.failed { color: #c62828; }
+		li.ask { font-weight: bold; }
+	}
+	.ntkBoardSetupLast { margin-bottom: 8px; }
+	.ntkBoardSetupHelp { font-size: 12px; font-weight: normal; margin-left: 8px; color: #1565c0; }
+	.ntkBoardSetupWifi { margin-top: 8px; }
+	.ntkBoardSetupForm input { width: 200px; font: inherit; padding: 2px 4px; }
+	.ntkBoardSetupForm .ntkWifiHost { width: 120px; }
+	.ntkWifiError { color: #c62828; }
+	.ntkWifiShow { border: none; background: none; color: #888; cursor: pointer; padding: 0 4px; vertical-align: middle; }
+	.ntkWifiShow:hover { color: inherit; }
+	.ntkWifiShow .ntkWifiSlash { display: none; }
+	.ntkWifiShow.ntkWifiShowing .ntkWifiSlash { display: inline; }
+	.ntkBoardSetupChangeWifi { margin-left: 8px; padding: 1px 8px; }
+	.ntkBoardSetupBar { display: block; width: 100%; height: 8px; margin: 2px 0 6px; accent-color: #1565c0; }
+	.ntkUpdateDownload { border: none; font: inherit; font-weight: bold; cursor: pointer; }
+	.ntkBoardSetupAsk { margin-right: 0; }
+	.ntkUpdateDownload:disabled { opacity: 0.5; cursor: default; }
+	&.ntkBoardSetupRunning .ntkUpdateClose { visibility: hidden; }
+}
+@keyframes ntkBoardSetupPulse { 50% { opacity: 0.55; } }
+
+// The toolbar's Pinouts flyout (ToolBar.js showPinouts), in <body>.
+.ntkPinoutFlyout {
+	position: fixed;
+	z-index: 200;
+	min-width: 170px;
+	padding: 4px 0;
+	background: dimgrey;
+	border: 1px solid #8a8a8a;
+	box-shadow: 2px 3px 10px rgba(0, 0, 0, 0.35);
+	font-size: 12px;
+	color: white;
+
+	.ntkPinoutItem {
+		padding: 6px 12px;
+		cursor: pointer;
+		white-space: nowrap;
+		&:hover { background-color: LightSlateGray; }
+	}
+	.ntkPinoutNone { padding: 6px 12px; color: #cfcfcf; }
 }

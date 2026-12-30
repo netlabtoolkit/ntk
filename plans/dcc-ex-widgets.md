@@ -1,6 +1,6 @@
 # DCC widgets (WiThrottle, then DCC-EX)
 
-**Status:** building (2026-10-31). The WiThrottle session, a
+**Status:** deferred until after 2.0 is fully released (Phil, 2026-12-28). What exists stays in NTK as it is. Before that: building (2026-10-31). The WiThrottle session, a
 simulated station, DCC Throttle and DCC Function are built in NTK and
 tried on the real station; the board side of DCC Throttle and DCC
 Function is written and tested under CPython (2026-10-31), not yet on

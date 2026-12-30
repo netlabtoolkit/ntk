@@ -30,6 +30,9 @@ contextBridge.exposeInMainWorld('ntkElectron', {
 	},
 	// Right-click on a cable (Patcher.cableMenu): resolves to the
 	// choice ('toggleValue', 'delete') or null.
+	// The toolbar's Pinouts flyout: the diagrams' names, and open one.
+	pinoutList: function() { return ipcRenderer.invoke('pinout-list'); },
+	openPinout: function(i) { ipcRenderer.send('pinout-open', i); },
 	cableMenu: function(state) {
 		return ipcRenderer.invoke('cable-menu', state || {});
 	},
@@ -140,6 +143,33 @@ contextBridge.exposeInMainWorld('ntkElectron', {
 // plans/socketio-removal.md): app/scripts/IpcSocket.js on this side,
 // server/modules/nlMultiClientSync/IpcTransport.js on the other. Each
 // message is a name and its data as JSON text.
+// Device > Set Up Board (server/boardSetup.js, app/scripts/utils/BoardSetup.js).
+contextBridge.exposeInMainWorld('ntkBoardSetup', {
+	scan: function() { return ipcRenderer.invoke('board-setup-scan'); },
+	// {handled: false} on Windows: the page then uses Web Serial.
+	resetToBoot: function() { return ipcRenderer.invoke('board-setup-reset'); },
+	// Which port the next navigator.serial.requestPort() gets.
+	wantPort: function(kind) { return ipcRenderer.invoke('board-setup-want-port', kind); },
+	installCircuitPython: function(root, folder) { return ipcRenderer.invoke('board-setup-install', root, folder); },
+	copyFirmware: function(root, folder) { return ipcRenderer.invoke('board-setup-copy', root, folder); },
+	// Stops a copy after the file it's on.
+	cancelCopy: function() { return ipcRenderer.invoke('board-setup-cancel'); },
+	// The WiFi form: a drive board's settings.toml, the example file, and
+	// waiting for <name>.local to answer on WiFi.
+	readSettings: function(root) { return ipcRenderer.invoke('board-setup-settings-read', root); },
+	writeSettings: function(root, text) { return ipcRenderer.invoke('board-setup-settings-write', root, text); },
+	exampleSettings: function() { return ipcRenderer.invoke('board-setup-example'); },
+	findBoard: function(hostname, ms) { return ipcRenderer.invoke('board-setup-find', hostname, ms); },
+	// For boards set up over serial (a XIAO ESP32-C6): the firmware files,
+	// and CircuitPython's .bin or TinyUF2 for esptool-js.
+	firmwareFiles: function(folder) { return ipcRenderer.invoke('board-setup-files', folder); },
+	serialImage: function(which) { return ipcRenderer.invoke('board-setup-image', which); },
+	onProgress: function(fn) {
+		ipcRenderer.removeAllListeners('board-setup-progress');
+		ipcRenderer.on('board-setup-progress', function(event, p) { fn(p); });
+	},
+});
+
 contextBridge.exposeInMainWorld('ntkBridge', {
 	send: function(name, json) {
 		ipcRenderer.send('ntk:toServer', name, json);

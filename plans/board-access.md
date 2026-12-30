@@ -1,6 +1,6 @@
 # Who can use a board: board code and Let someone help
 
-**Status:** plan, nothing built (2026-12-28). Decided by Phil: **Let someone help** rather than teacher codes, and all of it after 2.0.0-alpha.6; CircuitPython 11 comes first. The rest is suggested (Claude).
+**Status:** plan, nothing built (2026-12-28). Decided by Phil: **Let someone help** rather than teacher codes, and all of it after 2.0.0-alpha.6; Let someone help (step 3) waits for 2.1, the classroom release (2026-12-28), while steps 1-2 come before 2.0's beta.1; CircuitPython 11 comes first. The rest is suggested (Claude).
 
 Today anyone on the same network can connect to a board: push a patch, pull the one on it, or control its pins. This plan gives each board a code that its owner's NTK handles by itself, and a way to let someone else in for a few minutes.
 

@@ -381,6 +381,8 @@ and shipped. Its historical step-by-step plan is at
 
 - **Next: 2.0.0-alpha.6** — the list is in [alpha-6.md](alpha-6.md)
   (Phil, 2026-12-24).
+- **[Road to 2.0.0](road-to-2.0.md)** — everything left before the
+  launch, phased by release (alpha.6 to rc.1), suggested 2026-12-28.
 - **2.0.0-alpha.5** is mostly bugs and testing (Phil, 2026-12-24):
   what's left is at the top of
   [monday-2026-12-21.md](monday-2026-12-21.md). Grove sensors on the Pico,
@@ -667,8 +669,9 @@ and shipped. Its historical step-by-step plan is at
   the board once deployed; DCC Route; a new Encoder widget (built
   2026-10-27); a general Scene widget for story-like animations
   (crossing, workers - design to refine); then DCC Program
-  (programming track, NTK only) over DCC-EX's native protocol. Plan
-  only; station spike done 2026-10-29.
+  (programming track, NTK only) over DCC-EX's native protocol.
+  **Deferred until after 2.0 is fully released** (Phil, 2026-12-28);
+  station spike done 2026-10-29.
 - **[Scene widget](scene-widget.md)** — a short text script of cues
   (each started by play, a sensor or a time; lines inside timed from
   the cue's start) that plays a little story across four outlets, with

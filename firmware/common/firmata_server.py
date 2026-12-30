@@ -25,6 +25,7 @@ sysex framing) would silently fail to interoperate rather than raising
 a clear error.
 """
 
+import os
 import time
 
 # Set to True to print every incoming pin-mode/digital/analog-write
@@ -457,7 +458,8 @@ class _Pin:
 
 def _software_encoders_default():
     """Whether encoders are decoded in software (_SoftwareEncoder) on
-    this board: on the XIAO ESP32-C6, whose rotaryio doesn't count, or
+    this board: on the XIAO ESP32-C6 under CircuitPython 10, whose
+    rotaryio doesn't count (fixed in 11 - CircuitPython #11917), or
     as NTK_SOFTWARE_ENCODERS = 1 / 0 in settings.toml says. Decided here,
     not by the caller, so live connections and standalone patches (which
     make their own FirmataServer) both get it."""
@@ -467,7 +469,8 @@ def _software_encoders_default():
         if value is not None:
             return str(value).strip() not in ("0", "false", "False", "")
         import board
-        return "c6" in board.board_id.lower()
+        import sys
+        return "c6" in board.board_id.lower() and sys.implementation.version[0] < 11
     except Exception:
         return False
 
@@ -816,6 +819,12 @@ class FirmataServer:
     def _send_query_firmware_response(self):
         data = [START_SYSEX, QUERY_FIRMWARE, FIRMATA_MAJOR_VERSION, FIRMATA_MINOR_VERSION]
         name = FIRMWARE_NAME + (" NTK " + FIRMWARE_BUILD if FIRMWARE_BUILD else "")
+        # CircuitPython's version, so NTK can say when it's older than the
+        # one NTK installs (FirmwareCheck.js). Before [led], which stays last.
+        try:
+            name += " [cp %s]" % os.uname().release
+        except Exception:
+            pass
         if status_led_name:
             name += " [led %s]" % status_led_name
         for ch in name:
@@ -935,18 +944,42 @@ class FirmataServer:
         data.append(END_SYSEX)
         self._send(bytes(data))
 
-    def send_pull_patch_reply(self, patch_json):
-        """patch_json: the device's current standalone_patch.json
-        content as a string, or None if it has none. Called by
-        run_server()'s loop once it's actually tried to read the file -
-        see send_push_patch_reply's own comment on why this is public."""
-        if patch_json is None:
+    def send_pull_patch_reply(self, patch):
+        """patch: the device's standalone_patch.json as an open binary
+        file (or a string), or None if it has none. Called by
+        run_server()'s loop once it's actually tried to open the file -
+        see send_push_patch_reply's own comment on why this is public.
+
+        Sent in pieces as the file is read: building the whole reply
+        first (a list of two ints per byte) took ~100 KB for an ordinary
+        patch, which stalled a XIAO ESP32-C6 past its watchdog
+        (alpha.6 hardware check, 2026-12-29). Each piece is encoded the
+        same way as _encode_sysex_string."""
+        if patch is None:
             self._send(bytes([START_SYSEX, PULL_PATCH_REPLY, PULL_PATCH_NONE, END_SYSEX]))
             return
-        data = [START_SYSEX, PULL_PATCH_REPLY, PULL_PATCH_FOUND]
-        data.extend(_encode_sysex_string(patch_json))
-        data.append(END_SYSEX)
-        self._send(bytes(data))
+        self._send(bytes([START_SYSEX, PULL_PATCH_REPLY, PULL_PATCH_FOUND]))
+        chunk = 512
+        raw = bytearray(chunk)
+        out = bytearray(chunk * 2)
+        if isinstance(patch, str):
+            patch = patch.encode("utf-8")
+        pos = 0
+        while True:
+            if isinstance(patch, (bytes, bytearray)):
+                n = min(chunk, len(patch) - pos)
+                raw[:n] = patch[pos:pos + n]
+                pos += n
+            else:
+                n = patch.readinto(raw)
+            if not n:
+                break
+            for i in range(n):
+                b = raw[i]
+                out[2 * i] = b & 0x7F
+                out[2 * i + 1] = (b >> 7) & 0x7F
+            self._send(bytes(out[:2 * n]))
+        self._send(bytes([END_SYSEX]))
 
     def send_reload_standalone_reply(self, ok, error_message=""):
         """Called by ntk_firmata_main.py's run_server() loop once it's

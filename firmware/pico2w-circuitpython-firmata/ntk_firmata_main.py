@@ -46,10 +46,10 @@ import microcontroller
 import oled_display
 import neopixel_output
 
-try:
-    import watchdog as _watchdog
-except ImportError:  # not every CircuitPython build ships it
-    _watchdog = None
+# No watchdog on the Pico (Phil, 2026-12-28): it caps at 8 s, shorter
+# than a WiFi join, so code.py never arms one. Kept as None so feed()
+# and the reset-loop guard below stay shared with the XIAO tree.
+_watchdog = None
 
 
 # ---------------------------------------------------------------------------
@@ -1021,11 +1021,13 @@ def _handle_pull_patch_request(firmata):
     would this device run if rebooted right now" regardless)."""
     firmata.pull_patch_requested = False
     try:
-        with open(STANDALONE_PATCH_PATH, "r") as f:
-            patch_json = f.read()
-        firmata.send_pull_patch_reply(patch_json)
+        f = open(STANDALONE_PATCH_PATH, "rb")
     except OSError:
         firmata.send_pull_patch_reply(None)
+        return
+    with f:
+        # Streamed from the file in pieces (firmata_server.py).
+        firmata.send_pull_patch_reply(f)
 
 # Filled in by run() - needed by run_server() below, but only known once
 # code.py hands off (it owns FIRMATA_PORT so the SoftAP success message
