@@ -17,7 +17,9 @@ People share patches, and opening one can run JavaScript straight away. NTK's us
 ## What can run code
 
 - **Code** - its function runs on any change to the widget, including the ones that load it, so opening the patch is enough.
-- **HTML** - the saved HTML goes into the page as it is, and so does a value arriving at an input whose property is "html". A script can come in either way.
+- **HTML** - the saved HTML goes into the page as it is (`rv-html`, so `innerHTML`: `<script>` doesn't run, but `onerror`, `onclick` and other `on...` attributes and `javascript:` links do), and so does a value arriving at an input whose property is "html" (jQuery `.html()`, which does run `<script>`). A script can come in either way, and the second at run time, from whatever is wired in (CloudIn, LLM, OSCIn).
+
+  **Decided (Phil, 2026-12-30): the HTML widget never runs code.** Clean both ways in, every time: the HTML box when it's shown, and every value arriving at an "html" input. Parse with `DOMParser` and keep only an **allowlist** of ordinary tags and attributes (`div`, `span`, `p`, `b`, `img` with `src`, `class`, `style`...); drop everything else - `script`, `iframe`, `object`, `embed`, every `on...` attribute, `javascript:` and `data:` URLs. An allowlist, not a blocklist, so SVG, `srcdoc` and encoded tricks don't slip through. Phil knows of no patch that uses a script in HTML on purpose. With that, **HTML doesn't count as code**: it isn't paused, and the warning is only about Code widgets. **The CSS box stays as it is** (Phil): it can restyle the whole window on purpose ("Styling other widgets").
 - **GroveIn** - FIXED 2026-12-23. Its readout was HTML kept in the model (`readingReadout`), so a doctored patch or cable could put a script there. It's now written straight to the page and never read from a patch.
 
 Checked and fine: Text (escapes first, `utils/miniMarkdown.js`), Watch, Scene, Decide, Cases and Macro (escape what they show). A new widget must not use `rv-html`, or `.html()` with anything from the model, unless it escapes it.
@@ -60,16 +62,18 @@ Someone who can't read JavaScript can only go by who sent the patch. Limiting wh
 
 - It would make Code's results arrive a moment later (asynchronous), which could matter to fast patches.
 - It would break any patch whose Code reaches into the page on purpose.
-- It doesn't cover HTML, which is there to change the page. A sandboxed iframe could, but the inputs that set parts of the HTML would need reworking.
+- It doesn't cover HTML, which is there to change the page - but HTML is cleaned instead (above), so it doesn't need to.
 
 ## To decide
 
 - ~~Option 1, 2 or 3.~~ Option 2 (Phil, 2026-12-30).
 - Whether to limit Code as well, and before or after beta.1 (it can change how existing patches behave).
 - Whether standalone Push needs anything: the board doesn't run Code or HTML widgets.
+- ~~Whether HTML counts as code.~~ No: it's cleaned instead (Phil, 2026-12-30).
 
 ## Testing
 
 - For each way in: a patch with Code, one with HTML, one with neither, and one with Code inside a macro.
+- HTML cleaning: `<script>`, `<img onerror>`, an SVG with `onload`, a `javascript:` link and an `iframe`, both in the HTML box and arriving at an "html" input, show nothing and run nothing; NTK's starting HTML (the two bars) and the help page's examples look the same as before.
 - Refuse an Import, quit and reopen: the old patch is still there.
 - Option 2: save while paused, reopen: still paused.
