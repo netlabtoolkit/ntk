@@ -5,6 +5,7 @@
 ## Contents
 
 - [The phases](#The-phases)
+- [2.1](#21)
 - [After the launch](#After-the-launch)
 - [Open questions](#Open-questions)
 
@@ -48,12 +49,19 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | **2.0.0** | Launch: "NTK 2" on the website, Download page, release notes | | Semantic versions from here (decided). |
 | 2.0.0 | Serial declared deprecated | decided | Release notes and docs say so; NTK warns when a widget is set to Serial. Serial stays through 2.x, goes in 3.0. Branch `serial-2.x` from the `v2.0.0` tag. |
 
+## 2.1
+
+In this order (Phil, 2026-12-30).
+
+| Item | Notes |
+|---|---|
+| **Classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). Also in 2.1 (Phil, 2026-12-30): setting up a class set of boards, built inside NTK as a variation of Set Up Board - the same WiFi for every board, numbered names (`ntk-01`, `ntk-02`, ...), keep watching for the next board, a list of what was done. `firmware/tools/reference/load_board.py` (`--watch --hostname-base --log`) did this from the command line; it's a reference only, not something to revive. |
+| **Replace Express** | Decided (Phil, 2026-12-30): in 2.1, after the classroom features - so its replacement can allow for whatever Let someone help needs (another person's NTK may have to reach this one). Electron's protocol handler and IPC instead, so port 9001 goes away. Optional; step 4 of [socketio-removal.md](socketio-removal.md). Nothing outside NTK's own window uses port 9001 (Phil, 2026-12-30), so nothing else has to keep working. A browser at `localhost:9001` gets the page but not the patch (that's been IPC since alpha.3). What the port still carries: NTK's files, Import's upload (`/loadPatch` - a local program sending no Origin could import a patch that skips the code pause), `/patch.ntk`, `/devTools`, and local image, video and audio files. Ports: OSC (OSCIn, OSCOut, the board's interpreter) defaults to UDP 9000, which can't clash with the server's TCP 9001, even if an OSC widget or app is set to 9001; the only clash would be another program already listening on TCP 9001 on the same computer when NTK starts (its window then fails to load). Not seen so far (Phil, 2026-12-30). |
+
 ## After the launch
 
 | Item | Notes |
 |---|---|
-| **2.1: classroom features** | Decided (Phil, 2026-12-28): 2.1 is aimed at classrooms. Starts with Let someone help (step 3 of [board-access.md](board-access.md)). Also in 2.1 (Phil, 2026-12-30): setting up a class set of boards, built inside NTK as a variation of Set Up Board - the same WiFi for every board, numbered names (`ntk-01`, `ntk-02`, ...), keep watching for the next board, a list of what was done. `firmware/tools/reference/load_board.py` (`--watch --hostname-base --log`) did this from the command line; it's a reference only, not something to revive. |
-| **2.1: Replace Express** | Decided (Phil, 2026-12-30): in 2.1. Still open: before or after Let someone help, which may need another person's NTK to reach this one. Electron's protocol handler and IPC instead, so port 9001 goes away. Optional; step 4 of [socketio-removal.md](socketio-removal.md). Nothing outside NTK's own window uses port 9001 (Phil, 2026-12-30), so nothing else has to keep working. A browser at `localhost:9001` gets the page but not the patch (that's been IPC since alpha.3). What the port still carries: NTK's files, Import's upload (`/loadPatch` - a local program sending no Origin could import a patch that skips the code pause), `/patch.ntk`, `/devTools`, and local image, video and audio files. Ports: OSC (OSCIn, OSCOut, the board's interpreter) defaults to UDP 9000, which can't clash with the server's TCP 9001, even if an OSC widget or app is set to 9001; the only clash would be another program already listening on TCP 9001 on the same computer when NTK starts (its window then fails to load). Not seen so far (Phil, 2026-12-30). |
 | DCC widgets | Decided: deferred until after 2.0 is fully released. [dcc-ex-widgets.md](dcc-ex-widgets.md) |
 | Camera widget (S3 Sense) | [device-camera-widget.md](device-camera-widget.md) |
 | Replace Bower | The 20 page libraries in `app/bower_components` (jQuery, jQuery UI, Backbone, Marionette, rivets, RequireJS...) move to npm, with `main.js`'s paths repointed; Bower is unmaintained and its pinned jQuery versions will draw alerts. Touches every page, so not during betas. See [README.md](README.md#Known-technical-debt-not-started). |
