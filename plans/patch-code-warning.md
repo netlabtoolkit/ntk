@@ -52,6 +52,8 @@ One shared function (say `utils/PatchCode.js`) lists the Code and HTML widgets i
 
 Suggested (Claude): option 2, with the memory from 3 added if the question comes up too often.
 
+**Decided (Phil, 2026-12-30): option 2.** The memory from option 3 only if the question comes up too often.
+
 ## Limiting what code can do
 
 Someone who can't read JavaScript can only go by who sent the patch. Limiting what Code can reach may protect them better than a question: run its function in a Web Worker or a sandboxed iframe, with `ins` in and values out, and no page, boards or `ntkElectron`.
@@ -62,7 +64,7 @@ Someone who can't read JavaScript can only go by who sent the patch. Limiting wh
 
 ## To decide
 
-- Option 1, 2 or 3.
+- ~~Option 1, 2 or 3.~~ Option 2 (Phil, 2026-12-30).
 - Whether to limit Code as well, and before or after beta.1 (it can change how existing patches behave).
 - Whether standalone Push needs anything: the board doesn't run Code or HTML widgets.
 
