@@ -3620,12 +3620,16 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			// design makes impossible to ask meaningfully while Push is
 			// even available in the first place).
 			var self = this;
+			// On the board a Knob sends the value it was left at (Phil,
+			// 2026-12-30) - say so, so a fixed value isn't read as broken.
+			var knobNote = StandaloneCompatibility.fixedKnobNote(patch.widgets);
 			var push = function() {
 				var confirmed = confirm(
 					'Push this patch to the device at ' + hardwareKey.replace('network:', '') + '?\n\n' +
 					'It will replace any standalone patch currently saved on the device ' +
 					'and run automatically once NTK disconnects (no restart needed) - ' +
-					'NTK will then switch to Monitor mode to watch it run.'
+					'NTK will then switch to Monitor mode to watch it run.' +
+					(knobNote ? '\n\n' + knobNote : '')
 				);
 				if(!confirmed) return;
 

@@ -44,7 +44,7 @@ To show only the dial, for an installation or a demo, use **Show/Hide Widgets** 
 
 - **The value jumps.** Clicking on the dial sends it straight to that point. To turn it smoothly, press on the dial's current position and drag around the circle.
 - The more panel has only the help link: everything else is in the body.
-- Knob runs in NTK only, not in standalone patches pushed to the board, since there's no screen there to turn it on.
+- **In a standalone patch, a Knob stays where it was left** (from 2.0.0-alpha.7). There's no screen on the board to turn it, so it sends the value it showed when you pushed the patch, all the time. Push says which Knobs and what each sends. Turning a Knob on the screen afterwards doesn't change what the board does: turn it, then push again. Boards need firmware from alpha.7 or later for this; older firmware refuses the patch and names the Knob.
 
 ## Example patches
 

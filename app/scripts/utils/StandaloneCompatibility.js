@@ -16,6 +16,9 @@ function () {
 		'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count', 'Concat', 'Watch',
 		'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut', 'CloudIn', 'CloudOut',
 		'Display', 'NeoPixel', 'Encoder', 'DCCThrottle', 'DCCFunction', 'Scene', 'Cases',
+		// Sends the value it was left at, fixed: there's no dial to turn
+		// on the board (Phil, 2026-12-30). See fixedKnobNote.
+		'Knob',
 	];
 
 	// Canvas-only widgets: with no cable they do nothing on a board (a
@@ -41,6 +44,25 @@ function () {
 				return !(CANVAS_ONLY_TYPE_IDS.indexOf(w.typeID) !== -1 && !wired[w.wid]);
 			});
 			return {widgets: kept, mappings: mappings};
+		},
+
+		/**
+		 * fixedKnobNote - what Push says about the patch's Knobs: each
+		 * sends the value it was left at, and turning it on screen
+		 * doesn't change what the board does. '' when there are none.
+		 *
+		 * @param {Array} widgets
+		 * @return {string}
+		 */
+		fixedKnobNote: function(widgets) {
+			var knobs = (widgets || []).filter(function(w) { return w.typeID === 'Knob'; });
+			if(!knobs.length) { return ''; }
+			var list = knobs.map(function(w) {
+				var value = parseFloat(w.out);
+				return (w.title || 'Knob') + ' sends ' + (isNaN(value) ? 0 : Math.round(value * 100) / 100);
+			}).join(', ');
+			return 'On the board, a Knob stays where it was left: ' + list + '. ' +
+				'Turning it on the screen won\'t change what the board does until you push again.';
 		},
 
 		/**

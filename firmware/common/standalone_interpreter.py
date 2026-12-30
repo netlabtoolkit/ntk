@@ -20,7 +20,8 @@ no shared source between JS and Python:
     AnalogIn, AnalogOut, DigitalIn, DigitalOut, Servo, GroveIn,
     IfThen, Boolean, Gate, Mix, Splitter, Process, Count, Concat, Pulse,
     Sequence, Tween, Data, OSCIn, OSCOut, CloudIn, CloudOut, Display,
-    NeoPixel, Encoder, DCCThrottle, DCCFunction
+    NeoPixel, Encoder, DCCThrottle, DCCFunction, Scene, Cases, Knob (sends
+    its saved position, fixed)
 load() rejects anything outside this list the same way the JS checker
 does - clearly, not silently.
 
@@ -134,7 +135,7 @@ PORTABLE_TYPE_IDS = frozenset([
     'IfThen', 'Boolean', 'Gate', 'Mix', 'Splitter', 'Process', 'Count',
     'Concat', 'Watch', 'Pulse', 'Sequence', 'Tween', 'Data', 'OSCIn', 'OSCOut',
     'CloudIn', 'CloudOut', 'Display', 'NeoPixel', 'Encoder',
-    'DCCThrottle', 'DCCFunction', 'Scene', 'Cases',
+    'DCCThrottle', 'DCCFunction', 'Scene', 'Cases', 'Knob',
 ])
 
 # Driven by the board's WiThrottle session, see the module docstring.
@@ -164,7 +165,10 @@ PATCH_FORMAT = 1
 # cloud_out steps instead (see there), since it only matters for what
 # actually goes out over the network, not the widget's own 'out' field
 # value.
-CHAIN_TYPES = frozenset(['AnalogIn', 'DigitalIn', 'AnalogOut', 'DigitalOut', 'Servo', 'Process', 'IfThen', 'OSCIn', 'CloudIn', 'Encoder'])
+# Knob: there's no dial on the board, so its saved position ('in') is
+# scaled to its output range once and sent unchanged - the value it was
+# left at (Phil, 2026-12-30).
+CHAIN_TYPES = frozenset(['AnalogIn', 'DigitalIn', 'AnalogOut', 'DigitalOut', 'Servo', 'Process', 'IfThen', 'OSCIn', 'CloudIn', 'Encoder', 'Knob'])
 
 
 def _num(v, default=None):
@@ -791,6 +795,7 @@ CHAIN_FUNCTIONS_BY_TYPE = {
     'OSCIn': ['scale'],
     'CloudIn': ['scale'],
     'Encoder': ['easing'],
+    'Knob': ['scale'],
 }
 
 
@@ -2095,6 +2100,7 @@ OUTS_BY_TYPE = {
     'OSCOut': [('in', 'out')],
     'CloudIn': [('in', 'out')],
     'CloudOut': [('in', 'out')],
+    'Knob': [('in', 'out')],
     # ('delta', 'delta'): the step outlet, set by _eval_encoder itself -
     # listed so monitor_fields reports it, skipped by the chain below.
     'Encoder': [('count', 'out'), ('delta', 'delta')],
