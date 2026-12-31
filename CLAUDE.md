@@ -228,7 +228,7 @@ Do every step, in order (alpha.6 missed the master merge, 2026-12-30). Remote is
 5. **Stamp the repo firmware**: copy the packaged `code.py` files over `firmware/xiao-esp32-circuitpython-firmata/code.py` and `firmware/pico2w-circuitpython-firmata/code.py` (diff first: only the stamp lines differ) and commit on dev ("Firmware: stamp code.py with the X release").
 6. **Merge dev into master**: `git checkout master && git merge --no-ff dev -m "Merge dev into master for vX" && git checkout dev`.
 7. Annotated tag `git tag -a vX <bump commit> -m "NTK X"`; push dev, master and the tag to `upstream`.
-8. `gh release create vX <dmg> <win zip> --title "NTK X" --notes-file <notes> --latest --verify-tag` (only the dmg and the Windows zip). Notes: link every widget named to `https://www.netlabtoolkit.org/documentation/widgets/<slug>/` (curl each link first), and one "Board firmware" line (unchanged since Y, or update the whole folder). Then check the website's `/download/?ntk_get=mac` and `?ntk_get=win` serve the new files.
+8. `gh release create vX <dmg> <win zip> --title "NTK X" --notes-file <notes> --latest --verify-tag`. **To release at a set time:** add `--draft`, set `gh variable set PUBLISH_TAG --body vX` and the cron in `.github/workflows/publish-draft.yml` (UTC; on master), and the Action publishes it; drafts are invisible to the website and the update check until then (only the dmg and the Windows zip). Notes: link every widget named to `https://www.netlabtoolkit.org/documentation/widgets/<slug>/` (curl each link first), and one "Board firmware" line (unchanged since Y, or update the whole folder). Then check the website's `/download/?ntk_get=mac` and `?ntk_get=win` serve the new files.
 
 ## Packaged app specifics
 
