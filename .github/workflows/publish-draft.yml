@@ -1,0 +1,47 @@
+# Publishes a draft release at a set time, so a release made ahead
+# (signed and notarized on the Mac, uploaded as a draft) goes out on
+# schedule. See the release checklist in CLAUDE.md.
+#
+# - Which draft: the repository variable PUBLISH_TAG
+#   (gh variable set PUBLISH_TAG --body v2.0.0-alpha.7), or the tag
+#   given when run by hand (Actions > Publish draft release > Run).
+# - When: the cron below, in UTC (CET = UTC+1, CEST = UTC+2). Scheduled
+#   runs can start a few minutes late. Set it for each release; with no
+#   draft for PUBLISH_TAG the run does nothing.
+# - Schedules only run from the default branch (master).
+
+name: Publish draft release
+
+on:
+  schedule:
+    - cron: '0 14 4 1 *'   # 2027-01-04 15:00 CET: 2.0.0-alpha.7
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of the draft to publish (empty: the PUBLISH_TAG variable)'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || vars.PUBLISH_TAG }}
+        run: |
+          if [ -z "$TAG" ]; then echo "No tag: set PUBLISH_TAG or give one."; exit 0; fi
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo missing)
+          if [ "$draft" = "missing" ]; then echo "No release $TAG."; exit 0; fi
+          if [ "$draft" != "true" ]; then echo "$TAG is already published."; exit 0; fi
+          pre=$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)
+          if [ "$pre" = "true" ]; then
+            gh release edit "$TAG" --draft=false
+          else
+            gh release edit "$TAG" --draft=false --latest
+          fi
+          gh release view "$TAG" --json name,isDraft,publishedAt,url
