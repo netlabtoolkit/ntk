@@ -228,7 +228,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
         // replyField set, that field of a JSON reply (a.b for a field
         // inside another). Numbers go out as numbers, true / false as
         // 1023 / 0, so they can drive other widgets.
-        showReply: function(text) {
+        // The reply line always shows the whole reply, but the outlet
+        // keeps its last value when the address answered with an error
+        // (failed) or the reply has no such field: an empty value would
+        // reach a Servo or IfThen as 0 (2026-12-31). Returns whether the
+        // outlet got a new value.
+        showReply: function(text, failed) {
+            this.model.set('replyText', String(text));
+            if (failed) { return false; }
             var value = String(text).trim();
             var field = String(this.model.get('replyField') || '').trim();
             if (field) {
@@ -238,13 +245,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 for (var i = 0; i < parts.length && data !== undefined && data !== null; i++) {
                     data = data[parts[i]];
                 }
-                if (data === undefined) { value = ''; }
+                if (data === undefined || data === null) { return false; }
                 else if (data === true) { value = 1023; }
                 else if (data === false) { value = 0; }
                 else if (typeof data === 'object') { value = JSON.stringify(data); }
                 else { value = data; }
             }
-            this.model.set({replyText: String(text), reply: value});
+            this.model.set('reply', value);
+            return true;
         },
 
         // onChange: called by send on change. Then a call that comes too
@@ -303,8 +311,9 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                         .then(function(result) {
                             self.inFlight = false;
                             var failed = result.status >= 400;
-                            if (result.text !== null) { self.showReply(result.text); }
-                            self.model.set({displayText: failed ? "Error " + result.status : "Sent", sending: false});
+                            var fieldMissing = false;
+                            if (result.text !== null) { fieldMissing = !self.showReply(result.text, failed) && !failed; }
+                            self.model.set({displayText: failed ? "Error " + result.status : (fieldMissing ? "No field" : "Sent"), sending: false});
                             clearTimeout(self.sentTimer);
                             self.sentTimer = setTimeout(function() {
                                 if (!self.inFlight) { self.model.set({displayText: self.model.get('sendToCloud') ? "Waiting" : "Reconnect", statusActive: false}); }
@@ -318,7 +327,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                         .catch(function( error ) {
                             self.inFlight = false;
                             console.log( "Connection to webhook failed: " + error );
-                            self.model.set('sendToCloud',false);
+                            // Stays ticked, and tries again at the next
+                            // trigger or change: it used to untick, so a
+                            // patch checking the weather every 15 minutes
+                            // stopped for good after one WiFi drop
+                            // (2026-12-31). The reply outlet keeps its
+                            // last value.
                             self.model.set({displayText: "Can't connect", sending: false, statusActive: false});
                         });
                 } else {

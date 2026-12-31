@@ -13,6 +13,7 @@ Send a command to a smart home device, or to a web service like IFTTT: send a te
 - [Settings in the more panel](#Settings-in-the-more-panel)
 - [Example with IFTTT](#Example-with-IFTTT)
 - [Example with a Shelly smart plug](#Example-with-a-Shelly-smart-plug)
+- [Example with the weather from Open-Meteo](#Example-with-the-weather-from-Open-Meteo)
 - [Trigger and next](#Trigger-and-next)
 - [Troubleshooting](#Troubleshooting)
 
@@ -27,11 +28,12 @@ Many web services and smart home devices can be set off by a **webhook**: a web 
   - **Waiting** - ready, or waiting for the inputs to settle.
   - **Sending** (in red) - calling the address. The title bar glows meanwhile.
   - **Sent** (in red) - the address was called. It stays for 3 seconds, then goes back to Waiting.
-  - **Can't connect** - the call failed: no internet, or a mistyped address. The checkbox turns itself off; check the address, then check the box again.
+  - **Can't connect** - the call failed: no internet, or a mistyped address. The checkbox stays on, and the next trigger or change tries again, so a patch that checks something every few minutes carries on after the WiFi drops out. The reply outlet keeps its last value meanwhile.
+  - **No field** - the address answered, but the reply has no **reply field** of that name. The reply outlet keeps its last value; the more panel's reply line shows what did come back.
   - **No URL** - the template is empty or doesn't start with `http`.
   - **Reconnect** - the checkbox is off: nothing is sent until it's checked.
 
-**Sent** means the call went out and the address answered. The answer - the **reply** - shows in the more panel and goes out the **reply** outlet on the right (see [The reply](#The-reply)). If the address answers with an error, the status says **Error** and its number (404: no such address), and next doesn't pulse. To see whether a service did what you expected, its own activity log is often clearer (IFTTT and Zapier both have one).
+**Sent** means the call went out and the address answered. The answer - the **reply** - shows in the more panel and goes out the **reply** outlet on the right (see [The reply](#The-reply)). If the address answers with an error, the status says **Error** and its number (404: no such address), next doesn't pulse, and the reply outlet keeps its last value (the reply line shows the error). To see whether a service did what you expected, its own activity log is often clearer (IFTTT and Zapier both have one).
 
 ## Putting values in the address
 
@@ -62,7 +64,7 @@ Most addresses answer with something: a device's state, a service's "OK". Webhoo
 Many devices answer in JSON. A Shelly plug switched with `Switch.Set` answers `{"was_on":false}`, and `Switch.GetStatus` answers with its whole state: `{"id":0, "output":true, "apower":4.2, "voltage":234.0, ...}`. That's hard to use as it is, so **reply field** picks one value out of it:
 
 - **Reply field empty** - the reply outlet sends the whole reply, as text.
-- **Reply field set** - the reply outlet sends only that field's value. With `output`, it sends 1023 while the plug is on and 0 while it's off (true and false become 1023 and 0), ready for an IfThen or a DigitalOut. With `apower`, it sends the power in watts. For a field inside another, join the names with a dot: `aenergy.total`. If the reply has no such field, it sends nothing (an empty value).
+- **Reply field set** - the reply outlet sends only that field's value. With `output`, it sends 1023 while the plug is on and 0 while it's off (true and false become 1023 and 0), ready for an IfThen or a DigitalOut. With `apower`, it sends the power in watts. For a field inside another, join the names with a dot: `aenergy.total`. If the reply has no such field, the outlet keeps its last value and the status says **No field**. A number picks from a list: `hourly.temperature_2m.0` is the first value in the `temperature_2m` list.
 
 Either way, the more panel's **reply** line shows the whole reply, so you can see which fields there are to pick from.
 
@@ -133,6 +135,30 @@ Addresses for a Shelly plug, with 192.168.1.50 as its IP address:
 
 The **Shelly Multicolor Bulb E27 Gen3** (called the RGBCCT Bulb Gen3 in Shelly's documentation) works the same way, with `RGBCCT` in place of `Switch`: `http://192.168.1.50/rpc/RGBCCT.Set?id=0&on=true&brightness=<1>` switches it on at a brightness from `<1>` (0 to 100), and `RGBCCT.GetStatus?id=0` gets its state. Its [device page](https://shelly-api-docs.shelly.cloud/gen2/Devices/Gen3/ShellyRGBCCTBulbG3) and the [RGBCCT documentation](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/RGBCCT) list the rest, including color (`rgb`) and white temperature (`ct`).
 
+## Example with the weather from Open-Meteo
+
+[Open-Meteo](https://open-meteo.com/) gives the weather for any place, free and with no account or key, as JSON - so a patch can follow the temperature, the wind or the chance of rain. For Delft (latitude 52.01, longitude 4.36), in °C and km/h:
+
+`https://api.open-meteo.com/v1/forecast?latitude=52.01&longitude=4.36&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code&timezone=Europe%2FAmsterdam`
+
+1. Put the address in **template**, and turn **send on change** off in the more panel (nothing in the address changes).
+2. Wire a **Pulse**'s out1 into **trigger**, with nothing wired into the Pulse and its **time** set to 900000 (15 minutes): it then runs on its own, and each rise checks the weather. Open-Meteo's current weather changes about every 15 minutes, so checking more often only uses up calls.
+3. Set **reply field** to the reading you want, and wire the **reply** outlet on: a Display, an IfThen, a Servo.
+
+| Reading | Reply field |
+|---|---|
+| Temperature (°C) | `current.temperature_2m` |
+| Humidity (%) | `current.relative_humidity_2m` |
+| Wind (km/h) | `current.wind_speed_10m` |
+| Rain now (mm) | `current.precipitation` |
+| Weather code: 0 clear, 1-3 cloudy, 45-48 fog, 51-67 drizzle or rain, 71-77 snow, 80-82 showers, 95-99 thunderstorm | `current.weather_code` |
+
+One Webhook sends one reading; for more, copy the Webhook and change its reply field (each makes its own call).
+
+For a forecast, ask for hours instead: with `hourly=precipitation_probability&forecast_hours=6` in place of `current=...`, the reply field `hourly.precipitation_probability.1` is the chance of rain next hour (`.0` this hour, `.2` the hour after). For another place, change `latitude` and `longitude` - Open-Meteo's [geocoding](https://open-meteo.com/en/docs/geocoding-api) finds them from a name. For °F and mph, add `&temperature_unit=fahrenheit&wind_speed_unit=mph`.
+
+If the WiFi drops out, Webhook says **Can't connect**, keeps the last reading, and tries again at the next pulse. Open-Meteo is free for non-commercial use, with a daily limit on calls; its data is under CC BY 4.0, so say where it comes from ("Weather data by Open-Meteo.com") when you show it.
+
 ## Trigger and next
 
 Webhook has the two ▸ ports on its title bar that let widgets be chained one after another ([Chaining Widgets - Trigger and Next](trigger-and-next.md)):
@@ -144,6 +170,7 @@ Webhook has the two ▸ ports on its title bar that let widgets be chained one a
 
 - **Sent, but nothing happens at the service** - check the service's activity log. With IFTTT: the event name must match the applet's exactly, the trigger must be "Receive a web request", and the message must use the Value1 ingredient.
 - **The value doesn't arrive** - check the **output** line in the more panel: is the value in the address? Then check the service is reading it (IFTTT: Value1 added as an ingredient).
-- **Can't connect** - check the address and your internet connection, then check the box again.
+- **Can't connect** - check the address and your internet connection. The box stays checked, so the next trigger or change tries again.
+- **No field** - the reply line in the more panel shows the whole reply: check the reply field's spelling, and the dots between names.
 - **It sends once, then not again** - the trigger has to drop below the threshold and rise again. A Button or a DigitalIn's **next** gives a clean pulse each time.
 - **Some triggers are ignored** - they came sooner than **min time** after the last call.
