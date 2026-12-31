@@ -647,7 +647,7 @@ and shipped. Its historical step-by-step plan is at
 - **[Extract](extract-widget.md)** — takes text apart: rows like Cases',
   each picking one value (a JSON field, a number, a word) out of the
   text that arrives - one Webhook call, several weather readings (Phil,
-  2026-12-31). Not given a version yet.
+  2026-12-31). In 2.1, after Replace Express.
 - **[LLM widget](llm-widget.md)** — text prompt → LLM → text response,
   provider (Anthropic / OpenAI / Ollama / OpenAI-compatible) and model
   picked in the "more" panel.

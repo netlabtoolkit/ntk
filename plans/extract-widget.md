@@ -1,6 +1,6 @@
 # Extract widget
 
-**Status:** planned, not started. Phil's idea (2026-12-31): a text processing widget for replies like the weather JSON from Open-Meteo; rows that can be edited like Cases' (Phil, 2026-12-31). Not yet given a version. The design below is suggested (Claude) unless it says decided.
+**Status:** planned, not started. Phil's idea (2026-12-31): a text processing widget for replies like the weather JSON from Open-Meteo; rows that can be edited like Cases' (Phil, 2026-12-31). Decided (Phil, 2026-12-31): in 2.1, after Replace Express ([road-to-2.0.md](road-to-2.0.md#21)). The design below is suggested (Claude) unless it says decided.
 
 Extract takes a piece of text apart: each of its rows picks one value out of the text that arrives (a field of a JSON reply, a number, a word, whether a word is there) and sends it out that row's own outlet.
 
@@ -126,4 +126,4 @@ Suggested: Extract runs in standalone patches. CloudIn runs on the board, and MQ
 4. **A field holding "7.3 °C":** should a field row quietly take the number out, or send the text as it is, with the number rule for that? Quietly is friendlier; it hides where the number came from.
 5. **Decimal commas** (`7,3`) in the number rule: a Dutch or German speaker's LLM or SpeechIn may say them.
 6. **Stale everywhere:** is "keep the last value and show it's old" NTK's rule for every widget that reads outside data (Webhook, Extract, CloudIn, OSCIn, LLM)? If so, write it into [design-principles.md](../docs/design-principles.md).
-7. **Version:** with the 2.1 classroom features, or after?
+7. ~~**Version.**~~ 2.1, after Replace Express (Phil, 2026-12-31).
