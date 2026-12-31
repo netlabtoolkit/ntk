@@ -1624,6 +1624,13 @@ function(app, Backbone, Communicator, SocketAdapter, MonitorController, CableMan
 			var views = _.filter(this.selection, function(v) { return _.contains(this.widgets, v); }, this);
 			if(kind === 'copy' || kind === 'cut') {
 				if(!views.length) { return false; }
+				// Text selected in a more panel (Webhook's output): copy
+				// that, not the widget - selecting the text also selects
+				// the widget. Only in a more panel, so a stray selection
+				// elsewhere doesn't stop widgets being copied.
+				var textSel = window.getSelection && window.getSelection();
+				var selEl = textSel && textSel.anchorNode && (textSel.anchorNode.nodeType === 1 ? textSel.anchorNode : textSel.anchorNode.parentElement);
+				if(kind === 'copy' && textSel && !textSel.isCollapsed && String(textSel).trim() && selEl && selEl.closest('.widgetBottom')) { return false; }
 				var snapshot = JSON.stringify(this.copyOf(views), null, 1);
 				if(kind === 'cut') {
 					this.deleteSelection();

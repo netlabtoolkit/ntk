@@ -1,11 +1,57 @@
 .widget.webhook {
 
-	.title {
-		
-	}
-    
-    input.url {
-        width: 200px;
+    // Wider than the usual 190px, so an address fits.
+    .widgetBottom .content.webhookMore {
+        width: 300px;
+    }
+
+    // template and output share the label column, so both start at
+    // the fields' left edge, and wrap a long address over several lines.
+    input.replyField {
+        width: 220px;
+        box-sizing: border-box;
+    }
+
+    textarea.url, .urlOutput {
+        display: inline-block;
+        vertical-align: top;
+        width: 220px;
+        box-sizing: border-box;
+        font: inherit;
+        word-break: break-all;
+    }
+
+    textarea.url {
+        resize: vertical;
+    }
+
+    .urlOutput {
+        max-height: 64px;
+        overflow-y: auto;
+        user-select: text;
+        cursor: text;
+    }
+
+    label.webhookCheck {
+        width: auto;
+        margin-right: 6px;
+    }
+
+    .webhookSettle input.moreParam {
+        width: 40px;
+    }
+
+    // Sending / Sent, while a call goes out and for 3 s after.
+    .webhookStatus.webhookactive {
+        // !important: dark mode sets every .inletValue's color with it
+        color: #d32f2f !important;
+        font-weight: bold;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        .webhookStatus.webhookactive {
+            color: #ef5350 !important;
+        }
     }
 
 }

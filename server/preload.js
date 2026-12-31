@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('ntkElectron', {
 	// choice ('toggleValue', 'delete') or null.
 	// The toolbar's Pinouts flyout: the diagrams' names, and open one.
 	pinoutList: function() { return ipcRenderer.invoke('pinout-list'); },
+	// Webhook: call an address and get {status, text} or {error} back.
+	webhookFetch: function(url) { return ipcRenderer.invoke('webhook-fetch', String(url)); },
 	openPinout: function(i) { ipcRenderer.send('pinout-open', i); },
 	cableMenu: function(state) {
 		return ipcRenderer.invoke('cable-menu', state || {});
