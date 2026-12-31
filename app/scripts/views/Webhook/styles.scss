@@ -48,6 +48,13 @@
         font-weight: bold;
     }
 
+    // "Old: 2 h": the reply outlet's value is from before the last
+    // call, which brought nothing new. Orange, not red: nothing is
+    // going out.
+    .webhookStatus.webhookstale:not(.webhookactive) {
+        color: #e67e00 !important;
+    }
+
     @media (prefers-color-scheme: dark) {
         .webhookStatus.webhookactive {
             color: #ef5350 !important;

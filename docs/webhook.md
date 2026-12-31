@@ -30,6 +30,7 @@ Many web services and smart home devices can be set off by a **webhook**: a web 
   - **Sent** (in red) - the address was called. It stays for 3 seconds, then goes back to Waiting.
   - **Can't connect** - the call failed: no internet, or a mistyped address. The checkbox stays on, and the next trigger or change tries again, so a patch that checks something every few minutes carries on after the WiFi drops out. The reply outlet keeps its last value meanwhile.
   - **No field** - the address answered, but the reply has no **reply field** of that name. The reply outlet keeps its last value; the more panel's reply line shows what did come back.
+  - **Old: 2 h** (in orange) - the last call brought nothing new (Can't connect, an error, or No field), so the reply outlet still has the value from that long ago. It counts up until a call brings a new value. The more panel's **from** line always says how old the reply is: "12 min ago".
   - **No URL** - the template is empty or doesn't start with `http`.
   - **Reconnect** - the checkbox is off: nothing is sent until it's checked.
 
@@ -84,6 +85,7 @@ The reply needs the NTK app; in a web browser Webhook can only send.
 - **output** - the address with the current values filled in. A long one wraps, and scrolls if it's longer still. Select it to copy it.
 - **reply field** - which value the reply outlet sends: empty for the whole reply, or a field of a JSON reply, e.g. `output` or `aenergy.total` (see [The reply](#The-reply)).
 - **reply** - the whole of the last reply, whatever the reply field picks out of it.
+- **from** - how long ago the reply outlet's value arrived, e.g. "12 min ago". Saved with the patch, so after reopening it still tells the truth.
 
 ## Example with IFTTT
 
@@ -157,7 +159,7 @@ One Webhook sends one reading; for more, copy the Webhook and change its reply f
 
 For a forecast, ask for hours instead: with `hourly=precipitation_probability&forecast_hours=6` in place of `current=...`, the reply field `hourly.precipitation_probability.1` is the chance of rain next hour (`.0` this hour, `.2` the hour after). For another place, change `latitude` and `longitude` - Open-Meteo's [geocoding](https://open-meteo.com/en/docs/geocoding-api) finds them from a name. For °F and mph, add `&temperature_unit=fahrenheit&wind_speed_unit=mph`.
 
-If the WiFi drops out, Webhook says **Can't connect**, keeps the last reading, and tries again at the next pulse. Open-Meteo is free for non-commercial use, with a daily limit on calls; its data is under CC BY 4.0, so say where it comes from ("Weather data by Open-Meteo.com") when you show it.
+If the WiFi drops out, Webhook says **Can't connect**, keeps the last reading, and tries again at the next pulse. Meanwhile its status says how old the reading is (**Old: 40 min**), so a stale temperature isn't mistaken for a current one. Open-Meteo is free for non-commercial use, with a daily limit on calls; its data is under CC BY 4.0, so say where it comes from ("Weather data by Open-Meteo.com") when you show it.
 
 ## Trigger and next
 

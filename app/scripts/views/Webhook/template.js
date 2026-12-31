@@ -18,7 +18,7 @@
             <div class="inletValue"><span rv-text="widget:in1 | roundedOrFragment">0</span> &lt;1&gt;</div>
             <div class="inletValue"><span rv-text="widget:in2 | roundedOrFragment">0</span> &lt;2&gt;</div>
             <div class="inletValue"><span rv-text="widget:in3 | roundedOrFragment">0</span> &lt;3&gt;</div>
-            <div class="inletValue webhookStatus" rv-class-webhookactive="widget:statusActive"><span rv-text="widget:displayText"></span></div>
+            <div class="inletValue webhookStatus" rv-class-webhookactive="widget:statusActive" rv-class-webhookstale="widget:replyStale"><span rv-text="widget:displayText"></span></div>
         </div>
     </div>
 
@@ -43,6 +43,7 @@
             <label>output</label> <div class="urlOutput" rv-text="widget:urlComputed"></div>
             <label title="the reply's field to send out reply, e.g. was_on or aenergy.total; empty sends the whole reply">reply field</label> <input class="replyField" type="text" placeholder="the whole reply" spellcheck="false" rv-value="widget:replyField"><br>
             <label>reply</label> <div class="urlOutput replyOutput" rv-text="widget:replyText"></div>
+            <label title="when the reply outlet's value arrived">from</label> <div class="urlOutput replyAge" rv-text="widget:replyAgeText"></div>
 
             <hr>
             <a class="widgetHelpLink" href="https://www.netlabtoolkit.org/documentation/widgets/webhook/" target="_blank">Widget help</a>

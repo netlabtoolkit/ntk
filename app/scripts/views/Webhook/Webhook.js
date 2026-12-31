@@ -13,6 +13,19 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
     'use strict';
 
     var DONE_MS = 200;
+    var AGE_TICK_MS = 15000;   // how often "Old: 5 min" and "5 min ago" are brought up to date
+
+    // 45 s, 12 min, 3 h, 2 days - how old the last reply is.
+    function formatAge(ms) {
+        var s = Math.max(0, Math.round(ms / 1000));
+        if (s < 60) { return s + ' s'; }
+        var m = Math.round(s / 60);
+        if (m < 60) { return m + ' min'; }
+        var h = Math.round(m / 60);
+        if (h < 48) { return h + ' h'; }
+        return Math.round(h / 24) + ' days';
+    }
+
     var SENT_HOLD_MS = 3000;   // "Sent" stays up this long, then back to "Waiting"   // next: 1023 for a fifth of a second (docs/trigger-and-next.md)
 
 	return WidgetView.extend({
@@ -82,6 +95,14 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 reply: '',
                 replyText: '',
                 replyField: '',
+                // How old the reply outlet's value is (2026-12-31): when
+                // it arrived (ms since 1970, saved with the patch), and
+                // whether the last call failed to bring a new one
+                // (Can't connect, an error, no such reply field) - then
+                // the status says "Old: 2 h" instead of Waiting.
+                replyAt: 0,
+                replyStale: false,
+                replyAgeText: '',
                 threshold: 512,
                 lastInput: '',
                 lastSent: 0,
@@ -109,6 +130,8 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 
             var self = this;
             this.model.set({widgetReady: true, done: 0, sending: false, statusActive: false, displayText: this.model.get('sendToCloud') ? 'Waiting' : 'Reconnect'});   // a patch saved mid-send
+            clearInterval(this.ageTimer);
+            this.ageTimer = setInterval(function() { self.updateAge(); }, AGE_TICK_MS);
             // A loaded patch's saved inputs arrive just after render
             // (PatchLoader's setFromModel): take them as already sent,
             // so opening a patch doesn't call the address.
@@ -116,6 +139,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 self.computeUrl();
                 self.lastSentUrl = self.model.get('urlComputed');
                 self.armed = true;
+                self.updateAge();   // a saved patch's reply may be days old
             }, 0);
 
         },
@@ -141,7 +165,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 if (model.changedAttributes().sendToCloud !== undefined) {
                     clearTimeout(this.sentTimer);
                     if (!this.inFlight) {
-                        this.model.set({displayText: this.model.get('sendToCloud') ? 'Waiting' : 'Reconnect', statusActive: false});
+                        this.model.set({displayText: this.idleText(), statusActive: false});
                     }
                 }
                 if(model.changedAttributes().in1 !== undefined 
@@ -153,6 +177,39 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                     }
                 }
             }                            
+        },
+
+        // What the status says between calls: Reconnect with the box off;
+        // "Old: 2 h" when the last call didn't bring a new value and there
+        // is an older one on the reply outlet; otherwise Waiting.
+        idleText: function() {
+            if (!this.model.get('sendToCloud')) { return 'Reconnect'; }
+            var at = parseFloat(this.model.get('replyAt')) || 0;
+            if (this.model.get('replyStale') && at) { return 'Old: ' + formatAge(Date.now() - at); }
+            return 'Waiting';
+        },
+
+        // Keeps "5 min ago" (more panel) and "Old: 5 min" (status) current.
+        updateAge: function() {
+            var at = parseFloat(this.model.get('replyAt')) || 0;
+            this.model.set('replyAgeText', at ? formatAge(Date.now() - at) + ' ago' + (this.model.get('replyStale') ? ' (the last call brought nothing new)' : '') : '');
+            var shown = String(this.model.get('displayText') || '');
+            if (!this.inFlight && !this.model.get('statusActive') && (shown === 'Waiting' || shown.indexOf('Old: ') === 0)) {
+                this.model.set('displayText', this.idleText());
+            }
+        },
+
+        // The last call brought a new value out reply (fresh) or didn't.
+        markReply: function(fresh) {
+            if (fresh) { this.model.set({replyAt: Date.now(), replyStale: false}); }
+            else { this.model.set('replyStale', true); }
+            this.updateAge();
+        },
+
+        onRemove: function() {
+            clearInterval(this.ageTimer);
+            clearTimeout(this.sentTimer);
+            clearTimeout(this.settleTimer);
         },
 
         settleMs: function() {
@@ -182,7 +239,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 this.sendUrl();
             } else if(parseFloat(this.model.get('lastInput'),10) >= parseFloat(this.model.get('threshold'),10) 
                && parseFloat(input,10) < parseFloat(this.model.get('threshold'),10) ) {
-                if (!this.model.get('statusActive')) { this.model.set('displayText',"Waiting"); }
+                if (!this.model.get('statusActive') && !this.inFlight) { this.model.set('displayText', this.idleText()); }
             }
             
             this.model.set('lastInput',input);
@@ -312,11 +369,15 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                             self.inFlight = false;
                             var failed = result.status >= 400;
                             var fieldMissing = false;
-                            if (result.text !== null) { fieldMissing = !self.showReply(result.text, failed) && !failed; }
+                            if (result.text !== null) {
+                                var fresh = self.showReply(result.text, failed);
+                                fieldMissing = !fresh && !failed;
+                                self.markReply(fresh);
+                            }
                             self.model.set({displayText: failed ? "Error " + result.status : (fieldMissing ? "No field" : "Sent"), sending: false});
                             clearTimeout(self.sentTimer);
                             self.sentTimer = setTimeout(function() {
-                                if (!self.inFlight) { self.model.set({displayText: self.model.get('sendToCloud') ? "Waiting" : "Reconnect", statusActive: false}); }
+                                if (!self.inFlight) { self.model.set({displayText: self.idleText(), statusActive: false}); }
                             }, SENT_HOLD_MS);
                             if (!failed) { self.pulseNext(); }
                             // inputs that changed while this one was going out
@@ -333,7 +394,13 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                             // stopped for good after one WiFi drop
                             // (2026-12-31). The reply outlet keeps its
                             // last value.
+                            self.markReply(false);
                             self.model.set({displayText: "Can't connect", sending: false, statusActive: false});
+                            // Then how old the last reply is, until the next try.
+                            clearTimeout(self.sentTimer);
+                            self.sentTimer = setTimeout(function() {
+                                if (!self.inFlight) { self.model.set({displayText: self.idleText(), statusActive: false}); }
+                            }, SENT_HOLD_MS);
                         });
                 } else {
                     self.inFlight = false;
