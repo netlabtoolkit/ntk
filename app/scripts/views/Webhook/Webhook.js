@@ -12,7 +12,8 @@ define([
 function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalChainClasses){
     'use strict';
 
-    var DONE_MS = 200;   // next: 1023 for a fifth of a second (docs/trigger-and-next.md)
+    var DONE_MS = 200;
+    var SENT_HOLD_MS = 3000;   // "Sent" stays up this long, then back to "Waiting"   // next: 1023 for a fifth of a second (docs/trigger-and-next.md)
 
 	return WidgetView.extend({
         // trigger / next are header ports (docs/trigger-and-next.md).
@@ -27,7 +28,12 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             {title: 'in3', to: 'in3'},
         ],
         outs: [
+            // Not drawn (the template draws only reply): it's how trigger
+            // reaches watchData - the signal chain runs on each outlet's
+            // value, and this one's comes from trigger.
             {title: 'out', from: 'trigger', to: 'out'},
+            // Set by the widget itself, so kept out of the signal chain.
+            {title: 'reply', from: 'reply', to: 'reply', noChain: true},
             {title: 'next', from: 'done', to: 'done', header: true, noChain: true},
         ],
         typeID: 'Webhook',
@@ -44,6 +50,11 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
 			// Call the superclass constructor
 			WidgetView.prototype.initialize.call(this, options);
             this.doneTimer = null;
+            this.settleTimer = null;
+            this.lastSentUrl = null;   // the address last called, filled in
+            this.armed = false;        // sending on change starts after the patch has loaded
+            this.inFlight = false;
+            this.sentTimer = null;
 
             // Call any custom DOM events here
             this.model.set({
@@ -55,10 +66,22 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 in2: 0,
                 in3: 0,
                 minPeriod: 1000,
+                // Send whenever an input changes, once the inputs have
+                // been still for settleTime ms (a smart plug's on/off,
+                // a light's level) - not only when trigger rises.
+                sendOnChange: true,   // a patch saved before it existed loads with it off (setFromModel)
+                settleTime: 300,
                 urlTemplate: '',
                 urlComputed: '',
                 sendToCloud: false,
                 displayText: 'Waiting',
+                statusActive: false,   // Sending / Sent show in red
+                // The address's reply (NTK app only): the whole text, or
+                // one field of a JSON reply (replyField, e.g. was_on or
+                // aenergy.total) - out the reply outlet.
+                reply: '',
+                replyText: '',
+                replyField: '',
                 threshold: 512,
                 lastInput: '',
                 lastSent: 0,
@@ -85,10 +108,28 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             WidgetView.prototype.onRender.call(this);
 
             var self = this;
-            this.model.set({widgetReady: true, done: 0, sending: false});   // a patch saved mid-send
+            this.model.set({widgetReady: true, done: 0, sending: false, statusActive: false, displayText: this.model.get('sendToCloud') ? 'Waiting' : 'Reconnect'});   // a patch saved mid-send
+            // A loaded patch's saved inputs arrive just after render
+            // (PatchLoader's setFromModel): take them as already sent,
+            // so opening a patch doesn't call the address.
+            setTimeout(function() {
+                self.computeUrl();
+                self.lastSentUrl = self.model.get('urlComputed');
+                self.armed = true;
+            }, 0);
 
         },
 
+
+        // A patch saved before send on change existed keeps calling only
+        // on trigger, as it did: an IFTTT text shouldn't start going out
+        // at every change of a sensor.
+        setFromModel: function(saved) {
+            if (saved && saved.sendOnChange === undefined) {
+                saved = _.extend({}, saved, {sendOnChange: false});
+            }
+            WidgetView.prototype.setFromModel.call(this, saved);
+        },
 
 		// Any custom function can be attached to the widget like this "limitServoRange" function
 		// and can be accessed via this.limitServoRange();
@@ -96,12 +137,43 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
         onModelChange: function(model) {
             //console.log("modelChange");
             if (this.model.get('widgetReady')) {
+                // The status says Reconnect while the checkbox is off.
+                if (model.changedAttributes().sendToCloud !== undefined) {
+                    clearTimeout(this.sentTimer);
+                    if (!this.inFlight) {
+                        this.model.set({displayText: this.model.get('sendToCloud') ? 'Waiting' : 'Reconnect', statusActive: false});
+                    }
+                }
                 if(model.changedAttributes().in1 !== undefined 
                    || model.changedAttributes().in2 !== undefined 
                    || model.changedAttributes().in3 !== undefined) {
                     this.computeUrl();
+                    if (this.armed && this.model.get('sendOnChange')) {
+                        this.scheduleChangeSend(this.settleMs());
+                    }
                 }
             }                            
+        },
+
+        settleMs: function() {
+            var ms = parseInt(this.model.get('settleTime'), 10);
+            return isNaN(ms) || ms < 0 ? 300 : ms;
+        },
+
+        // Send on change: wait until the inputs have been still for the
+        // settle time, then call the address if it differs from the last
+        // one called. Restarted by every change, so only the settled
+        // values go out.
+        scheduleChangeSend: function(ms) {
+            var self = this;
+            clearTimeout(this.settleTimer);
+            this.settleTimer = setTimeout(function() {
+                self.settleTimer = null;
+                self.computeUrl();
+                if (self.model.get('urlComputed') !== self.lastSentUrl) {
+                    self.sendUrl(true);
+                }
+            }, ms);
         },
         
         watchData: function(input) {
@@ -110,7 +182,7 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
                 this.sendUrl();
             } else if(parseFloat(this.model.get('lastInput'),10) >= parseFloat(this.model.get('threshold'),10) 
                && parseFloat(input,10) < parseFloat(this.model.get('threshold'),10) ) {
-                this.model.set('displayText',"Waiting");
+                if (!this.model.get('statusActive')) { this.model.set('displayText',"Waiting"); }
             }
             
             this.model.set('lastInput',input);
@@ -134,57 +206,126 @@ function(Backbone, rivets, WidgetView, Template, SignalChainFunctions, SignalCha
             this.doneTimer = setTimeout(function() { self.model.set('done', 0); }, DONE_MS);
         },
 
-        sendUrl: function() {
-            var timeDiff = Date.now() - this.model.get('lastSent');
+        // Calls the address. In the NTK app NTK's main process makes the
+        // call, so the reply can be read: {status, text}. In a browser
+        // only a blind call is possible ('no-cors': a service that
+        // answers without CORS headers would otherwise show "Can't
+        // connect"), so status and text are null. Rejects only on a
+        // real network failure (no internet, wrong address, timeout).
+        callAddress: function(url) {
+            if (window.ntkElectron && window.ntkElectron.webhookFetch) {
+                return window.ntkElectron.webhookFetch(url).then(function(res) {
+                    if (!res || res.error) { throw new Error(res ? res.error : 'no reply'); }
+                    return {status: res.status, text: res.text};
+                });
+            }
+            return fetch(url, { mode: 'no-cors', cache: 'no-store' }).then(function() {
+                return {status: null, text: null};
+            });
+        },
+
+        // The reply out the reply outlet: the whole text, or with
+        // replyField set, that field of a JSON reply (a.b for a field
+        // inside another). Numbers go out as numbers, true / false as
+        // 1023 / 0, so they can drive other widgets.
+        showReply: function(text) {
+            var value = String(text).trim();
+            var field = String(this.model.get('replyField') || '').trim();
+            if (field) {
+                var data;
+                try { data = JSON.parse(value); } catch(e) { data = undefined; }
+                var parts = field.split('.');
+                for (var i = 0; i < parts.length && data !== undefined && data !== null; i++) {
+                    data = data[parts[i]];
+                }
+                if (data === undefined) { value = ''; }
+                else if (data === true) { value = 1023; }
+                else if (data === false) { value = 0; }
+                else if (typeof data === 'object') { value = JSON.stringify(data); }
+                else { value = data; }
+            }
+            this.model.set({replyText: String(text), reply: value});
+        },
+
+        // onChange: called by send on change. Then a call that comes too
+        // soon after the last one, or while one is going out, waits for
+        // its turn instead of being dropped, so the last values always
+        // arrive.
+        sendUrl: function(onChange) {
+            var timeDiff = Date.now() - parseFloat(this.model.get('lastSent'));
+            var minPeriod = parseFloat(this.model.get('minPeriod')) || 0;
             if(!this.model.get('sendToCloud')) {
-                this.model.set('displayText',"Reconnect");
+                clearTimeout(this.sentTimer);
+                this.model.set({displayText: "Reconnect", statusActive: false});
                 return;
             }
             if (this.model.get('urlTemplate').indexOf("http") != 0) {
-                this.model.set('displayText',"No URL");
+                clearTimeout(this.sentTimer);
+                this.model.set({displayText: "No URL", statusActive: false});
                 return;
             }
         
-            if(timeDiff < this.model.get('minPeriod')) {
+            if(timeDiff < minPeriod) {
+                if (onChange) { this.scheduleChangeSend(minPeriod - timeDiff); }
+                return;
+            }
+            if (this.inFlight) {
+                if (onChange) { this.scheduleChangeSend(100); }
                 return;
             }
             
             var self = this;
 
-            if (this.model.get('displayText') != 'Sending') {
-                self.model.set('displayText',"Sending");
-                setTimeout(function () {
-                    // delay slightly to be sure to capture any changes to inputs 
-                    // that happened at the same time as the request to send
-                    self.model.set('lastSent',Date.now())
-                    self.computeUrl();
-                    var url = self.model.get('urlComputed');
-                    if ((app.server && app.serverMode) || (!app.server && !app.serverMode)) { 
-                        // only send if we're the server and in server mode, or the browser and in authoring mode
-                        console.log('sending: ' + url);
-                        self.model.set('sending', true);
-                        // Fire-and-forget: 'no-cors' sends the request
-                        // without needing the service to allow this page
-                        // to read the reply. $.getJSON used to read it,
-                        // so a webhook that worked but answered in plain
-                        // text (IFTTT: "Congratulations! You've fired...")
-                        // or without CORS headers showed "Can't connect"
-                        // and switched the widget off. Only a real
-                        // network failure (no internet, bad host name)
-                        // rejects now.
-                        fetch(url, { mode: 'no-cors', cache: 'no-store' })
-                            .then(function() {
-                                self.model.set({displayText: "Sent", sending: false});
-                                self.pulseNext();
-                            })
-                            .catch(function( error ) {
-                                console.log( "Connection to webhook failed: " + error );
-                                self.model.set('sendToCloud',false);
-                                self.model.set({displayText: "Can't connect", sending: false});
-                            });
-                    }
-                }, 10);
-            }
+            self.inFlight = true;
+            clearTimeout(self.sentTimer);
+            self.model.set({displayText: "Sending", statusActive: true});
+            setTimeout(function () {
+                // delay slightly to be sure to capture any changes to inputs 
+                // that happened at the same time as the request to send
+                self.model.set('lastSent',Date.now())
+                self.computeUrl();
+                var url = self.model.get('urlComputed');
+                self.lastSentUrl = url;
+                if ((app.server && app.serverMode) || (!app.server && !app.serverMode)) { 
+                    // only send if we're the server and in server mode, or the browser and in authoring mode
+                    console.log('sending: ' + url);
+                    self.model.set('sending', true);
+                    // Fire-and-forget: 'no-cors' sends the request
+                    // without needing the service to allow this page
+                    // to read the reply. $.getJSON used to read it,
+                    // so a webhook that worked but answered in plain
+                    // text (IFTTT: "Congratulations! You've fired...")
+                    // or without CORS headers showed "Can't connect"
+                    // and switched the widget off. Only a real
+                    // network failure (no internet, bad host name)
+                    // rejects now.
+                    self.callAddress(url)
+                        .then(function(result) {
+                            self.inFlight = false;
+                            var failed = result.status >= 400;
+                            if (result.text !== null) { self.showReply(result.text); }
+                            self.model.set({displayText: failed ? "Error " + result.status : "Sent", sending: false});
+                            clearTimeout(self.sentTimer);
+                            self.sentTimer = setTimeout(function() {
+                                if (!self.inFlight) { self.model.set({displayText: self.model.get('sendToCloud') ? "Waiting" : "Reconnect", statusActive: false}); }
+                            }, SENT_HOLD_MS);
+                            if (!failed) { self.pulseNext(); }
+                            // inputs that changed while this one was going out
+                            if (self.model.get('sendOnChange') && self.model.get('urlComputed') !== self.lastSentUrl) {
+                                self.scheduleChangeSend(self.settleMs());
+                            }
+                        })
+                        .catch(function( error ) {
+                            self.inFlight = false;
+                            console.log( "Connection to webhook failed: " + error );
+                            self.model.set('sendToCloud',false);
+                            self.model.set({displayText: "Can't connect", sending: false, statusActive: false});
+                        });
+                } else {
+                    self.inFlight = false;
+                    self.model.set({displayText: "Waiting", statusActive: false});
+                }
+            }, 10);
         },
             
 	});

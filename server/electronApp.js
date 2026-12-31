@@ -920,6 +920,25 @@ app.on('ready', function() {
   ipcMain.handle('pinout-list', function() {
 	  return pinoutFiles.map(function(f) { return path.basename(f).replace(/\.[^.]+$/, ''); });
   });
+  // Webhook: call its address from here, not the page, so the reply
+  // can be read (the page can only send blind: most devices and
+  // services don't send CORS headers). Only http(s); the reply is cut
+  // at 64 KB; 10 s timeout.
+  ipcMain.removeHandler('webhook-fetch');
+  ipcMain.handle('webhook-fetch', async function(event, url) {
+	  if(typeof url !== 'string' || !/^https?:\/\//i.test(url)) { return {error: 'not an http address'}; }
+	  var controller = new AbortController();
+	  var timer = setTimeout(function() { controller.abort(); }, 10000);
+	  try {
+		  var res = await fetch(url, {signal: controller.signal, cache: 'no-store', redirect: 'follow'});
+		  var text = await res.text();
+		  return {status: res.status, text: text.length > 65536 ? text.slice(0, 65536) : text};
+	  } catch(e) {
+		  return {error: controller.signal.aborted ? 'timed out' : String(e && e.message || e)};
+	  } finally {
+		  clearTimeout(timer);
+	  }
+  });
   ipcMain.removeAllListeners('pinout-open');
   ipcMain.on('pinout-open', function(event, i) {
 	  if(pinoutFiles[i]) { openPinout(pinoutFiles[i]); }

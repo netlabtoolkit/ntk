@@ -428,7 +428,7 @@ See the CircuitPython firmware (`firmware/xiao-esp32-circuitpython-firmata/`,
 ## Sequencing: can this go first?
 
 The [README build order](README.md#proposed-build-order) puts this at
-step 5, after the loopback-server removal and wiring rebuild (steps 1–2).
+step 5, after the loopback-server removal and wiring rebuild (steps 1–2). (2026-12-30: both done by the socket.io removal; no separate rebuild.)
 **A scoped v1 could lead instead** — its core has no dependency on those
 steps. What's independent:
 

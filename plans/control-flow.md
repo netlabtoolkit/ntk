@@ -192,6 +192,6 @@ Building a reusable "rows" component before there are two widgets that need it. 
 1. **SpeechOut**: a header start and a done pulse; then try the SpeechIn → LLM → SpeechOut loop, to see whether the pattern holds up.
 2. **The rest of Part 1's table**, widget by widget, with the header look and the running glow.
 3. **Cases**: row-based conditions, as many rows as needed (1 to about 12, body grows), with live match highlighting and per-row outlets that follow their rows.
-4. **With the wiring rebuild**: drawing styles for done cables.
+4. **Drawing styles for done cables**: no wiring rebuild needed (2026-12-30); goes with the cable drawing (`utils/CableManager.js`, flowing cables built 2026-12-14).
 5. **With Macro**: promote start/done as the macro's own header ports.
 6. **Later, if needed**: a join widget, a control Splitter, a row editor for Scene.
