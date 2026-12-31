@@ -2,13 +2,13 @@
 
 This firmware turns a Seeed XIAO ESP32-S3 or ESP32-C6 into an NTK device that NTK talks to over WiFi. It runs on CircuitPython: no Arduino IDE and no C++. The same files work on both boards, because the firmware detects which one it's running on.
 
-The easiest way to set up a board is the **board loader**, which does every step below for you. This page also has the steps for doing it by hand, and everything you need to know once the board is running.
+The easiest way to set up a board is **Device > Set Up Board** in NTK, which does every step below for you. This page also has the steps for doing it by hand, and everything you need to know once the board is running.
 
 ## Contents
 
 - [What you need](#what-you-need)
 - [Get to know the board](#get-to-know-the-board)
-- [Easy setup with the board loader](#easy-setup-with-the-board-loader)
+- [Easy setup with Set Up Board](#easy-setup-with-set-up-board)
 - [Setup by hand on a XIAO ESP32-S3](#setup-by-hand-on-a-xiao-esp32-s3)
 - [Setup by hand on a XIAO ESP32-C6](#setup-by-hand-on-a-xiao-esp32-c6)
 - [Update the firmware](#update-the-firmware)
@@ -49,20 +49,11 @@ The easiest way to set up a board is the **board loader**, which does every step
 
 On the expansion base, seat the XIAO with its USB-C port facing outward, toward the edge of the base, matching the outline printed on the base.
 
-## Easy setup with the board loader
+## Easy setup with Set Up Board
 
-`load_board.py`, in the download's `CircuitPython` folder, sets up a board in one command: it installs CircuitPython if needed, copies the firmware in the right order, checks every file, asks for your WiFi, names the board and ejects it. It finds the board by itself, an S3 through its drive and a C6 through its serial port.
+In NTK, choose **Device > Set Up Board…** and plug in the board. It installs CircuitPython if needed, copies the firmware in the right order, checks every file, gives the board your WiFi and a name, and points NTK at it. It finds an S3 through its drive and a C6 through its USB serial port, and it sets up a new S3 that has never had CircuitPython too (it installs the TinyUF2 bootloader first). Everything it needs comes with NTK, so it works without internet.
 
-1. Open Terminal and go to the `CircuitPython` folder, e.g. `cd ~/Downloads/NTK-darwin-arm64/CircuitPython`.
-2. Run `python3 load_board.py --circuitpython`.
-3. Plug in the board and follow what it says. An S3 already running CircuitPython 11.0.1 is loaded straight away (on another version, the loader installs 11.0.1 first, keeping the board's files). A new S3: double-tap **R** so its `XIAOS3BOOT` drive appears. A new C6: unplug it, hold **B**, plug it back in, then let go. The loader shows these steps when it needs them.
-4. Reset the board (press **R**, or unplug and replug).
-
-A C6 needs two extra Python packages, once: `pip3 install esptool` (this brings pyserial too). An S3 whose double-tap brings up no `XIAOS3BOOT` drive needs the TinyUF2 bootloader, once: `python3 load_board.py --install-tinyuf2` (this erases the board).
-
-**Several boards** for a class or workshop: `python3 load_board.py --watch --circuitpython --hostname-base ntk --log boards.csv`, then plug them in one after another. They are named `ntk-01`, `ntk-02` and so on, and the WiFi details are asked for once.
-
-Changing a board's CircuitPython version keeps the files on it, including `settings.toml`. `python3 load_board.py --help` lists everything else, such as `--dry-run` to see what it would do.
+The steps, with pictures, are on the [Set Up Board](https://www.netlabtoolkit.org/set-up-board/) help page.
 
 ## Setup by hand on a XIAO ESP32-S3
 
@@ -109,7 +100,7 @@ Then [watch the board start](#watch-the-board-start).
 
 ## Setup by hand on a XIAO ESP32-C6
 
-The C6 has no CIRCUITPY drive: its USB is a serial port only. The [board loader](#easy-setup-with-the-board-loader) handles that for you. By hand:
+The C6 has no CIRCUITPY drive: its USB is a serial port only. [Set Up Board](#easy-setup-with-set-up-board) handles that for you. By hand:
 
 1. Install CircuitPython from [circuitpython.org/board/seeed_xiao_esp32c6](https://circuitpython.org/board/seeed_xiao_esp32c6/). For download mode, unplug the C6, hold **B** while you plug it in, then let go.
 2. Install [Thonny](https://thonny.org/) and choose Tools > Options > Interpreter > **CircuitPython**, with the board's serial port (`cu.usbmodem...`).
@@ -122,7 +113,7 @@ Quit Thonny (or switch its interpreter away from the board) before using the ser
 
 When NTK says a board has older firmware, or a release's notes say the board firmware changed, update the **whole** firmware, never single files:
 
-- **Easiest:** run the [board loader](#easy-setup-with-the-board-loader) again - it copies everything and keeps your WiFi settings.
+- **Easiest:** use [Set Up Board](#easy-setup-with-set-up-board) again - it copies everything and keeps your WiFi settings.
 - **By hand:** copy everything in the `CircuitPython/XIAO` folder onto the board, including the `lib` folder, with **`code.py` last** - the same as a first setup, minus CircuitPython and `settings.toml`. The folder has `settings-example.toml`, not `settings.toml`, so your WiFi name and password are kept.
 - Delete every `.py` on the board that has the same name as an `.mpy` in the folder: a `.py` is used instead of the `.mpy` beside it.
 - Wait, eject, then reset, as in [step 4](#4-wait-eject-then-reset).
@@ -248,4 +239,4 @@ A patch can run on the board with NTK closed. Click **Push** in NTK's toolbar to
 | I2C sensor not found | Wrong socket, or no pull-up resistors on the bus | Use an I2C socket; add 4.7k-10k resistors from SDA and SCL to 3V3 if the console says "No pull up found" |
 | Board looks stuck and the console doesn't respond | A hang inside WiFi or I2C | Wait about 20 s: the watchdog restarts it. Press any key in the first seconds after a restart to get the REPL |
 
-More detail for developers, including how the loader works and the recovery features, is in [DEVELOPMENT.md](https://github.com/netlabtoolkit/ntk/blob/master/firmware/xiao-esp32-circuitpython-firmata/DEVELOPMENT.md).
+More detail for developers, including how the old command-line loader worked and the recovery features, is in [DEVELOPMENT.md](https://github.com/netlabtoolkit/ntk/blob/master/firmware/xiao-esp32-circuitpython-firmata/DEVELOPMENT.md).

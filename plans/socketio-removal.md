@@ -2,7 +2,7 @@
 
 **Status:** steps 1-3 done and merged into `dev` 2026-12-16, released in
 2.0.0-alpha.3 (tested on a board, in the signed Mac app and on Windows).
-Step 4 (Express) is optional and not started; see [Steps](#steps).
+Step 4 (Express) is not started; planned for 2.1 (Phil, 2026-12-30). Import already moved off it in alpha.7. See [Steps](#steps).
 
 ## Steps
 
@@ -28,7 +28,7 @@ Step 4 (Express) is optional and not started; see [Steps](#steps).
 3. **Remove the socket.io package.** DONE 2026-12-16 (45 packages fewer
    in `server/node_modules`). The Dependabot alerts close once this
    reaches the default branch.
-4. **Optional: replace Express** with Electron's protocol handler and
+4. **Replace Express (2.1)** with Electron's protocol handler and
    IPC, so port 9001 goes away.
 5. **Test everything**, including the Windows build and the signed Mac
    build, then merge into `dev`.

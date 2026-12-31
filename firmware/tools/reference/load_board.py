@@ -2,6 +2,10 @@
 """
 load_board.py - put NTK's firmware on a CircuitPython board (a CIRCUITPY drive).
 
+NO LONGER SUPPORTED (Phil, 2026-12-30): Device > Set Up Board in NTK does
+this now, and the script is no longer in NTK's download or kept up to date.
+Kept for reference, for classroom tools in 2.1 - see README.md beside it.
+
 The steps the release notes ask people to do by hand, and a trial of the
 planned Device > Update Board Firmware menu item
 (plans/installer-and-firmware-update.md):
@@ -95,7 +99,8 @@ import urllib.request
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(HERE))
+# firmware/tools/reference/ -> the repo root, three levels up.
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 # Run from a release's CircuitPython folder (the packager puts this script
 # there), the board folders are next to it; run from the repo, use the
 # last `npm run package` build.

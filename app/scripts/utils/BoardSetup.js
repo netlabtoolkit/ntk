@@ -147,7 +147,7 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 				(b.circuitPythonCurrent ? ' <span class="ntkBoardSetupOk">current</span>' : ' &rarr; ' + esc(state.circuitPython)) + '</td></tr>' +
 				'<tr><th>NTK firmware</th><td>' + esc(shortBuild(b.firmware) || 'none') +
 				(b.firmware === bundled ? ' <span class="ntkBoardSetupOk">current</span>' : ' &rarr; ' + esc(shortBuild(bundled))) + '</td></tr>' +
-				'<tr><th>WiFi settings</th><td>' + (b.hasSettings ? 'kept' : 'none yet (add them to settings.toml, or use load_board.py)') + '</td></tr>';
+				'<tr><th>WiFi settings</th><td>' + (b.hasSettings ? 'kept' : 'none yet - add them after the copy') + '</td></tr>';
 			var current = b.circuitPythonCurrent && b.firmware === bundled;
 			action = current ? 'Copy the Firmware Again' : b.circuitPythonCurrent ? 'Update the Firmware' : 'Update CircuitPython and NTK';
 		}
