@@ -83,4 +83,4 @@ When the board answers on WiFi, **Use This Board** sets NTK's Device address (in
 
 ## Doing it by hand
 
-NTK's download has a **CircuitPython** folder with the firmware for each board, a readme for each, and `load_board.py`, a command-line loader that can set up a stack of boards for a class one after another. The readmes are also on GitHub: [XIAO ESP32](https://github.com/netlabtoolkit/ntk/blob/master/firmware/xiao-esp32-circuitpython-firmata/README.md) and [Pico 2 W](https://github.com/netlabtoolkit/ntk/blob/master/firmware/pico2w-circuitpython-firmata/README.md).
+NTK's download has a **CircuitPython** folder with the firmware for each board and a readme for each. The readmes are also on GitHub: [XIAO ESP32](https://github.com/netlabtoolkit/ntk/blob/master/firmware/xiao-esp32-circuitpython-firmata/README.md) and [Pico 2 W](https://github.com/netlabtoolkit/ntk/blob/master/firmware/pico2w-circuitpython-firmata/README.md).

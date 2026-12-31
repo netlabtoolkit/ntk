@@ -9,33 +9,18 @@ SSD1306 OLED on either of the shield's I2C sockets (I2C0 or I2C1).
 firmware will probably still work on it: it was first written and tested
 on a Pico W, and only moved to the Pico 2 W later. Install CircuitPython
 for the **Pico W** by hand (https://circuitpython.org/board/raspberry_pi_pico_w/;
-its bootloader drive is called `RPI-RP2`), then load this folder with
-`python3 load_board.py --board "Pico 2 W"` (the loader doesn't
-recognise a Pico W by itself) or copy the files by hand. Untested since
+its bootloader drive is called `RPI-RP2`), then copy the files by hand
+(below). Untested since
 the move; the Pico 2 W notes below (no reset button, unplug rather than
 soft-reload) apply to it too.
 
 ## Install
 
-### The easy way: the board loader
+### The easy way: Set Up Board
 
-`load_board.py`, in the `CircuitPython` folder one level up, does the
-whole install, as for the XIAO (see its readme for more): it installs
-CircuitPython, copies these files, sets up WiFi and the board's network
-name, and checks every file.
+In NTK, choose **Device > Set Up Board…** and plug in the Pico. It installs CircuitPython, copies these files, gives the board your WiFi and a name, checks every file, and points NTK at it. A new Pico 2 W: **hold BOOTSEL while plugging it in**, so its `RP2350` drive appears. The steps are on the [Set Up Board](https://www.netlabtoolkit.org/set-up-board/) help page.
 
-1. In Terminal, go to the `CircuitPython` folder of this download and
-   run `python3 load_board.py --circuitpython`.
-2. A new Pico 2 W: **hold BOOTSEL while plugging it in** - an `RP2350`
-   drive appears, and the loader installs CircuitPython 11.0.1, then the
-   firmware. A Pico already running CircuitPython shows up as
-   `CIRCUITPY` and is loaded straight away (changing its CircuitPython
-   version keeps its files and `settings.toml`).
-3. If the board has no WiFi set up yet, the loader asks for it.
-4. **Unplug the Pico and plug it back in** - it has no reset button. Use
-   a real restart like this, not a soft reload (Ctrl-D in a serial
-   console): a soft reload can leave its WiFi chip stuck, failing every
-   connect with "Unknown failure 1" until the next unplug.
+When it's done, **unplug the Pico and plug it back in** - it has no reset button. Use a real restart like this, not a soft reload (Ctrl-D in a serial console): a soft reload can leave its WiFi chip stuck, failing every connect with "Unknown failure 1" until the next unplug.
 
 ### By hand
 
@@ -52,7 +37,7 @@ The firmware files are in the NTK download's `CircuitPython/Pico 2 W` folder (in
 
 When NTK says a board has older firmware, or a release's notes say the board firmware changed, update the **whole** firmware, never single files:
 
-- **Easiest:** run the [board loader](#the-easy-way-the-board-loader) again - it copies everything and keeps your WiFi settings.
+- **Easiest:** use [Set Up Board](#the-easy-way-set-up-board) again - it copies everything and keeps your WiFi settings.
 - **By hand:** copy everything in the `CircuitPython/Pico 2 W` folder onto the board, including the `lib` folder, with **`code.py` last** - the same as a first setup, minus CircuitPython and `settings.toml`. The folder has `settings-example.toml`, not `settings.toml`, so your WiFi name and password are kept.
 - Delete every `.py` on the board that has the same name as an `.mpy` in the folder (`firmata_server.py` and so on): a `.py` is used instead of the `.mpy` beside it.
 - Wait a few seconds, eject CIRCUITPY, then unplug and replug the board (a Pico needs a real restart).

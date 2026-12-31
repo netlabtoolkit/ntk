@@ -9,7 +9,7 @@
 // into its BOOT drive over Web Serial; select-serial-port here picks the
 // port it asks for.
 //
-// The logic follows firmware/tools/load_board.py (the command-line
+// The logic follows firmware/tools/reference/load_board.py (the old command-line
 // loader): the same board matching, files, and never overwriting the
 // board's settings.toml.
 
