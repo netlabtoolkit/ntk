@@ -384,7 +384,8 @@ and shipped. Its historical step-by-step plan is at
 - **Next: 2.0.0-alpha.6** — the list is in [alpha-6.md](alpha-6.md)
   (Phil, 2026-12-24).
 - **[Monday 2027-01-04 tests](monday-2027-01-04.md)** — what to test on
-  Monday the 4th (Phil, 2026-12-31): Webhook polling and the reply's age.
+  Monday the 4th (Phil, 2026-12-31): the alpha.7 branch (pins, code pause,
+  HTML cleaning, Import, Knob, one NTK at a time) and Webhook polling.
 - **[Road to 2.0.0](road-to-2.0.md)** — everything left before the
   launch, phased by release (alpha.6 to rc.1), suggested 2026-12-28.
 - **2.0.0-alpha.5** is mostly bugs and testing (Phil, 2026-12-24):
