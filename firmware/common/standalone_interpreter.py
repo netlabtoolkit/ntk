@@ -59,11 +59,12 @@ plaintext brokers pays nothing for TLS support existing in the
 firmware. `connect_retries=1` on every MQTT client (this library's own
 default is 5, with exponential backoff up to 32s BETWEEN attempts,
 which would stall the whole interpreter tick loop for a long time if a
-broker is unreachable) - a failed connect just leaves that group
-unconnected until the next claim_hardware() call (e.g. a full patch
-reload, or regaining control after a client disconnects) retries it;
-there is no continuous automatic reconnect-while-ticking in this v1,
-unlike the live-connection widget's mqtt.js client. A connection
+broker is unreachable) - a group that isn't connected, or loses its
+connection, is tried again from tick() (_retry_cloud), 30 s after the
+loss and then less and less often: a try can hold the patch up for a
+second or more, and a broker may have closed the connection because it
+was being called too often. Messages are read without waiting
+(_read_cloud): only when the socket says one has arrived. A connection
 receives its own just-published messages back (MQTT has no
 protocol-level way to prevent this); they ARE delivered to CloudIn,
 and a feedback loop is prevented on the publishing side instead, as
@@ -240,6 +241,19 @@ def _color_text_to_rgb(value):
 # publish that same value back to it - CloudModel.js uses 2s too.
 _CLOUD_ECHO_GUARD_S = 2.0
 
+# Reconnecting to a broker: the first try, doubling up to the longest.
+# Back to the first only after a connection has lasted a while, so a
+# broker that accepts and then closes isn't called every 30 s forever.
+CLOUD_RETRY_FIRST_S = 30.0
+CLOUD_RETRY_LONGEST_S = 300.0
+CLOUD_STEADY_S = 60.0
+# The broker drops a connection that's silent for its keep-alive (60 s).
+CLOUD_PING_S = 30.0
+CLOUD_PING_ANSWER_S = 10.0
+# Most messages read from one broker in one tick.
+CLOUD_MESSAGES_PER_TICK = 5
+_MQTT_PINGREQ = b"\xc0\x00"
+
 # Minimum time between OLED writes from a Display widget - matches
 # ntk_firmata_main.py's own _DISPLAY_MIN_INTERVAL_S (was 1.0s, then
 # 0.3s, in both). 0.1s since 2026-10-29: at 0.3s an Encoder's value on
@@ -263,6 +277,18 @@ def _osc_host(values):
     if not server or server is True:
         return '127.0.0.1'
     return str(server)
+
+
+class _CloudLink:
+    """What _read_cloud keeps about one connection."""
+
+    def __init__(self, client, now):
+        import select
+        self.poller = select.poll()
+        self.poller.register(client._sock, select.POLLIN)
+        self.connected_at = now
+        self.pinged_at = now
+        self.asked_at = None     # when a ping went out that isn't answered yet
 
 
 def _cloud_group_key(values):
@@ -2191,7 +2217,9 @@ class StandaloneInterpreter:
         self._cloud_topic_widgets = {}   # group key -> {topic: [wid, ...]} (cloud_in routing)
         self._cloud_last_published = {}  # (group key, topic) -> (value_str, monotonic_time)
         self._cloud_last_received = {}  # (group key, topic) -> (value, monotonic_time) - feedback-loop guard, see the cloud_out step
-        self._cloud_last_poll = 0.0      # shared gate so MQTT polling doesn't run every single tick
+        self._cloud_groups = {}          # group key -> (password, tls, {topic: [wid, ...]}), connected or not
+        self._cloud_links = {}           # group key -> _CloudLink, for the connected ones
+        self._cloud_retry = {}           # group key -> [time of the next try, seconds to wait after it]
         # DCC widgets (see module docstring) - withrottle is imported
         # only if a loaded patch has one. _dcc_pool can be set before
         # claim_hardware() to use another socket pool (tests use
@@ -2897,7 +2925,8 @@ class StandaloneInterpreter:
         connected groups (self._cloud_clients already has the key) are
         left alone - this only attempts NEW connections, so a group
         that failed last time gets retried, but a group that's already
-        up doesn't get needlessly torn down and rebuilt."""
+        up doesn't get needlessly torn down and rebuilt. One that can't
+        be reached now is tried again from tick()."""
         cloud_in_by_group = {}    # group key -> {topic: [wid, ...]}
         cloud_out_groups = set()  # group key (out widgets just need the connection to exist)
         group_options = {}        # group key -> (password, tls) from the FIRST widget seen in that group
@@ -2935,73 +2964,136 @@ class StandaloneInterpreter:
         elif self._minimqtt is False:
             return
 
+        now = time.monotonic()
         for key in all_groups:
-            if key in self._cloud_clients:
-                continue
-            host, port, username = key
-            if not host:
+            if not key[0] or key in self._cloud_clients:
                 continue
             password, tls = group_options.get(key, ('', False))
+            self._cloud_groups[key] = (password, tls, cloud_in_by_group.get(key, {}))
+            if not self._connect_cloud(key):
+                self._cloud_retry[key] = [now + CLOUD_RETRY_FIRST_S, CLOUD_RETRY_FIRST_S * 2]
 
-            ssl_context = None
-            if tls:
-                # Lazily imported and built once, shared by every TLS
-                # group - a patch using only plaintext brokers never
-                # imports ssl at all (see module docstring on why this
-                # matters on a memory-constrained board).
-                if self._cloud_ssl_context is None:
-                    try:
-                        import ssl
-                        self._cloud_ssl_context = ssl.create_default_context()
-                    except Exception as e:
-                        print("standalone_interpreter: Cloud TLS setup failed for", host, ":", e)
-                        continue
-                ssl_context = self._cloud_ssl_context
-
-            try:
-                client = self._minimqtt.MQTT(
-                    broker=host,
-                    port=port,
-                    username=username or None,
-                    password=password or None,
-                    is_ssl=tls,
-                    socket_pool=self._cloud_pool,
-                    ssl_context=ssl_context,
-                    # socket_timeout governs BOTH the connect handshake's
-                    # internal socket read/write waits AND every later
-                    # loop() call's polling budget (confirmed by reading
-                    # adafruit_minimqtt's own source) - it is NOT just a
-                    # "how often does tick() poll" knob. A short value
-                    # here (an earlier version of this code tried 0.05s)
-                    # makes connect() fail almost immediately against a
-                    # real broker over real WiFi+internet latency, since
-                    # there isn't enough time for the TCP handshake and
-                    # CONNACK round trip. The library's own default (1s)
-                    # is used instead - see tick()'s poll gate for how
-                    # the resulting per-call blocking cost is amortized.
-                    # connect_retries=1: this library's own default (5,
-                    # with exponential backoff up to 32s BETWEEN
-                    # attempts) would block claim_hardware() itself for
-                    # a long time against an unreachable broker - a
-                    # failed connect here just leaves the group
-                    # unconnected until the next claim_hardware() call
-                    # retries it, no blocking retry loop.
-                    socket_timeout=1.0,
-                    connect_retries=1,
-                )
-                client.on_message = self._make_cloud_message_handler(key)
-                client.connect()
-            except Exception as e:
-                print("standalone_interpreter: Cloud connect failed for", host, ":", port, "-", e)
-                continue
-
-            self._cloud_clients[key] = client
-            self._cloud_topic_widgets[key] = cloud_in_by_group.get(key, {})
-            for topic in cloud_in_by_group.get(key, {}):
+    def _connect_cloud(self, key):
+        """Connect to one group's broker and subscribe its CloudIns.
+        Blocks while it tries. True if connected."""
+        host, port, username = key
+        password, tls, topics = self._cloud_groups[key]
+        ssl_context = None
+        if tls:
+            # Lazily imported and built once, shared by every TLS
+            # group - a patch using only plaintext brokers never
+            # imports ssl at all (see module docstring on why this
+            # matters on a memory-constrained board).
+            if self._cloud_ssl_context is None:
                 try:
-                    client.subscribe(topic)
+                    import ssl
+                    self._cloud_ssl_context = ssl.create_default_context()
                 except Exception as e:
-                    print("standalone_interpreter: Cloud subscribe failed for", topic, "-", e)
+                    print("standalone_interpreter: Cloud TLS setup failed for", host, ":", e)
+                    return False
+            ssl_context = self._cloud_ssl_context
+
+        try:
+            client = self._minimqtt.MQTT(
+                broker=host,
+                port=port,
+                username=username or None,
+                password=password or None,
+                is_ssl=tls,
+                socket_pool=self._cloud_pool,
+                ssl_context=ssl_context,
+                # socket_timeout governs BOTH the connect handshake's
+                # internal socket read/write waits AND every later read
+                # (confirmed by reading adafruit_minimqtt's own source),
+                # which is why _read_cloud only reads when something has
+                # arrived. A short value
+                # here (an earlier version of this code tried 0.05s)
+                # makes connect() fail almost immediately against a
+                # real broker over real WiFi+internet latency, since
+                # there isn't enough time for the TCP handshake and
+                # CONNACK round trip. The library's own default (1s)
+                # is used instead.
+                # connect_retries=1: this library's own default (5,
+                # with exponential backoff up to 32s BETWEEN
+                # attempts) would block claim_hardware() itself for
+                # a long time against an unreachable broker - a
+                # failed connect here just leaves the group
+                # unconnected until _retry_cloud's next try, no
+                # blocking retry loop.
+                socket_timeout=1.0,
+                connect_retries=1,
+            )
+            client.on_message = self._make_cloud_message_handler(key)
+            client.connect()
+            link = _CloudLink(client, time.monotonic())
+        except Exception as e:
+            print("standalone_interpreter: Cloud connect failed for", host, ":", port, "-", e)
+            return False
+
+        self._cloud_clients[key] = client
+        self._cloud_topic_widgets[key] = topics
+        self._cloud_links[key] = link
+        for topic in topics:
+            try:
+                client.subscribe(topic)
+            except Exception as e:
+                print("standalone_interpreter: Cloud subscribe failed for", topic, "-", e)
+        return True
+
+    def _poll_cloud(self, now):
+        """One look at every broker connection, from tick(). Used to be
+        client.loop(timeout=1.0) every 2 s, which waits its whole
+        timeout even when nothing arrives: the patch stood still for
+        half the time, also with only a CloudOut (2027-01-01)."""
+        for key in list(self._cloud_clients):
+            try:
+                self._read_cloud(key, now)
+            except Exception as e:
+                print("standalone_interpreter: Cloud connection lost:", key[0], "-", e)
+                self._drop_cloud_client(key)
+        for key in self._cloud_groups:
+            if key not in self._cloud_clients and now >= self._cloud_retry.get(key, (0.0,))[0]:
+                self._retry_cloud(key)
+                break       # one a tick: a try can take a second or more
+
+    def _read_cloud(self, key, now):
+        """Read what has arrived, without waiting for more, and ask the
+        broker for a sign of life now and then (without waiting for
+        that either - the library's own ping() waits up to 60 s). Raises
+        if the connection is gone."""
+        client = self._cloud_clients[key]
+        link = self._cloud_links[key]
+        if not client.is_connected():
+            raise OSError("not connected")
+        for _ in range(CLOUD_MESSAGES_PER_TICK):
+            if not link.poller.poll(0):
+                break
+            # Readable but empty is how a closed connection looks: the
+            # short timeout makes that an error here, not a 10 s wait.
+            if client._wait_for_msg(timeout=0.05) is None:
+                break
+            link.asked_at = None
+        if link.asked_at is not None:
+            if now - link.asked_at > CLOUD_PING_ANSWER_S:
+                raise OSError("no answer")
+        elif now - link.pinged_at >= CLOUD_PING_S:
+            client._send_bytes(_MQTT_PINGREQ)
+            link.pinged_at = link.asked_at = now
+
+    def _retry_cloud(self, key):
+        wait = self._cloud_retry.get(key, (0.0, CLOUD_RETRY_FIRST_S))[1]
+        if self._connect_cloud(key):
+            print("standalone_interpreter: Cloud connected again:", key[0])
+            # Each CloudOut sends its value again: one that changed
+            # while there was no connection was never sent.
+            for step in self.steps:
+                if step[0] == 'cloud_out':
+                    w = self.widgets[step[1]]
+                    if _cloud_group_key(w['values']) == key:
+                        w['state'].pop('_cloud_last_sent', None)
+        # Counted from after the try, which may have taken a while. Kept
+        # when it worked too, in case the connection doesn't last.
+        self._cloud_retry[key] = [time.monotonic() + wait, min(wait * 2, CLOUD_RETRY_LONGEST_S)]
 
     def _make_cloud_message_handler(self, key):
         """One closure per broker connection, used as its on_message
@@ -3041,6 +3133,9 @@ class StandaloneInterpreter:
                 pass
         self._cloud_clients = {}
         self._cloud_topic_widgets = {}
+        self._cloud_groups = {}
+        self._cloud_links = {}
+        self._cloud_retry = {}
 
     def _drop_cloud_client(self, key):
         """Removes a broken connection from self._cloud_clients so tick()
@@ -3048,12 +3143,12 @@ class StandaloneInterpreter:
         needed 2026-09-24: an Adafruit IO rate-limit block closed the
         connection server-side, and without this every subsequent tick
         kept trying to publish/poll on it, failing with EPIPE (errno 32)
-        forever, once per tick, spamming the console. Deliberately does
-        NOT attempt a reconnect itself - the group key simply becomes
-        eligible again the next time _claim_cloud() runs (i.e. the next
-        release_hardware()/claim_hardware() cycle, same as any other
-        never-attempted group), rather than retrying in a tight loop
-        against a broker that may still be actively rate-limiting."""
+        forever, once per tick, spamming the console. _retry_cloud tries
+        again later, not at once: the broker may still be limiting."""
+        now = time.monotonic()
+        link = self._cloud_links.pop(key, None)
+        if key not in self._cloud_retry or (link is not None and now - link.connected_at >= CLOUD_STEADY_S):
+            self._cloud_retry[key] = [now + CLOUD_RETRY_FIRST_S, CLOUD_RETRY_FIRST_S * 2]
         client = self._cloud_clients.pop(key, None)
         self._cloud_topic_widgets.pop(key, None)
         if client is not None:
@@ -3268,35 +3363,8 @@ class StandaloneInterpreter:
                 srv.poll()
             except Exception as e:
                 print("standalone_interpreter: OSC poll failed:", e)
-        # Gated, not polled every tick like OSC's plain UDP recv above -
-        # MQTT.loop() unconditionally blocks for its full timeout= on
-        # every call (confirmed by reading adafruit_minimqtt's own
-        # source: it spins until that much wall-clock time has elapsed,
-        # not "until either a message arrives or timeout passes" - see
-        # _claim_cloud's socket_timeout comment for why that timeout
-        # can't be made small). At 1.0s that's a real, unavoidable
-        # per-call stall for the rest of the interpreter (all other
-        # widgets' pin reads/chain evaluation/hw_out writes happen
-        # synchronously in this same tick() loop), so this only pays
-        # that cost roughly once every 2s rather than every tick -
-        # trading CloudIn message latency (up to ~3s worst case) for
-        # keeping the rest of a patch responsive the other ~2 out of
-        # every ~3 seconds. Matches the live CloudOut widget's own
-        # sendInterval default (2000ms) closely enough that this isn't
-        # a surprising step down in responsiveness for anyone already
-        # using Cloud widgets.
-        if self._cloud_clients and (now - self._cloud_last_poll) >= 2.0:
-            self._cloud_last_poll = now
-            broken_keys = []
-            for key, client in self._cloud_clients.items():
-                try:
-                    if client.is_connected():
-                        client.loop(timeout=1.0)
-                except Exception as e:
-                    print("standalone_interpreter: Cloud poll failed:", e)
-                    broken_keys.append(key)
-            for key in broken_keys:
-                self._drop_cloud_client(key)
+        if self._cloud_groups:
+            self._poll_cloud(now)
         # A GroveIn whose sensor wasn't there: look again now and then,
         # the same pace as the live widget's own re-asking.
         if self._grove_missing and now - self._grove_retry_at >= GROVE_RETRY_S:
