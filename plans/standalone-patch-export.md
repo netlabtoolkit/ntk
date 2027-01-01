@@ -394,10 +394,16 @@ Webhook isn't in `StandaloneCompatibility.js`'s list or the interpreter's, so a 
   - **Network error:** stay on and try again at the next trigger or change, as NTK does from the `claude/webhook-polling` branch on ([tests](monday-2027-01-04.md#Webhook-polling-and-the-replys-age)). Show it on the OLED status line. Merge that branch first, so the board copies the final behaviour.
 - **The reply outlet** (added since the first plan): first version ignores the reply. Push should then say so when something is wired to `reply`, not leave it silently empty. Reading it, with the reply field, can follow with `utils/JsonPath.js`'s rules in Python ([extract-widget.md](extract-widget.md)).
 - **`http://` first, then `https://`.** A device on the same network (a Shelly plug) uses plain HTTP: no TLS session, no certificates. IFTTT and Zapier are HTTPS. Two steps, so the first can ship if the second doesn't fit a board.
-- **How:** `adafruit_requests` + the board's socket pool, and `ssl` only when a patch has an `https://` address (as CloudOut does for TLS). `adafruit_connection_manager` is already in `firmware/common/lib`; `adafruit_requests` has to be added there and to the packager's file lists, which Set Up Board copies.
+- **How** (Phil, 2027-01-01: a small pause from IFTTT is okay):
+  - **`http://` in steps.** A small client of our own, stepped once per `tick()`: start the connect, send, read, finish - so a lamp or plug hardly stalls the patch, even an unplugged one. `async` alone doesn't do it: CircuitPython has no second thread, and `adafruit_requests` waits until the call is done. From CircuitPython 11.0.1's source, not yet seen on a board: a connect with no timeout raises at once (ETIMEDOUT on the ESP32 boards, EINPROGRESS on the Pico) and carries on in the background. `withrottle.py` already sends and reads without waiting. `SteppedGet` in `firmware/test/webhook-test/code.py` is a first version.
+  - **`https://` with `adafruit_requests`** and `ssl`, loaded only when a patch has an `https://` address (as CloudOut does for TLS). It pauses the patch: looking up the name and setting up the encryption can't be split. `adafruit_connection_manager` is already in `firmware/common/lib`; `adafruit_requests` has to be added there and to the packager's file lists, which Set Up Board copies.
+  - **After a failed `https://` call,** wait about 30 s before trying again, or every trigger stalls the patch for the whole timeout while the internet is down.
+  - **Push warns** about an `https://` Webhook with send on change on: a changing sensor would pause the patch, and send a text, every `minPeriod`.
+  - **Say so on the OLED** ("Sending") just before an `https://` call. Suggested, to decide.
+  - **A new value while a call is going out:** finish the call, then send only the latest, as send on change does in NTK.
 - **Risks to test first:**
   - Memory: an HTTPS request needs a TLS session (tens of KB). Check free memory on the C6 and Pico 2 W, not just the S3, and with Display, NeoPixel and CloudOut in the same patch.
-  - Blocking: a request can take a second or more, and a plug that's unplugged takes the whole timeout. The interpreter's loop must not stall sensors and outputs meanwhile (send between frames, with a short timeout, or accept a short pause and document it), and must stay inside the S3 and C6 watchdog.
+  - Blocking: how long `https://` pauses the patch, and whether `http://` in steps really doesn't. A pause has to stay inside the S3 and C6 watchdog.
   - Certificates: CircuitPython's bundled root certificates must cover maker.ifttt.com.
 
 **Steps**
