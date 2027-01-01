@@ -391,7 +391,7 @@ Webhook isn't in `StandaloneCompatibility.js`'s list or the interpreter's, so a 
   - **trigger** rising past `threshold` sends, at most once per `minPeriod`.
   - **send on change** (added since the first plan): sends once the inputs have been still for `settleTime`, if the address differs from the last one called. The last values always go out, and starting the patch doesn't send, as opening one in NTK doesn't. A saved patch without the setting has it off.
   - **next** (`done`) pulses after a successful send; an HTTP error (400 and up) doesn't pulse it.
-  - **Network error:** NTK turns the checkbox off. On a board nobody is there to turn it back on, so suggested: show it on the OLED status line and allow the next send. To decide.
+  - **Network error:** stay on and try again at the next trigger or change, as NTK does from the `claude/webhook-polling` branch on ([tests](monday-2027-01-04.md#Webhook-polling-and-the-replys-age)). Show it on the OLED status line. Merge that branch first, so the board copies the final behaviour.
 - **The reply outlet** (added since the first plan): first version ignores the reply. Push should then say so when something is wired to `reply`, not leave it silently empty. Reading it, with the reply field, can follow with `utils/JsonPath.js`'s rules in Python ([extract-widget.md](extract-widget.md)).
 - **`http://` first, then `https://`.** A device on the same network (a Shelly plug) uses plain HTTP: no TLS session, no certificates. IFTTT and Zapier are HTTPS. Two steps, so the first can ship if the second doesn't fit a board.
 - **How:** `adafruit_requests` + the board's socket pool, and `ssl` only when a patch has an `https://` address (as CloudOut does for TLS). `adafruit_connection_manager` is already in `firmware/common/lib`; `adafruit_requests` has to be added there and to the packager's file lists, which Set Up Board copies.
@@ -402,7 +402,7 @@ Webhook isn't in `StandaloneCompatibility.js`'s list or the interpreter's, so a 
 
 **Steps**
 
-1. **Spike:** a small code.py on the S3, C6 and Pico 2 W that does one Shelly GET (`http://`), one IFTTT GET (`https://`) and one to an address that doesn't answer, measuring time and free memory. Before touching the interpreter.
+1. **Spike:** a small code.py on the S3, C6 and Pico 2 W that calls a Shelly plug and a Shelly bulb (`http://`), IFTTT (`https://`) and an address that doesn't answer, measuring time and free memory. Before touching the interpreter. Phil has the plug and the Multicolor Bulb, both Gen3 (2027-01-01). The bulb is the harder test: a changing sensor can send it a new color every second (`minPeriod`), which shows whether calls make the board stutter. Its color address, from Shelly's support page, not yet tried: `http://<ip>/rgbcct/0?turn=on&red=<1>&green=<2>&blue=<3>&brightness=100`, colors 0-255.
 2. **`http://` in the interpreter:** `'Webhook'` in `StandaloneCompatibility.js` and `PORTABLE_TYPE_IDS`, its eval function, `('done', 'done')` in its output list.
 3. **`https://`**, on the boards where the spike says it fits; on the others, Push says why not.
 4. A standalone section in docs/webhook.md: what works on which board, and that the address, with any key in it, is stored on the board.
