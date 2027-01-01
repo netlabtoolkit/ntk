@@ -383,7 +383,7 @@ it keeps running":**
 
 ## Webhook in standalone patches
 
-**Status:** planned for 2.0.0-alpha.7 (Phil, 2027-01-01), not started. Phil first asked for it 2026-12-09. The steps and suggestions below are Claude's unless marked.
+**Status:** planned for 2.0.0-alpha.8 (Phil, 2027-01-01), not started; the spike's program is written. Phil first asked for it 2026-12-09. The steps and suggestions below are Claude's unless marked.
 
 Webhook isn't in `StandaloneCompatibility.js`'s list or the interpreter's, so a pushed patch with one reports it as unsupported. Running it on the board lets a standalone device switch a smart plug, or send a text through IFTTT (e.g. "the plant needs water"), with no computer.
 
