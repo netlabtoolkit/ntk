@@ -628,10 +628,11 @@ and shipped. Its historical step-by-step plan is at
   the list with before/after shots before fixing; retake any doc
   screenshot of a panel that changes.
 
-- **Webhook in standalone patches** — after the workshop: let a board
-  call IFTTT/Zapier itself (HTTPS via adafruit_requests); spike memory
-  and timing on S3, C6 and Pico 2 W first. In
-  [standalone-patch-export.md](standalone-patch-export.md).
+- **Webhook in standalone patches** — in 2.0.0-alpha.7 (Phil,
+  2027-01-01): let a board switch a smart plug (`http://`) or call
+  IFTTT/Zapier (`https://`) itself; spike memory and timing on S3, C6
+  and Pico 2 W first. In
+  [standalone-patch-export.md](standalone-patch-export.md#Webhook-in-standalone-patches).
 
 - **[Property inputs](property-inputs.md)** — after the workshop: each
   input gets a property menu (x, y, opacity, scale...) instead of a
