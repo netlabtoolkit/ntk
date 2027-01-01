@@ -116,7 +116,7 @@ Suggested: Extract runs in standalone patches. CloudIn runs on the board, and MQ
 - `JsonPath` tests: nested fields, list items, missing fields, true/false, numbers in strings, text that isn't JSON, very long text.
 - **Cases after step 2:** add, move and delete rows with cables on them; a saved patch with Cases opens the same (`test/patches/check.js`; add a Cases patch first); its standalone behaviour unchanged.
 - Extract: each rule; cables stay with rows through add / move / delete and a save and reopen; a stale row and its reason; the field list from real Open-Meteo, CloudIn and LLM replies; the try box with nothing wired in.
-- On the board: the weather patch standalone with CloudIn instead of Webhook (Webhook isn't on the board yet - [standalone-patch-export.md](standalone-patch-export.md#Webhook-in-standalone-patches-after-the-2026-12-11-workshop)).
+- On the board: the weather patch standalone with CloudIn instead of Webhook (Webhook isn't on the board yet - [standalone-patch-export.md](standalone-patch-export.md#Webhook-in-standalone-patches)).
 
 ## Open questions
 
