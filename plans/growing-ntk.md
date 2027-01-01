@@ -8,6 +8,8 @@
 - [Five features](#Five-features)
 - [Finding the right widget](#Finding-the-right-widget)
 - [Simulated outputs](#Simulated-outputs)
+- [Record and replay](#Record-and-replay)
+- [Learning from recordings](#Learning-from-recordings)
 - [Order](#Order)
 - [Open questions](#Open-questions)
 
@@ -37,6 +39,32 @@
 ## Simulated outputs
 
 Phil's idea: output widgets show a simple picture of the physical thing. It makes a browser demo feel physical, and lets anyone test a patch before wiring. AnalogOut, DigitalOut, NeoPixel and Display already do; Servo doesn't, and has its own plan: [servo-simulator.md](servo-simulator.md). AnalogOut could also offer a motor or buzzer in place of its LED, and the input side could have a light or distance sensor to drag.
+
+## Record and replay
+
+An idea from 2027-01-01, not a commitment. It came from Phil asking what NTK could learn from n8n, which saves a step's output and reuses it while you build.
+
+- **What:** record what a sensor sends, say 20 seconds of someone moving in front of it, then replay it in a loop into the same cable while tuning the patch. No board needed, and the same movement every time.
+- **Where:** probably built on [Watch](../docs/watch.md), which already sits in a cable and lists the values with their times.
+- **Also:** keep the last minute of values, so "it did something odd just now" can be replayed.
+- **Related:** recording and replaying a whole session, in Wizard-of-Oz mode (above).
+- **File format:** simple, and chosen with learning in mind (below): a time, the values of one or more inputs, and an optional label.
+
+## Learning from recordings
+
+Phil's question, 2027-01-01: could recordings also be used for simple machine learning? An idea, not a commitment. The options are Claude's. Needs record and replay first: the same recordings serve for testing and for learning.
+
+**Today:** Gesture learns one recording per slot, 4 slots, from one input, and compares by shape (dynamic time warping). ObjectRecog and PoseRecog learn from the camera. None run on a board.
+
+1. **More examples per slot in Gesture,** from different people. The same comparison, against each recording. The most value for the work.
+2. **A "Learn" widget for states:** hold a few sensors in different situations (sitting, standing, away), record a few seconds of each, name them. It picks the closest (nearest neighbor), so there's no training to wait for.
+3. **Smooth mapping:** "this pose is 0, that one is 1023", and it fills in between, as Wekinator does for artists and musicians. Perhaps the most interesting for designers: a feel, not a yes or no.
+
+2 and 3 may be small enough to run standalone on the S3; not checked. No neural networks at first: they need more data and are harder to explain.
+
+**Worth teaching:** the examples you choose decide what it can recognize. Train it on one person and try it on another. So show the examples, let people relabel and delete them, and test on recordings it hasn't seen.
+
+**Open:** is the aim a working recognizer quickly (1), or understanding why it fails (2, showing its examples and mistakes)?
 
 ## Order
 
