@@ -67,6 +67,7 @@ In this order (Phil, 2026-12-30).
 | Item | Notes |
 |---|---|
 | DCC widgets | Decided: deferred until after 2.0 is fully released. [dcc-ex-widgets.md](dcc-ex-widgets.md) |
+| LLM: extra instructions moves into personality | Small; no version chosen (Phil, 2027-01-02). [llm-widget.md](llm-widget.md#Move-extra-instructions-into-personality) |
 | Camera widget (S3 Sense) | [device-camera-widget.md](device-camera-widget.md) |
 | Replace Bower | The 20 page libraries in `app/bower_components` (jQuery, jQuery UI, Backbone, Marionette, rivets, RequireJS...) move to npm, with `main.js`'s paths repointed; Bower is unmaintained and its pinned jQuery versions will draw alerts. Touches every page, so not during betas. See [README.md](README.md#Known-technical-debt-not-started). |
 | 3.0: serial and Firmata removed | [drop-serial.md](drop-serial.md) |

@@ -480,6 +480,29 @@ existing "more" panel (no new widgets, no removed capability):
   embeddings + a vector store) actually becomes justified. A different,
   bigger feature - closer to a new widget than an extension of this one.
 
+## Move extra instructions into personality
+
+**Status:** planned for a later release, no version chosen (Phil,
+2027-01-02). Suggested by Claude; Phil said to add it to the plans.
+
+Move the **extra instructions** field from **▸ advanced** into
+**▸ personality**, next to purpose and audience.
+
+- **Why:** "You are a door that has seen too many people leave" is
+  personality, not an advanced setting. Phil asked where the field was
+  after reading the help page's "Cast an object" activity, which now
+  sends people to three sections: advanced, personality and document
+  attachment.
+- **It already belongs there in the code:** personality's **reset**
+  clears it (`systemAppend` in `LLM.js`), though it's in another section.
+- **Patches aren't affected:** only the field's place in `template.js`
+  changes, not its name or what's saved.
+- **Also update:** the hint beside each section's name, the directions in
+  `docs/llm.md` ("Cast an object" and the extra instructions entry), and
+  the more-panel and personality screenshots.
+- **To decide:** whether the read-only assembled system prompt moves too,
+  so people can see what their choices do without opening advanced.
+
 ## Implementation notes
 
 - Build provider handling behind a small adapter interface
