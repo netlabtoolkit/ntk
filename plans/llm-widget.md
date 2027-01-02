@@ -482,8 +482,9 @@ existing "more" panel (no new widgets, no removed capability):
 
 ## Move extra instructions into personality
 
-**Status:** planned for a later release, no version chosen (Phil,
-2027-01-02). Suggested by Claude; Phil said to add it to the plans.
+**Status:** to do before 2.0 (decided, Phil, 2027-01-02); alpha.8 is
+Claude's suggestion, see [road-to-2.0.md](road-to-2.0.md#The-phases).
+The idea is Claude's.
 
 Move the **extra instructions** field from **▸ advanced** into
 **▸ personality**, next to purpose and audience.

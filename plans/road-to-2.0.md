@@ -39,6 +39,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | alpha.7 | Knob in a standalone patch | to do | Push refuses a patch with a Knob (found in the alpha.6 hardware check, 2026-12-29). Decided (Phil, 2026-12-30): on the board a Knob sends the position it was left at, as a fixed value, so the patch can be pushed. Make it visible that it's fixed there (Push's message, and the Knob's help page), so turning it on screen while the board runs alone isn't read as broken. Same question still open for the other on-screen-only widgets. |
 | alpha.7 | DigitalOut: changing the pin leaves the checkbox on | to do | Phil, 2026-12-29 (C6 check): changing the pin should uncheck the connection, so it's clear the new pin isn't connected until it's turned on again. Check the other hardware widgets for the same. Also (2026-12-30, S3 ntk-01): an LED on D7 stayed on while NTK was connected, even after the patch was cleared, and went off only when the board restarted - so the old pin is left driven high. On a pin change, a widget's removal and Clear, drive the old pin low and release it. |
 | alpha.8 | Pull leaves passwords out, and a code per board | plan | Steps 1-2 of [board-access.md](board-access.md). The code touches the board protocol, so before beta.1. |
+| alpha.8 | LLM: extra instructions moves into personality | to do | Decided (Phil, 2027-01-02): before 2.0. alpha.8 is suggested (Claude): alpha.7 is already full, and it should be in before the feature freeze. Small, and saved patches aren't affected. Still to decide: whether the assembled system prompt moves too. [llm-widget.md](llm-widget.md#Move-extra-instructions-into-personality) |
 | **beta.1** | Feature freeze | | Patch format and board protocol fixed from here. |
 | beta.1 | Dependabot alerts | done | 2026-12-30: the last 3 (tar via node-gyp, minimatch via @electron/asar; build tools only, none shipped) fixed with `npm update tar minimatch`; 0 open. Check again before beta.1. |
 | beta.1 | Dead multi-client code | to do | Left from browser access (gone in alpha.3, [socketio-removal.md](socketio-removal.md) step 2): `serverMode` / `app.server` (44 places in `app/scripts`, CloudIn/CloudOut among them) and the broadcast calls in `nlMultiClientSync` (12). Harmless, but dead. |
@@ -67,7 +68,6 @@ In this order (Phil, 2026-12-30).
 | Item | Notes |
 |---|---|
 | DCC widgets | Decided: deferred until after 2.0 is fully released. [dcc-ex-widgets.md](dcc-ex-widgets.md) |
-| LLM: extra instructions moves into personality | Small; no version chosen (Phil, 2027-01-02). [llm-widget.md](llm-widget.md#Move-extra-instructions-into-personality) |
 | Camera widget (S3 Sense) | [device-camera-widget.md](device-camera-widget.md) |
 | Replace Bower | The 20 page libraries in `app/bower_components` (jQuery, jQuery UI, Backbone, Marionette, rivets, RequireJS...) move to npm, with `main.js`'s paths repointed; Bower is unmaintained and its pinned jQuery versions will draw alerts. Touches every page, so not during betas. See [README.md](README.md#Known-technical-debt-not-started). |
 | 3.0: serial and Firmata removed | [drop-serial.md](drop-serial.md) |
