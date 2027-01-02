@@ -76,6 +76,16 @@ The keys live only in that file — they are never written into the `.ntk` patch
 
 ## Personality and the shape of the response
 
+**Why give an LLM a personality?** Left alone, most models sound like the same polite, confident assistant. Give one a point of view and it becomes something to design with: a grumpy lamp, a shy door, a plant that worries about the weather. It may surprise you, disagree with you or get things slightly wrong, and that can spark ideas a correct answer wouldn't.
+
+**Three things to try**
+
+- **Roll the dice.** Open **▸ personality** in the "more" panel. Type "Someone just walked in. What do you say?" as the prompt, click **random**, then send. Do it five times. Which one would you want to live with?
+- **Cast an object.** In **extra instructions**, write "You are a door that has seen too many people leave." Send a prompt, then change only the **Mood** trait and send the same prompt again.
+- **Gather three points of view.** Wire one Text widget into three LLMs, each with its own Text widget for the reply. Make one *grumpy* and *protective*, one *childlike* and *curious*, and set the third one's response task to **Argue with**. In the first Text widget, describe an idea you're working on. Look between the replies: where they disagree is often more useful than any one of them.
+
+The personality is a fiction, and it helps to remember that: the default assistant voice is one too. For more on designing with things that have their own points of view, read [Animistic Design](https://philvanallen.substack.com/p/animistic-design).
+
 Click **▸ personality** in the "more" panel to open it (closed by default — it's a lot of controls for something you won't always need). It builds part of the system prompt from a set of structured choices; as you change them, the assembled prompt updates live at the bottom of the panel so you can see exactly what the model is being told.
 
 <img src="images/llm-personality.png" width="330" alt="The open personality section: random and reset, four trait slots each with a small category dropdown above its term (Care: gentle, Community: neighborly, Mood: cheerful, Voice: conversational), then purpose a check-in and audience a neighbor">
