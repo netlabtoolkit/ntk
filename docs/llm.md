@@ -76,7 +76,17 @@ The keys live only in that file — they are never written into the `.ntk` patch
 
 ## Personality and the shape of the response
 
-Click **▸ personality** in the "more" panel to open it (closed by default — it's a lot of controls for something you won't always need). It builds part of the system prompt from a set of structured choices; as you change them, the assembled prompt updates live at the bottom of the panel so you can see exactly what the model is being told.
+**Why give an LLM a personality?** Left alone, most models sound like the same polite, confident assistant. Give one a point of view and it becomes something to design with: a grumpy lamp, a shy door, a plant that worries about the weather. It may surprise you, disagree with you or get things slightly wrong, and that can spark ideas a correct answer wouldn't.
+
+**Three things to try**
+
+- **Roll the dice.** Open **▸ personality** in the "more" panel. Type "Someone just walked in. What do you say?" as the prompt, click **random**, then send. Do it five times. Which one would you want to live with?
+- **Cast an object.** Open **▸ advanced** in the "more" panel and, in **extra instructions**, write "You are a door that has seen too many people leave." Send a prompt, then change only the **Mood** trait and send the same prompt again. To go further, write five lines from the door's diary: open **▸ document attachment**, set **source** to **typed text**, paste them in and tick **match its voice & personality**.
+- **Gather three points of view.** Wire one Text widget into three LLMs, each with its own Text widget for the reply. Make one *grumpy* and *protective*, one *childlike* and *curious*, and set the third one's response task to **Argue with**. In the first Text widget, describe an idea you're working on. Look between the replies: where they disagree is often more useful than any one of them.
+
+The personality is a fiction, and it helps to remember that: the default assistant voice is one too. For more on designing with things that have their own points of view, read [Animistic Design](https://philvanallen.substack.com/p/animistic-design).
+
+Click **▸ personality** in the "more" panel to open it (closed by default — it's a lot of controls for something you won't always need). It builds part of the system prompt from a set of structured choices; as you change them, the assembled prompt updates live under **▸ advanced**, at the bottom of the "more" panel, so you can see exactly what the model is being told.
 
 <img src="images/llm-personality.png" width="330" alt="The open personality section: random and reset, four trait slots each with a small category dropdown above its term (Care: gentle, Community: neighborly, Mood: cheerful, Voice: conversational), then purpose a check-in and audience a neighbor">
 
@@ -102,7 +112,7 @@ Click **▸ personality** in the "more" panel to open it (closed by default — 
 - **length** — a target word count, 100 by default. In **Rewrite** mode it's read as a percentage of the original instead (e.g. `50` = half as long; the default 100 keeps it about the same length). Clear the field for no length instruction at all.
 - **temperature** — higher = more varied and creative, lower = more focused and repeatable. The slider goes to **2.0** for Ollama and GreenPT, **1.0** for Anthropic.
 - **Markdown response** (on by default) — ask for the reply formatted as Markdown. Pair with a Text widget set to *Render Markdown* to show it formatted.
-- **extra instructions** — free text appended to the system prompt for anything the dropdowns don't cover.
+- **extra instructions** (under **▸ advanced**) — free text appended to the system prompt for anything the dropdowns don't cover.
 
 ## Attaching a PDF or text file
 
@@ -134,7 +144,7 @@ A PDF that's scanned/image-only (no real text layer) shows "No extractable text 
 - **add the full prompt sent to the reply** — off by default. Adds everything the model was sent after each reply: the user prompt, then the system prompt your settings build (personality, purpose, audience, length, an attached document), with a word count for each. Useful for seeing what the settings actually say, and how long the prompt is. Like the line above, it's part of the outlet's text, so leave it off when the reply goes on to another widget. A long document shows only its first 150 words there, though the whole of it was sent and is in the word count.
 - **max tokens** — hard cap on the reply length (default 1024). Raise it for long outputs.
 - **base URL** — override the provider endpoint. Defaults to `http://localhost:11434` for Ollama, blank (the provider's own) for Anthropic and GreenPT. A GreenPT override must include the `/v1` (its US endpoint is `https://api.us.greenpt.ai/v1`). Point it at a remote Ollama box to offload the work. For Anthropic and GreenPT it only accepts the provider's own addresses, because your key goes along with every request and a patch from someone else could name another address. To use a proxy of your own, set `base_url` in `ai-keys.toml` (**set up key** opens it).
-- **system prompt (assembled)** — read-only preview of what the personality settings produce.
+- **system prompt (assembled)** (under **▸ advanced**) — read-only preview of what the personality settings produce.
 
 ## Notes
 

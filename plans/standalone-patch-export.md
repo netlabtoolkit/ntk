@@ -381,15 +381,39 @@ it keeps running":**
   is whatever NTK has loaded, not necessarily what the device is
   actually running. Not addressed - flagged here, not yet a task.
 
-## Webhook in standalone patches (after the 2026-12-11 workshop)
+## Webhook in standalone patches
 
-Not started; Phil asked for it 2026-12-09. Webhook isn't in `StandaloneCompatibility.js`'s list or the interpreter's, so a pushed patch with one reports it as unsupported. Running it on the board lets a standalone device send a text through IFTTT (e.g. "the plant needs water") with no computer.
+**Status:** planned for 2.0.0-alpha.7 (Phil, 2027-01-01), not started; the spike's program is written. Phil first asked for it 2026-12-09. The steps and suggestions below are Claude's unless marked.
 
-- **What it does on the board:** the same as in NTK (docs/webhook.md): on trigger rising past `threshold`, at most once per `minPeriod`, fill `<1>` `<2>` `<3>` in `urlTemplate` with the inputs (URL-encoded) and make a GET request; ignore the reply; pulse `done` (next) after a successful send; on a network error, stop sending (like NTK's checkbox turning off) and show it on the OLED status line.
-- **How:** `adafruit_requests` + `ssl` + the board's socket pool (IFTTT and Zapier are HTTPS). Add the library to the bundled `lib/` (the packager's file lists, which Set Up Board copies).
-- **Risks to test first:** memory - an HTTPS request needs a TLS session (tens of KB); check free memory on the C6 and Pico 2 W, not just the S3, and with Display, NeoPixel and CloudOut in the same patch. Blocking - a request can take a second or more; the interpreter's loop must not stall sensors and outputs meanwhile (send between frames, with a short timeout, or accept a short pause and document it). Certificates - CircuitPython's bundled root certificates must cover maker.ifttt.com.
-- **Spike first:** a small code.py that does one IFTTT GET on the S3, C6 and Pico 2 W, measuring time and free memory, before touching the interpreter.
-- Then: `'Webhook'` in `StandaloneCompatibility.js` and the interpreter's eval table, `('done', 'done')` in its output list, a standalone section in docs/webhook.md.
+Webhook isn't in `StandaloneCompatibility.js`'s list or the interpreter's, so a pushed patch with one reports it as unsupported. Running it on the board lets a standalone device switch a smart plug, or send a text through IFTTT (e.g. "the plant needs water"), with no computer.
+
+- **What it does on the board:** the same as in NTK ([docs/webhook.md](../docs/webhook.md)), as a GET request with `<1>` `<2>` `<3>` in `urlTemplate` filled from the inputs (URL-encoded):
+  - **trigger** rising past `threshold` sends, at most once per `minPeriod`.
+  - **send on change** (added since the first plan): sends once the inputs have been still for `settleTime`, if the address differs from the last one called. The last values always go out, and starting the patch doesn't send, as opening one in NTK doesn't. A saved patch without the setting has it off.
+  - **next** (`done`) pulses after a successful send; an HTTP error (400 and up) doesn't pulse it.
+  - **Network error:** stay on and try again at the next trigger or change, as NTK does from the `claude/webhook-polling` branch on ([tests](monday-2027-01-04.md#Webhook-polling-and-the-replys-age)). Show it on the OLED status line. Merge that branch first, so the board copies the final behaviour.
+- **The reply outlet** (added since the first plan): first version ignores the reply. Push should then say so when something is wired to `reply`, not leave it silently empty. Reading it, with the reply field, can follow with `utils/JsonPath.js`'s rules in Python ([extract-widget.md](extract-widget.md)).
+- **`http://` first, then `https://`.** A device on the same network (a Shelly plug) uses plain HTTP: no TLS session, no certificates. IFTTT and Zapier are HTTPS. Two steps, so the first can ship if the second doesn't fit a board.
+- **How** (Phil, 2027-01-01: a small pause from IFTTT is okay):
+  - **`http://` in steps.** A small client of our own, stepped once per `tick()`: start the connect, send, read, finish - so a lamp or plug hardly stalls the patch, even an unplugged one. `async` alone doesn't do it: CircuitPython has no second thread, and `adafruit_requests` waits until the call is done. From CircuitPython 11.0.1's source, not yet seen on a board: a connect with no timeout raises at once (ETIMEDOUT on the ESP32 boards, EINPROGRESS on the Pico) and carries on in the background. `withrottle.py` already sends and reads without waiting. `SteppedGet` in `firmware/test/webhook-test/code.py` is a first version.
+  - **`https://` with `adafruit_requests`** and `ssl`, loaded only when a patch has an `https://` address (as CloudOut does for TLS). It pauses the patch: looking up the name and setting up the encryption can't be split. `adafruit_connection_manager` is already in `firmware/common/lib`; `adafruit_requests` has to be added there and to the packager's file lists, which Set Up Board copies.
+  - **After a failed `https://` call,** wait about 30 s before trying again, or every trigger stalls the patch for the whole timeout while the internet is down.
+  - **Push warns** about an `https://` Webhook with send on change on: a changing sensor would pause the patch, and send a text, every `minPeriod`.
+  - **Say so on the OLED** ("Sending") just before an `https://` call. Suggested, to decide.
+  - **A new value while a call is going out:** finish the call, then send only the latest, as send on change does in NTK.
+- **Risks to test first:**
+  - Memory: an HTTPS request needs a TLS session (tens of KB). Check free memory on the C6 and Pico 2 W, not just the S3, and with Display, NeoPixel and CloudOut in the same patch.
+  - Blocking: how long `https://` pauses the patch, and whether `http://` in steps really doesn't. A pause has to stay inside the S3 and C6 watchdog.
+  - Certificates: CircuitPython's bundled root certificates must cover maker.ifttt.com.
+
+**Steps**
+
+1. **Spike** (written, to run: [Monday's tests](monday-2027-01-04.md#Webhook-on-the-board-the-test-program)): a small code.py on the S3, C6 and Pico 2 W that calls a Shelly plug and a Shelly bulb (`http://`), IFTTT (`https://`) and an address that doesn't answer, measuring time and free memory. Before touching the interpreter. Phil has the plug and the Multicolor Bulb, both Gen3 (2027-01-01). The bulb is the harder test: a changing sensor can send it a new color every second (`minPeriod`), which shows whether calls make the board stutter. Its color address, from Shelly's support page, not yet tried: `http://<ip>/rgbcct/0?turn=on&red=<1>&green=<2>&blue=<3>&brightness=100`, colors 0-255.
+2. **`http://` in the interpreter:** `'Webhook'` in `StandaloneCompatibility.js` and `PORTABLE_TYPE_IDS`, its eval function, `('done', 'done')` in its output list.
+3. **`https://`**, on the boards where the spike says it fits; on the others, Push says why not.
+4. A standalone section in docs/webhook.md: what works on which board, and that the address, with any key in it, is stored on the board.
+
+**Done when** a board on a USB charger, with no computer, switches a Shelly plug from a Grove sensor through IfThen, and keeps reading its sensor with the plug unplugged.
 
 ## Live push-to-device deploy (idea, not fully designed)
 

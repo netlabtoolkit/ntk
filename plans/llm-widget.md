@@ -480,6 +480,75 @@ existing "more" panel (no new widgets, no removed capability):
   embeddings + a vector store) actually becomes justified. A different,
   bigger feature - closer to a new widget than an extension of this one.
 
+## Move extra instructions into personality
+
+**Status:** in alpha.8 (decided, Phil, 2027-01-02), not built. See
+[road-to-2.0.md](road-to-2.0.md#The-phases). The idea is Claude's.
+
+Move the **extra instructions** field from **▸ advanced** into
+**▸ personality**, next to purpose and audience.
+
+- **Why:** "You are a door that has seen too many people leave" is
+  personality, not an advanced setting. Phil asked where the field was
+  after reading the help page's "Cast an object" activity, which now
+  sends people to three sections: advanced, personality and document
+  attachment.
+- **It already belongs there in the code:** personality's **reset**
+  clears it (`systemAppend` in `LLM.js`), though it's in another section.
+- **Patches aren't affected:** only the field's place in `template.js`
+  changes, not its name or what's saved.
+- **Also update:** the hint beside each section's name, the directions in
+  `docs/llm.md` ("Cast an object" and the extra instructions entry), and
+  the more-panel and personality screenshots.
+- **To decide:** whether the read-only assembled system prompt moves too,
+  so people can see what their choices do without opening advanced.
+  Suggested (Claude): yes.
+
+### Tests for Phil
+
+The steps are Claude's suggestion. Part 1 needs no new code.
+
+**Part 1: the help page's activities, any time.** Use the Ollama model
+students use, and note its name.
+
+1. **Roll the dice.** Prompt "Someone just walked in. What do you say?",
+   **random**, send; five times. Pass: at least three replies sound like
+   different characters. Also try **length** 20: the default 100 words
+   may be long for a greeting.
+2. **Cast an object.** Put the door line in extra instructions. Send with
+   Mood *cheerful*, then *grumpy*. Pass: you can tell which is which
+   without looking.
+3. **The diary.** Clear the door line, add five diary lines as typed
+   text, tick **match its voice & personality**, send. Then put the door
+   line back and send again. Note which reply is more like the door.
+4. **Three points of view.** The three LLMs from the help page, with a
+   real project idea. Pass: **Argue with** opposes it, and the other two
+   differ from each other. Note how long all three take.
+
+If one fails, change the prompt in `docs/llm.md` or name a model that
+works.
+
+**Part 2: the moved field, once it's built.**
+
+1. **Before switching to the new build,** save a patch with an LLM that
+   has extra instructions.
+2. **Old patch.** Open it in the new build: the text is there, now under
+   personality, and gone from advanced.
+   `node test/patches/check.js llm-edgything`: **same**.
+3. **Live prompt.** Type in the field: the assembled prompt follows.
+4. **Random** leaves the text alone; **reset** clears it.
+5. **It reaches the model.** Tick **add the full prompt sent to the
+   reply** and send: the text is in the system prompt.
+6. **Kept.** Quit and reopen, and duplicate the widget: the text is there
+   both times.
+7. **The panel.** Personality open with a long text: nothing cut off or
+   out of line, in light and dark mode.
+8. **Can someone find it?** Ask a person who hasn't seen the widget to
+   "make this LLM a door", without help. Pass: they open personality
+   first and find the field.
+
+Then retake the more-panel and personality screenshots.
+
 ## Implementation notes
 
 - Build provider handling behind a small adapter interface
