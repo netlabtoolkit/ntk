@@ -10,6 +10,10 @@ NTK can now control a smart home. The **[Webhook](https://www.netlabtoolkit.org/
 - **Status**: **Sending** and **Sent** show in red, and Sent stays for 3 seconds. **Reconnect** while the widget's checkbox is off, **Error** and its number when the address answers with an error
 - The help page has addresses for Shelly plugs and the Shelly Multicolor Bulb, and how to keep up with a device's state
 
+## New: Change Board WiFi
+- **Device > Change Board WiFi…** moves a board that's already set up to another WiFi network, or gives it a new password. Plug it in with a USB cable: NTK reads its settings, fills in the form, saves the new ones and waits for the board to join. Help: [Changing the WiFi on a board](https://www.netlabtoolkit.org/set-up-board/#Changing-the-WiFi-on-a-board)
+- **Board names**: when you give a board a new name, NTK checks that no other device on your network already uses it, and suggests a free one. Two boards with one name get mixed up
+
 ## Improved
 - **[Webhook](https://www.netlabtoolkit.org/documentation/widgets/webhook/)**: a wider more panel; a long address wraps, and text on the inputs shows instead of "--"
 - **Copy**: selecting text in a more panel (Webhook's address, its reply) and pressing Cmd+C copies the text, not the widget
