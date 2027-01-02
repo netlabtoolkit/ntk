@@ -48,7 +48,7 @@ The rule from [versioning.md](versioning.md): anything that changes the patch fo
 | beta.1 | Website docs for everything new since 2026.x | to do | The macro page is still to make. |
 | **beta.2 and on** | Fixes and polish from testers | | A beta every one to two weeks; four to six weeks in all (suggested). |
 | beta.2+ | Old downloads preserved on GitHub, 1.1.9 kept as the Arduino option | to do | Before the launch announcement. |
-| beta.2+ | Anonymous launch counts | to decide | In 2.0 or later. |
+| beta.2+ | Anonymous launch counts | to decide | In 2.0 or later. Approach (2027-01-02): send the version, the OS and the **country from the system's region setting** (locale, e.g. `NL`), not from the IP address, so nothing personal is processed; if the IP is used instead, look the country up on arrival and never store or log the IP (check the host's access logs). No user or machine ID, nothing finer than a day, nothing about patches or hardware. Told at first launch (or in the release notes) and on a short privacy page, which also mentions that the update check contacts GitHub; an off switch in NTK's settings. Publish only countries with at least 5 launches, and no country / OS / version combinations. GDPR applies (EU). |
 | **rc.1** | Nothing new, only fixes | | |
 | **2.0.0** | Launch: "NTK 2" on the website, Download page, release notes | | Semantic versions from here (decided). |
 | 2.0.0 | Serial declared deprecated | decided | Release notes and docs say so; NTK warns when a widget is set to Serial. Serial stays through 2.x, goes in 3.0. Branch `serial-2.x` from the `v2.0.0` tag. |
