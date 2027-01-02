@@ -11,6 +11,7 @@
 - [Updating a board](#Updating-a-board)
 - [Setting up a new board](#Setting-up-a-new-board)
 - [WiFi and the board name](#WiFi-and-the-board-name)
+- [Changing the WiFi on a board](#Changing-the-WiFi-on-a-board)
 - [Use This Board](#Use-This-Board)
 - [Cancel](#Cancel)
 - [If something goes wrong](#If-something-goes-wrong)
@@ -59,11 +60,17 @@ After the firmware, a board with no WiFi settings gets a form:
 
 - **Network** - your WiFi's name. The board's WiFi is 2.4 GHz only, and your computer must be on the same network.
 - **Password** - the eye button shows what you typed.
-- **Board name** - how NTK finds the board on the network, as `name.local`. Give each board its own: `ntk-01`, `ntk-02` and so on.
+- **Board name** - how NTK finds the board on the network, as `name.local`. Give each board its own: `ntk-01`, `ntk-02` and so on. When you save a new name, NTK checks that no other device on your network answers to it, and if one does, suggests the next free one (`ntk-03`). It can only see devices that are on: a board that's switched off can still have the same name.
 
 <img src="images/set-up-board-wifi.png" width="496" alt="The WiFi form in Set Up Board: network, password with its show button, and board name, with the Save to the Board button">
 
 **Save to the Board** writes them to the board's `settings.toml`, and the window waits for the board to join your WiFi. A board that already has WiFi shows its network and name instead, with **Change WiFi…** to change them.
+
+## Changing the WiFi on a board
+
+To move a board that's already set up to another WiFi network, or give it a new password, choose **Device > Change Board WiFi…**. Plug the board into this computer with a USB cable first. It's the same window with only the WiFi form: it reads the board's settings and fills in the network and board name. Leave **Password** empty to keep the one on the board. **Save to the Board** writes the new settings, restarts the board, and waits for it to join the network; then **Use This Board** points NTK at it.
+
+A board that doesn't have NTK's firmware yet needs **Set Up Board** instead, which asks for the WiFi at the end.
 
 ## Use This Board
 

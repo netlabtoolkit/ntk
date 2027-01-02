@@ -1087,6 +1087,13 @@ app.on('ready', function() {
 				  mainWindow.webContents.executeJavaScript(
 					  "window.app && window.app.BoardSetup && window.app.BoardSetup.open(); true;"
 				  ).catch(function() {});
+			  }},
+			  // Another network or a new password for a board that's set up.
+			  { label: "Change Board WiFi…", click: function() {
+				  if(!mainWindow || mainWindow.isDestroyed()) { return; }
+				  mainWindow.webContents.executeJavaScript(
+					  "window.app && window.app.BoardSetup && window.app.BoardSetup.open({wifiOnly: true}); true;"
+				  ).catch(function() {});
 			  }}
 		  ]}, {
 		  label: "Help",

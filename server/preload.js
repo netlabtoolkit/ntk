@@ -162,6 +162,7 @@ contextBridge.exposeInMainWorld('ntkBoardSetup', {
 	writeSettings: function(root, text) { return ipcRenderer.invoke('board-setup-settings-write', root, text); },
 	exampleSettings: function() { return ipcRenderer.invoke('board-setup-example'); },
 	findBoard: function(hostname, ms) { return ipcRenderer.invoke('board-setup-find', hostname, ms); },
+	nameInUse: function(hostname, ms) { return ipcRenderer.invoke('board-setup-name-in-use', hostname, ms); },
 	// For boards set up over serial (a XIAO ESP32-C6): the firmware files,
 	// and CircuitPython's .bin or TinyUF2 for esptool-js.
 	firmwareFiles: function(folder) { return ipcRenderer.invoke('board-setup-files', folder); },

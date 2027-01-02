@@ -42,6 +42,8 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 	var cancelled = false;
 	var copying = false;
 	var last = null;
+	var wifiOnly = false;   // Device > Change Board WiFi…: only the WiFi form
+	var formOpen = false;   // the WiFi form is up: the board list stops redrawing
 
 	function esc(s) {
 		return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; });
@@ -54,19 +56,27 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 
 	function close() {
 		if(running) { return; }      // never leave a half-copied board behind a closed window
+		formOpen = false;
 		clearTimeout(pollTimer);
 		pollTimer = null;
 		$('.ntkBoardSetupShade, .ntkBoardSetup').remove();
 		$(document).off('keydown.ntkBoardSetup');
 	}
 
-	function open() {
+	// opts.wifiOnly: Device > Change Board WiFi… - the same window, with
+	// only the WiFi form, for a board that's set up and needs another
+	// network or a new password.
+	function open(opts) {
 		if(!api) { return; }
+		if(running) { return; }
 		close();
+		wifiOnly = !!(opts && opts.wifiOnly);
+		var title = wifiOnly ? 'Change Board WiFi' : 'Set Up Board';
+		var help = wifiOnly ? HELP_URL + '#WiFi-and-the-board-name' : HELP_URL;
 		$('body').append('<div class="ntkUpdateShade ntkBoardSetupShade"></div>' +
-			'<div class="ntkUpdatePanel ntkBoardSetup" role="dialog" aria-label="Set Up Board">' +
+			'<div class="ntkUpdatePanel ntkBoardSetup" role="dialog" aria-label="' + title + '">' +
 			'<button type="button" class="ntkUpdateClose" title="Close (Esc)">&times;</button>' +
-			'<h2>Set Up Board <a class="ntkBoardSetupHelp" href="' + HELP_URL + '" target="_blank" title="Set Up Board help">help</a></h2>' +
+			'<h2>' + title + ' <a class="ntkBoardSetupHelp" href="' + help + '" target="_blank" title="' + title + ' help">help</a></h2>' +
 			'<div class="ntkBoardSetupBody"><p class="ntkUpdateHave">Looking for a board…</p></div>' +
 			'</div>');
 		$('.ntkBoardSetupShade, .ntkBoardSetup .ntkUpdateClose').on('click', close);
@@ -76,11 +86,11 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 	}
 
 	function poll() {
-		if(!$panel().length || running) { return; }
+		if(!$panel().length || running || formOpen) { return; }
 		api.scan().then(addWebSerialBoards).then(function(state) {
-			if(!running && $panel().length) { showFound(state); }
+			if(!running && !formOpen && $panel().length) { showFound(state); }
 		}, function() {}).then(function() {
-			if($panel().length && !running) { pollTimer = setTimeout(poll, POLL_MS); }
+			if($panel().length && !running && !formOpen) { pollTimer = setTimeout(poll, POLL_MS); }
 		});
 	}
 
@@ -116,10 +126,58 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 				'). Unplug all but the one to set up.</p>';
 		}
 		else {
-			html = describe(boards[0], state);
+			html = wifiOnly ? describeWifi(boards[0]) : describe(boards[0], state);
 		}
 		$panel().find('.ntkBoardSetupBody').html(html);
-		$panel().find('.ntkBoardSetupGo').on('click', function() { run(boards[0], state); });
+		$panel().find('.ntkBoardSetupGo').on('click', function() { wifiOnly ? changeWifi(boards[0]) : run(boards[0], state); });
+	}
+
+	// Change Board WiFi: the board, and a button to change its WiFi.
+	function describeWifi(b) {
+		var go = '<ol class="ntkBoardSetupSteps"></ol>' +
+			'<div class="ntkUpdateButtons"><button type="button" class="ntkUpdateDownload ntkBoardSetupGo">Change WiFi…</button></div>';
+		if(b.kind === 'SERIAL') {
+			return '<table class="ntkBoardSetupTable"><tr><th>Board</th><td>on USB serial <span class="ntkBoardSetupDim">(' + esc(b.label) + ')</span></td></tr></table>' +
+				'<p>NTK reads the board\'s WiFi settings over USB, then restarts it.</p>' + go;
+		}
+		if(b.kind === 'BOOT') {
+			return '<p>' + esc(b.label) + ' is showing its BOOT drive. ' + (b.folder === 'XIAO' ? 'Press its R button' : 'Unplug it and plug it back in') + ' to start it normally.</p>';
+		}
+		if(!b.folder || !b.firmware) {
+			return '<p>' + esc(b.label) + ' doesn\'t have NTK\'s firmware yet: use <b>Device &gt; Set Up Board…</b> first. It asks for the WiFi at the end.</p>';
+		}
+		return '<table class="ntkBoardSetupTable"><tr><th>Board</th><td>' + esc(b.name) + ' <span class="ntkBoardSetupDim">(' + esc(b.label) + ')</span></td></tr>' +
+			'<tr><th>WiFi settings</th><td>' + (b.hasSettings ? 'on the board' : 'none yet') + '</td></tr></table>' + go;
+	}
+
+	// Reads the board's settings.toml and shows the WiFi form, filled in.
+	function changeWifi(b) {
+		if(running || formOpen) { return; }
+		formOpen = true;
+		clearTimeout(pollTimer);
+		$panel().find('.ntkBoardSetupGo').hide();
+		var ready = b.kind === 'SERIAL' ?
+			api.wantPort('espressif').then(function() { return navigator.serial.requestPort(); }).then(function() { return {serial: true}; }) :
+			Promise.resolve({root: b.root});
+		var s = step('Reading the board\'s WiFi settings…');
+		running = true;
+		ready.then(function(cp) {
+			var io = settingsIO(cp);
+			return io.read().then(function(text) {
+				running = false;
+				s.done('WiFi settings read.');
+				var $box = $('<div class="ntkBoardSetupWifi"></div>');
+				$panel().find('.ntkBoardSetupSteps').after($box);
+				showWifiForm($box, io, text || '');
+			});
+		}).catch(function(err) {
+			running = false;
+			formOpen = false;
+			s.fail('Couldn\'t read the board\'s WiFi settings (' + (err && err.message || err) + '). Close anything else using the board (Thonny), unplug it, plug it back in, and try again.');
+			$panel().find('.ntkBoardSetupGo').show();
+			last = null;
+			pollTimer = setTimeout(poll, 3000);
+		});
 	}
 
 	function describe(b, state) {
@@ -621,6 +679,12 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 		});
 		$box.find('.ntkWifiHost').val(host);
 		$panel().find('.ntkBoardSetupGo').hide();
+		var allowedName = null;   // a name in use that Save Anyway accepted
+		$box.find('.ntkWifiHost').on('input', function() {
+			allowedName = null;
+			$box.find('.ntkWifiSave').text('Save to the Board');
+			$box.find('.ntkWifiError').text('');
+		});
 		$box.find('.ntkWifiSave').on('click', function() {
 			var newSsid = $.trim($box.find('.ntkWifiSsid').val());
 			var password = $box.find('.ntkWifiPassword').val();
@@ -629,6 +693,28 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 				(!password && !had) ? 'Type the WiFi password.' :
 				!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(newHost) ? 'A board name has letters, numbers and dashes only.' : '';
 			if(error) { $box.find('.ntkWifiError').text(error); return; }
+			// A new name that another device already answers to: say so
+			// once, with a free one to use. The board's own name (it may
+			// be on WiFi right now) isn't checked.
+			if(newHost !== (had ? host : null) && newHost !== allowedName) {
+				$box.find('input, button').prop('disabled', true);
+				$box.find('.ntkWifiError').text('Checking that ' + newHost + '.local is free…');
+				return api.nameInUse(newHost, 4000).then(function(address) {
+					$box.find('input, button').prop('disabled', false);
+					if(!address) {
+						allowedName = newHost;
+						$box.find('.ntkWifiError').text('');
+						$box.find('.ntkWifiSave').trigger('click');
+						return;
+					}
+					return freeName(newHost).then(function(free) {
+						allowedName = newHost;
+						$box.find('.ntkWifiSave').text('Save Anyway');
+						$box.find('.ntkWifiError').text(newHost + '.local is already on your network (' + address + '). Two devices with one name get mixed up' +
+							(free ? ': try ' + free + '.' : '.') + ' Or click Save Anyway.');
+					});
+				});
+			}
 			var t = text || '';
 			var base = t ? Promise.resolve(t) : api.exampleSettings();
 			$box.find('input, button').prop('disabled', true);
@@ -651,6 +737,22 @@ define(['jquery', 'utils/BoardSerial'], function($, BoardSerial) {
 				$box.find('.ntkWifiError').text('Not saved: ' + (err.message || err));
 			});
 		});
+	}
+
+	// The next name in the series nobody answers to: ntk-01 taken gives
+	// ntk-02 if that's free. Tries a few; null if none was free.
+	function freeName(name) {
+		var m = /^(.*?)(\d+)$/.exec(name);
+		if(!m) { return Promise.resolve(null); }
+		var width = m[2].length;
+		var tryN = function(n, left) {
+			if(left === 0) { return Promise.resolve(null); }
+			var candidate = m[1] + String(n).padStart(width, '0');
+			return api.nameInUse(candidate, 3000).then(function(address) {
+				return address ? tryN(n + 1, left - 1) : candidate;
+			});
+		};
+		return tryN(parseInt(m[2], 10) + 1, 5);
 	}
 
 	// Waits for the board to answer on WiFi, then offers Use This Board.

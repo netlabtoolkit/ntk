@@ -336,6 +336,18 @@ function findBoard(hostname, ms) {
 	})();
 }
 
+// Whether any device on the network already answers to hostname.local
+// (not only an NTK board): its address, or null. mDNS lookups of a name
+// nobody has can take a few seconds, so it gives up after ms.
+function nameInUse(hostname, ms) {
+	return Promise.race([
+		new Promise((resolve) => {
+			dns.lookup(hostname + '.local', { family: 4 }, (err, address) => resolve(err || !address ? null : address));
+		}),
+		new Promise((resolve) => setTimeout(() => resolve(null), ms || 4000)),
+	]);
+}
+
 // USB vendor IDs of a board running CircuitPython: Seeed (XIAO S3),
 // Adafruit (Pico 2 W), Raspberry Pi.
 const CIRCUITPY_VIDS = [0x2886, 0x239A, 0x2E8A];
@@ -406,6 +418,7 @@ function attach(ipcMain, win) {
 	ipcMain.handle('board-setup-settings-write', (e, root, text) => writeSettings(root, text));
 	ipcMain.handle('board-setup-example', () => exampleSettings());
 	ipcMain.handle('board-setup-find', (e, hostname, ms) => findBoard(hostname, ms));
+	ipcMain.handle('board-setup-name-in-use', (e, hostname, ms) => nameInUse(String(hostname), ms));
 	ipcMain.handle('board-setup-files', (e, folder) => firmwareFiles(folder));
 	ipcMain.handle('board-setup-image', (e, which) => serialImage(which));
 	ipcMain.handle('board-setup-cancel', () => { copyCancelled = true; return true; });
