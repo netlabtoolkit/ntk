@@ -479,6 +479,11 @@ and shipped. Its historical step-by-step plan is at
   negotiate, people voting, an observer that makes it legible.
   Brainstorm only (2026-11-12).
 
+- **[Touch screen UI](touch-screen-ui.md)** — a kit of widgets (button,
+  slider, text, image...) to compose a touch screen interface on the
+  canvas, later on a board's own screen. A long-term idea
+  (Phil, 2027-01-02).
+
 ## Board firmware
 
 - **Move to CircuitPython 11** — **deferred until 11.0.1 (the first
